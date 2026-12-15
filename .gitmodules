@@ -1,8 +1,8 @@
 [submodule "reveal-dist"]
 	path = reveal-dist
-	url = git@github.com:ebullient/obsidian-slides-extended.git
-	branch = reveal-dist
+	url = ./
+	branch = early-access-reveal-dist
 [submodule "docs"]
 	path = docs
-	url = git@github.com:ebullient/obsidian-slides-extended.git
-	branch = docs
+	url = ./
+	branch = early-access-docs
