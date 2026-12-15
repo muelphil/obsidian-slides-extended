@@ -26,6 +26,7 @@ export interface SlidesExtendedSettings {
     controls: boolean;
     progress: boolean;
     slideNumber: boolean;
+    enableDrop?: boolean;
     showGrid: boolean;
     autoComplete: string;
     paneMode: "split" | "tab" | "sidebar";
@@ -63,6 +64,7 @@ export type Options = {
     scripts: string | string[];
     remoteScripts: string | string[];
     separator: string;
+    enableDrop?: boolean;
     showGrid: boolean;
     template: string;
     theme: string;
