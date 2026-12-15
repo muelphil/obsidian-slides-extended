@@ -168,9 +168,7 @@ export class SlideYamlProcessor implements Processor {
         // string, then re-parse it into key/value pairs.
         const attrString = this.parser.buildAttributes(comment);
         const attrRegex = /(\S+)="([^"]*)"/g;
-        let m: RegExpExecArray | null;
-
-        while ((m = attrRegex.exec(attrString)) !== null) {
+        for (const m of attrString.matchAll(attrRegex)) {
             const [, key, value] = m;
             if (key === "class") {
                 classes.push(...value.split(" ").filter(Boolean));
