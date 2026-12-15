@@ -23,6 +23,7 @@ import { MultipleFileProcessor } from "./processors/multipleFileProcessor";
 import { ReferenceProcessor } from "./processors/referenceProcessor";
 import { SkipSlideProcessor } from "./processors/skipSlideProcessor";
 import { SlidePostProcessor } from "./processors/slidePostProcessor";
+import { SlideYamlProcessor } from "./processors/slideYamlProcessor";
 import { TemplateProcessor } from "./processors/templateProcessor";
 
 interface ProcessStep {
@@ -53,6 +54,7 @@ export class MarkdownProcessor {
     private referenceProcessor: ReferenceProcessor;
     private skipSlideProcessor: SkipSlideProcessor;
     private slidePostProcessor: SlidePostProcessor;
+    private slideYamlProcessor: SlideYamlProcessor;
     private stripLatexBackTicks: Processor;
 
     constructor(utils: ObsidianUtils) {
@@ -78,6 +80,7 @@ export class MarkdownProcessor {
         this.referenceProcessor = new ReferenceProcessor();
         this.skipSlideProcessor = new SkipSlideProcessor();
         this.slidePostProcessor = new SlidePostProcessor();
+        this.slideYamlProcessor = new SlideYamlProcessor();
         this.stripLatexBackTicks = {
             process: (markdown: string, _: Options) => {
                 return markdown.replaceAll("%`%", "");
@@ -191,6 +194,11 @@ export class MarkdownProcessor {
             {
                 name: "autoClosingProcessor",
                 processor: this.autoClosingProcessor,
+            },
+            // Convert per-slide fenced ```yaml blocks to <!-- .slide: data-*="..." -->
+            {
+                name: "slideYamlProcessor",
+                processor: this.slideYamlProcessor,
             },
             // Apply default backgrounds
             {
