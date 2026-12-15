@@ -244,7 +244,9 @@ export class MarkdownProcessor {
                 processor: this.fragmentProcessor,
             },
             // Process drop layouts
-            { name: "dropProcessor", processor: this.dropProcessor },
+            ...(options.enableDrop === false
+                ? []
+                : [{ name: "dropProcessor", processor: this.dropProcessor }]),
             // Process grid layouts
             { name: "gridProcessor", processor: this.gridProcessor },
             // Process slide comments

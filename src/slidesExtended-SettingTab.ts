@@ -416,6 +416,31 @@ export class SlidesExtendedSettingTab extends PluginSettingTab {
                 heading: "Presentation plugins",
                 items: [
                     {
+                        name: "Enable drop layout",
+                        desc: "Wrap slide content in an absolute grid. Disable for themes that manage layout.",
+                        render: (setting: Setting, _group: SettingGroup) => {
+                            setting
+                                .addButton((btn) => {
+                                    btn.setButtonText("enableDrop").setDisabled(
+                                        true,
+                                    );
+                                })
+                                .addToggle((value) =>
+                                    value
+                                        .setValue(
+                                            this.plugin.settings.enableDrop ??
+                                                true,
+                                        )
+                                        .onChange(async (value) => {
+                                            await this.setControlValue(
+                                                "enableDrop",
+                                                value,
+                                            );
+                                        }),
+                                );
+                        },
+                    },
+                    {
                         name: "Controls",
                         desc: "Display presentation control arrows.",
                         render: (setting: Setting, _group: SettingGroup) => {
