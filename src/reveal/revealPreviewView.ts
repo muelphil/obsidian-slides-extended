@@ -158,7 +158,13 @@ export class RevealPreviewView extends ItemView {
             ) {
                 return;
             }
-            this.insertGridAtCursor(msg.data);
+            // Resolve the editor after any pending slide-change render.
+            const source = this.plugin.getTargetFile();
+            window.setTimeout(() => {
+                if (source && source === this.plugin.getTargetFile()) {
+                    this.insertGridAtCursor({ left, top, width, height });
+                }
+            }, 0);
             return;
         }
 
