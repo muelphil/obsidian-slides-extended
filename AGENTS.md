@@ -54,3 +54,7 @@ Guidance for AI agents working on this Obsidian plugin. Read [CONTRIBUTING.md](C
 - Processors: `src/obsidian/processors/`
 - Tests: `test/`
 - Dependencies: `package.json`
+
+## Fork workflow
+
+Read [EARLY-ACCESS.md](EARLY-ACCESS.md). Keep main, reveal-dist and docs synchronized with upstream. Develop one feature at a time on an isolated branch from its matching mirror. Merge completed work into the appropriate early-access branch and run the combined build. Keep integration commits, scripts and submodule bumps out of contributor branches. Open PRs only when requested. Deploy only when requested.
