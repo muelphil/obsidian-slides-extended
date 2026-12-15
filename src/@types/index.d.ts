@@ -62,6 +62,7 @@ export type Options = {
     remoteCSS: string | string[];
     scripts: string | string[];
     remoteScripts: string | string[];
+    slideYaml?: boolean;
     separator: string;
     showGrid: boolean;
     template: string;
