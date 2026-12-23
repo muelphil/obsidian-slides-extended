@@ -1,7 +1,7 @@
 import type { Options, Processor } from "../@types";
+import type { SlidesHost } from "../platform/slidesHost";
 import { YamlStore } from "../yaml/yamlStore";
 import { protectFencedCode } from "./fencedCode";
-import type { ObsidianUtils } from "./obsidianUtils";
 import { AutoClosingProcessor } from "./processors/autoClosingProcessor";
 import { BlockProcessor } from "./processors/blockProcessor";
 import { ChartProcessor } from "./processors/chartProcessor";
@@ -53,7 +53,7 @@ export class MarkdownProcessor {
     private skipSlideProcessor: SkipSlideProcessor;
     private stripLatexBackTicks: Processor;
 
-    constructor(utils: ObsidianUtils) {
+    constructor(utils: SlidesHost) {
         this.multipleFileProcessor = new MultipleFileProcessor(utils);
         this.blockProcessor = new BlockProcessor();
         this.mediaProcessor = new MediaProcessor(utils);

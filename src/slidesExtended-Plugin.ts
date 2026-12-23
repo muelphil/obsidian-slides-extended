@@ -50,9 +50,12 @@ export class SlidesExtendedPlugin extends Plugin {
                     this.hideView(),
                 ),
         );
-        this.registerEvent(
-            this.app.vault.on("modify", (file) => this.onChange(file)),
-        );
+        const { vault } = this.app;
+        this.registerEvent(vault.on("modify", (file) => this.onChange(file)));
+        const invalidate = () => this.obsidianUtils.decks.invalidate();
+        this.registerEvent(vault.on("create", invalidate));
+        this.registerEvent(vault.on("delete", invalidate));
+        this.registerEvent(vault.on("rename", invalidate));
         this.registerEditorSuggest(new LineSelectionListener(this.app, this));
 
         this.addRibbonIcon("slides", "Show slide preview", async () => {
@@ -199,15 +202,12 @@ export class SlidesExtendedPlugin extends Plugin {
     }
 
     onChange(file: TAbstractFile) {
-        if (!this.settings.autoReload) {
-            return;
-        }
-        const instance = this.getViewInstance();
-        if (!instance) {
-            return;
-        }
-        if (file === this.target) {
-            instance.onChange();
+        const { decks } = this.obsidianUtils;
+        const affected =
+            this.target && decks.dependsOn(this.target.path, file.path);
+        decks.invalidate();
+        if (affected && this.settings.autoReload) {
+            this.getViewInstance()?.onChange();
         }
     }
 

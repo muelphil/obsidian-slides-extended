@@ -4,10 +4,9 @@ import {
     type Menu,
     type WorkspaceLeaf,
 } from "obsidian";
-import type { Options, SlidesExtendedSettings } from "../@types";
-import { maskFencedCode } from "../obsidian/fencedCode";
+import type { SlidesExtendedSettings } from "../@types";
+import { lineOfSlide, slideAtLine } from "../platform/deckService";
 import type { SlidesExtendedPlugin } from "../slidesExtended-Plugin";
-import { YamlParser } from "../yaml/yamlParser";
 
 export const REVEAL_PREVIEW_VIEW = "reveal-preview-view";
 
@@ -18,7 +17,6 @@ export class RevealPreviewView extends ItemView {
     private boundOnMessage = (ev: MessageEvent) => this.onMessage(ev);
 
     private urlRegex = /#\/(\d*)(?:\/(\d*))?(?:\/(\d*))?/;
-    private yaml: YamlParser;
     private plugin: SlidesExtendedPlugin;
     private editAction: HTMLElement;
     private gridAction: HTMLElement;
@@ -32,7 +30,6 @@ export class RevealPreviewView extends ItemView {
     ) {
         super(leaf);
         this.home = home;
-        this.yaml = new YamlParser(settings);
         this.plugin = plugin;
         this.onCloseListener = onCloseListener;
 
@@ -97,6 +94,10 @@ export class RevealPreviewView extends ItemView {
                 .setTitle("Export as HTML")
                 .onClick(() => this.exportAsHtml());
         });
+    }
+
+    private get decks() {
+        return this.plugin.obsidianUtils.decks;
     }
 
     openInBrowser() {
@@ -172,9 +173,13 @@ export class RevealPreviewView extends ItemView {
 
         const view = this.app.workspace.getActiveViewOfType(MarkdownView);
         if (view?.file.name.includes(filename)) {
-            const line = this.getTargetLine(url, view.data);
-            // line will be undefined for embedded content
-            if (line) {
+            const [, h, v] = this.urlRegex.exec(url.hash) ?? [];
+            const line = lineOfSlide(
+                this.decks.compile(view.file.path, view.data),
+                Number(h) || 0,
+                Number(v) || 0,
+            );
+            if (line !== null) {
                 view.editor.setCursor(view.editor.lastLine());
                 view.editor.setCursor({ line: line, ch: 0 });
             }
@@ -195,130 +200,13 @@ export class RevealPreviewView extends ItemView {
         const iframe = viewContent.getElementsByTagName("iframe")[0];
 
         if (view && iframe) {
-            const [x, y] = this.getTargetSlide(line, view.data);
+            const deck = this.decks.compile(view.file.path, view.data);
+            const { h, v } = slideAtLine(deck, line);
             iframe.contentWindow.postMessage(
-                `{"method":"setState","args":[{"indexh":${x},"indexv":${y},"paused":false}]}`,
+                `{"method":"setState","args":[{"indexh":${h},"indexv":${v},"paused":false}]}`,
                 this.url,
             );
         }
-    }
-
-    getTargetSlide(line: number, source: string): [number, number] {
-        const { yamlOptions, markdown } =
-            this.yaml.parseYamlFrontMatter(source);
-        const separators = this.yaml.getSlideOptions(yamlOptions);
-        const yamlLength = source.indexOf(markdown);
-        const offset = source.substring(0, yamlLength).split(/^/gm).length;
-        const slides = this.getSlideLines(markdown, separators);
-
-        const cursorPosition = line - (offset > 0 ? offset - 1 : 0);
-
-        let resultKey = null;
-        for (const [key, value] of slides.entries()) {
-            if (value <= cursorPosition) {
-                resultKey = key;
-            } else {
-                break;
-            }
-        }
-        if (resultKey) {
-            const keys = resultKey.split(",");
-            return [Number.parseInt(keys[0], 10), Number.parseInt(keys[1], 10)];
-        }
-        return [0, 0];
-    }
-
-    getTargetLine(url: URL, source: string): number {
-        const pageString = url.href.substring(url.href.lastIndexOf("#"));
-        const [, h, v] = this.urlRegex.exec(pageString);
-        const { yamlOptions, markdown } =
-            this.yaml.parseYamlFrontMatter(source);
-        const separators = this.yaml.getSlideOptions(yamlOptions);
-        const yamlLength = source.indexOf(markdown);
-        const offset = source.substring(0, yamlLength).split(/^/gm).length;
-        const slides = this.getSlideLines(markdown, separators);
-
-        const hX = Number.parseInt(h, 10) || 0;
-        const vX = Number.parseInt(v, 10) || 0;
-
-        return slides.get([hX, vX].join(",")) + offset;
-    }
-
-    getSlideLines(source: string, separators: Options) {
-        let store = new Map<number, string>();
-
-        const masked = maskFencedCode(source);
-        const l = this.getIdxOfRegex(/^/gm, source);
-        const h = this.getIdxOfRegex(
-            RegExp(separators.separator, "gm"),
-            masked,
-        );
-
-        for (const item of h) {
-            for (let index = 0; index < l.length; index++) {
-                const line = l[index];
-                if (line > item) {
-                    store.set(index, "h");
-                    break;
-                }
-            }
-        }
-
-        const v = this.getIdxOfRegex(
-            RegExp(separators.verticalSeparator, "gm"),
-            masked,
-        );
-
-        for (const item of v) {
-            for (let index = 0; index < l.length; index++) {
-                const line = l[index];
-                if (line > item) {
-                    store.set(index, "v");
-                    break;
-                }
-            }
-        }
-
-        store.set(0, "h");
-
-        store = new Map(
-            [...store].sort((a, b) => {
-                return a[0] - b[0];
-            }),
-        );
-
-        const result = new Map<string, number>();
-
-        let hV = -1;
-        let vV = 0;
-        for (const [key, value] of store.entries()) {
-            if (value === "h") {
-                hV++;
-                vV = 0;
-            }
-
-            if (value === "v") {
-                vV++;
-            }
-
-            result.set([hV, vV].join(","), key);
-        }
-        return result;
-    }
-
-    getIdxOfRegex(regex: RegExp, source: string): number[] {
-        const idxs: Array<number> = [] as number[];
-        let m: RegExpExecArray | null;
-        do {
-            m = regex.exec(source);
-            if (m) {
-                if (m.index === regex.lastIndex) {
-                    regex.lastIndex++;
-                }
-                idxs.push(m.index);
-            }
-        } while (m);
-        return idxs;
     }
 
     getViewType() {

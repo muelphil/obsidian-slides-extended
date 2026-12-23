@@ -1,5 +1,3 @@
-import { parseYaml } from "obsidian";
-
 import type { Options, SlidesExtendedSettings } from "../@types";
 import { DEFAULTS } from "../slidesExtended-constants";
 import { isEmpty, isNil, omitBy, pick } from "../util";
@@ -195,26 +193,5 @@ export class YamlParser {
         const slideSettings = pick(options, properties);
 
         return Object.assign({}, globalSettings, slideSettings);
-    }
-
-    parseYamlFrontMatter(input: string): {
-        yamlOptions: unknown;
-        markdown: string;
-    } {
-        const stripped = input.replace(/^\uFEFF/, "");
-        const match = /^---\r?\n([\w\W]+?)\r?\n---\r?\n?([\w\W]*)/.exec(
-            stripped,
-        );
-        if (!match) {
-            return { yamlOptions: {}, markdown: stripped };
-        }
-        try {
-            return {
-                yamlOptions: parseYaml(match[1]) ?? {},
-                markdown: match[2] || stripped,
-            };
-        } catch {
-            return { yamlOptions: {}, markdown: stripped };
-        }
     }
 }

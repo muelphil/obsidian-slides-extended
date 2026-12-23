@@ -1,6 +1,6 @@
 import type { Options, Processor } from "../../@types";
 import { CommentParser } from "../../obsidian/comment";
-import type { ObsidianUtils } from "../../obsidian/obsidianUtils";
+import type { SlidesHost } from "../../platform/slidesHost";
 import { FootnoteProcessor } from "./footNoteProcessor";
 import { MultipleFileProcessor } from "./multipleFileProcessor";
 
@@ -18,10 +18,10 @@ export class TemplateProcessor implements Processor {
     private variableRegex = /<%\??(.*?)%>/g;
     private optionalRegex = /<%\?.*?%>/g;
 
-    private utils: ObsidianUtils;
+    private utils: SlidesHost;
     private parser = new CommentParser();
 
-    constructor(utils: ObsidianUtils) {
+    constructor(utils: SlidesHost) {
         this.utils = utils;
         this.multipleFileProcessor = new MultipleFileProcessor(utils);
         this.footnoteProcessor = new FootnoteProcessor();

@@ -1,16 +1,14 @@
-import { Buffer } from "node:buffer";
 import { existsSync } from "node:fs";
 import { cp, mkdir, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
-import { Platform, requestUrl } from "obsidian";
-import type { ObsidianUtils } from "../obsidian/obsidianUtils";
+import type { SlidesHost } from "../platform/slidesHost";
 
 export class RevealExporter {
     private pluginDirectory: string;
     private exportDirectory: string;
     private vaultDirectory: string;
 
-    constructor(utils: ObsidianUtils) {
+    constructor(private readonly utils: SlidesHost) {
         this.pluginDirectory = utils.pluginDirectory;
         this.exportDirectory = utils.exportDirectory;
         this.vaultDirectory = utils.vaultDirectory;
@@ -58,30 +56,14 @@ export class RevealExporter {
                 continue;
             }
             if (img.startsWith("/local-file-url")) {
-                const urlpath = img.replace(
-                    "/local-file-url",
-                    Platform.resourcePathPrefix,
-                );
-                try {
-                    const result = await requestUrl(urlpath);
-                    if (result.status >= 200 && result.status < 300) {
-                        const outPath = path.join(folderDir, img);
-                        await mkdir(path.dirname(outPath), { recursive: true });
-                        await writeFile(
-                            outPath,
-                            Buffer.from(result.arrayBuffer),
-                        );
-                    } else {
-                        console.error(
-                            "Failed to fetch local file",
-                            urlpath,
-                            result.status,
-                        );
-                    }
-                } catch (error) {
-                    const msg =
-                        error instanceof Error ? error.message : String(error);
-                    console.error("Failed to fetch local file", urlpath, msg);
+                const url = img.replace("/local-file-url", "file://");
+                const content = await this.utils.fetchLocalFile(url);
+                if (content) {
+                    const outPath = path.join(folderDir, img);
+                    await mkdir(path.dirname(outPath), { recursive: true });
+                    await writeFile(outPath, content);
+                } else {
+                    console.error("Failed to fetch local file", url);
                 }
                 continue;
             }
@@ -117,10 +99,10 @@ export class RevealExporter {
             if (existsSync(assetPath)) {
                 const assetDest = path.join(folderDir, asset);
                 await mkdir(path.dirname(assetDest), { recursive: true });
-                await cp(assetPath, assetDest);
+                await cp(assetPath, assetDest, { recursive: true });
             }
         }
 
-        window.open(`file://${folderDir}`);
+        this.utils.openFolder(folderDir);
     }
 }

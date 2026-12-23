@@ -2,11 +2,10 @@ import { readFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import Mustache from "mustache";
 import type { Options, QueryString } from "../@types";
+import type { CompiledDeck } from "../core/compile";
 import type { MarkdownProcessor } from "../obsidian/markdownProcessor";
-import {
-    getMediaCollector,
-    type ObsidianUtils,
-} from "../obsidian/obsidianUtils";
+import { getMediaCollector } from "../platform/mediaCollector";
+import type { SlidesHost } from "../platform/slidesHost";
 import { DEFAULTS } from "../slidesExtended-constants";
 import { has, isEmpty } from "../util";
 import { YamlParser } from "../yaml/yamlParser";
@@ -23,9 +22,9 @@ export class RevealRenderer {
     private processor: MarkdownProcessor;
     private yaml: YamlParser;
     private exporter: RevealExporter;
-    private utils: ObsidianUtils;
+    private utils: SlidesHost;
 
-    constructor(utils: ObsidianUtils) {
+    constructor(utils: SlidesHost) {
         this.processor = utils.markdownProcessor;
         this.yaml = new YamlParser(utils.getSettings());
         this.exporter = new RevealExporter(utils);
@@ -55,14 +54,10 @@ export class RevealRenderer {
             this.utils.resetImageCollection();
         }
 
-        const deckDirectory = dirname(filePath);
         const content = (await readFile(filePath.toString())).toString().trim();
-        let { html, localAssetPaths } = await this.render(
-            content,
-            renderForPrint,
-            renderForEmbed,
-            deckDirectory,
-        );
+        const render = () =>
+            this.render(content, renderForPrint, renderForEmbed, filePath);
+        let { html, localAssetPaths } = await render();
 
         if (renderForExport) {
             this.utils.disableImageCollection();
@@ -72,12 +67,7 @@ export class RevealRenderer {
                 getMediaCollector().getAll(),
                 localAssetPaths,
             );
-            ({ html } = await this.render(
-                content,
-                renderForPrint,
-                renderForEmbed,
-                deckDirectory,
-            ));
+            ({ html } = await render());
         }
 
         return html;
@@ -87,10 +77,24 @@ export class RevealRenderer {
         input: string,
         renderForPrint: boolean,
         renderEmbedded: boolean,
-        deckDirectory: string,
+        filePath: string,
     ): Promise<{ html: string; localAssetPaths: string[] }> {
-        const { yamlOptions, markdown } = this.yaml.parseYamlFrontMatter(input);
-        const options = this.yaml.getSlideOptions(yamlOptions, renderForPrint);
+        const deckDirectory = dirname(filePath);
+        const base = getMediaCollector().shouldCollect() ? "" : "/";
+        const deck = this.utils.decks.compile(
+            this.toExternalPath(filePath),
+            await this.utils.fetchRemoteMarkdown(input),
+            base,
+        );
+        const options = this.yaml.getSlideOptions(
+            deck.properties,
+            renderForPrint,
+        );
+        // Slides already name their template.
+        options.defaultTemplate = "";
+        if (deck.theme) {
+            options.theme = deck.theme.manifest.base ?? "white";
+        }
         const revealOptions = this.yaml.getRevealOptions(options);
 
         const { title } = options;
@@ -107,8 +111,10 @@ export class RevealRenderer {
 
         const slidifyOptions = this.yaml.getSlidifyOptions(options);
 
-        const prefetched = await this.utils.fetchRemoteMarkdown(markdown);
-        const processedMarkdown = this.processor.process(prefetched, options);
+        const processedMarkdown = this.processor.process(
+            deck.markdown,
+            options,
+        );
         const rawSlides = this.slidify(processedMarkdown, slidifyOptions);
         // Stamp data-separator* attributes on every slide so reveal.js's
         // browser-side re-split (which runs unconditionally on page load)
@@ -130,11 +136,14 @@ export class RevealRenderer {
               )
             : rawSlides;
 
-        const cssPaths = this.getAssetPaths(
-            options.css,
-            this.utils.getLocalCssSearchPath(),
-            deckDirectory,
-        );
+        const cssPaths = [
+            ...deck.stylesheets,
+            ...this.getAssetPaths(
+                options.css,
+                this.utils.getLocalCssSearchPath(),
+                deckDirectory,
+            ),
+        ];
         const remoteCSSPaths = this.getAssetPaths(
             options.remoteCSS,
             this.utils.getLocalCssSearchPath(),
@@ -168,17 +177,13 @@ export class RevealRenderer {
         const isKaTeX = mathEngine === "katex";
         const isMathJax = mathEngine === "mathjax";
 
-        let base = "";
-        if (!getMediaCollector().shouldCollect()) {
-            base = "/";
-        }
-
         const context: object = Object.assign(options, {
             title,
             slides,
             themeUrl,
             highlightThemeUrl,
             cssPaths,
+            generatedCss: deck.css,
             remoteCSSPaths,
             scriptPaths,
             remoteScriptPaths,
@@ -203,11 +208,22 @@ export class RevealRenderer {
                 : []),
             ...cssPaths.filter((p: string) => !this.isValidUrl(p)),
             ...scriptPaths.filter((p: string) => !this.isValidUrl(p)),
+            // Themes refer to images and fonts next to their stylesheets.
+            ...this.themeFolders(deck),
         ];
 
         const template = await this.getPageTemplate(renderEmbedded);
         const html = Mustache.render(template, context);
         return { html, localAssetPaths };
+    }
+
+    private themeFolders({ slides, themes }: CompiledDeck): string[] {
+        const names = new Set(slides.map((slide) => slide.theme));
+        return [
+            ...new Set(
+                [...names].flatMap((name) => themes.get(name)?.folders ?? []),
+            ),
+        ];
     }
 
     private isValidUrl(input: string): boolean {

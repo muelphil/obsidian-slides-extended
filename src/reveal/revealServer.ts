@@ -1,11 +1,9 @@
-import { Buffer } from "node:buffer";
 import { existsSync } from "node:fs";
 import path from "node:path";
 import { fastifyStatic, type ListDir, type ListFile } from "@fastify/static";
 import Fastify, { type FastifyInstance } from "fastify";
-import { Notice, Platform, requestUrl, type TAbstractFile } from "obsidian";
 import type { QueryString } from "../@types";
-import type { ObsidianUtils } from "../obsidian/obsidianUtils";
+import type { SlidesHost } from "../platform/slidesHost";
 import { RevealRenderer } from "./revealRenderer";
 
 export class RevealServer {
@@ -13,11 +11,11 @@ export class RevealServer {
     private readonly _port: number;
     private readonly _host: string;
     private readonly _url: URL;
-    private readonly _utils: ObsidianUtils;
+    private readonly _utils: SlidesHost;
     private _revealRenderer: RevealRenderer;
     private filePath: string;
 
-    constructor(utils: ObsidianUtils, port: number, host: string, url: URL) {
+    constructor(utils: SlidesHost, port: number, host: string, url: URL) {
         this._port = port;
         this._host = host;
         this._url = url;
@@ -79,30 +77,12 @@ export class RevealServer {
                 };
 
                 if (file.startsWith("local-file-url")) {
-                    const urlpath = file.replace(
-                        "local-file-url",
-                        Platform.resourcePathPrefix,
+                    const content = await this._utils.fetchLocalFile(
+                        file.replace("local-file-url", "file://"),
                     );
-                    try {
-                        const result = await requestUrl(urlpath);
-                        console.debug(
-                            "Serving local file",
-                            file,
-                            urlpath,
-                            result.status,
-                        );
-                        if (result.status >= 200 && result.status < 300) {
-                            const bytes = result.arrayBuffer;
-                            reply.send(Buffer.from(bytes));
-                        } else {
-                            reply.status(result.status).send();
-                        }
-                    } catch (error) {
-                        const msg =
-                            error instanceof Error
-                                ? error.message
-                                : String(error);
-                        console.error("local file error", urlpath, msg);
+                    if (content) {
+                        reply.send(content);
+                    } else {
                         reply.status(404).send();
                     }
                 } else if (file.startsWith("embed/") && file.endsWith(".md")) {
@@ -167,7 +147,7 @@ export class RevealServer {
         return !!this._server.addresses().slice(-1).pop();
     }
 
-    getTargetUrl(target: TAbstractFile): URL {
+    getTargetUrl(target: { path: string }): URL {
         const url = this._url;
         url.pathname = this.fixedEncodeURIComponent(target.path);
         return url;
@@ -203,7 +183,7 @@ export class RevealServer {
                 ),
             );
         } catch (err) {
-            new Notice(
+            this._utils.notify(
                 `Unable to start server. Is ${this._port} already in use?`,
             );
             console.error("Unable to start server", err);

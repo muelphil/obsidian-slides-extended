@@ -39,6 +39,14 @@ export interface SlidesExtendedSettings {
     remoteScripts: string;
     separator: string;
     verticalSeparator: string;
+    /** Folder with one subfolder for each theme. */
+    themesDirectory: string;
+    /** Folder with components that every theme can use. */
+    componentsDirectory: string;
+    /** Note or YAML file with properties for all decks. */
+    defaultsFile: string;
+    /** Folder that citations are looked up in. */
+    citationsDirectory: string;
 }
 
 export type ChartJsOptions = {

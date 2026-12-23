@@ -37,6 +37,10 @@ export const DEFAULT_SETTINGS: SlidesExtendedSettings = {
     remoteScripts: "",
     separator: "",
     verticalSeparator: "",
+    themesDirectory: "",
+    componentsDirectory: "",
+    defaultsFile: "",
+    citationsDirectory: "",
 };
 export const DEFAULTS: Options = {
     bg: "",

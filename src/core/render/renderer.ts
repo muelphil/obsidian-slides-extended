@@ -1,0 +1,261 @@
+import { evaluate, type Filters, truthy } from "../expression/evaluate";
+import { ExpressionError } from "../expression/parser";
+import type {
+    ComponentDefinition,
+    ComponentLibrary,
+} from "../resources/components";
+import type { Theme } from "../resources/theme";
+import type { Args, ArgValue } from "../syntax/args";
+import {
+    type ComponentNode,
+    DEFAULT_SLOT,
+    type Node,
+    type ParseResult,
+    parse,
+} from "../syntax/parser";
+import { type Dict, type Report, toText } from "../types";
+import { attributeText, elementAnnotation } from "./attributes";
+import type { LayeredScope } from "./scope";
+
+const MAX_DEPTH = 30;
+const MAX_NODES = 100_000;
+
+export interface RenderContext {
+    components: ComponentLibrary;
+    filters: Filters;
+    theme: Theme | null;
+    report: Report;
+    /** Receives `slide`, `set` and `mermaid` directives while rendering. */
+    onDirective: (name: string, args: Dict, scope: LayeredScope) => void;
+}
+
+/** Turns parsed nodes into Markdown for one slide. */
+export class MarkdownRenderer {
+    private depth = 0;
+    private visited = 0;
+
+    constructor(private readonly context: RenderContext) {}
+
+    parse(source: string, file?: string): ParseResult {
+        const { components, theme, report } = this.context;
+        return parse(source, {
+            isComponent: (name) => components.get(name, theme) !== null,
+            slotNames: (name) => components.get(name, theme)?.slots ?? [],
+            report: (message) => report(message, "error", file),
+        });
+    }
+
+    render(nodes: Node[], scope: LayeredScope): string {
+        return nodes.map((node) => this.renderNode(node, scope)).join("");
+    }
+
+    renderSlots(
+        slots: Record<string, Node[]>,
+        scope: LayeredScope,
+    ): Record<string, string> {
+        return Object.fromEntries(
+            Object.entries(slots).map(([name, nodes]) => [
+                name,
+                this.render(nodes, scope).trim(),
+            ]),
+        );
+    }
+
+    /** Render a template, component or overlay file. */
+    renderFile(body: string, scope: LayeredScope, file: string | null): string {
+        const { nodes } = this.parse(body, file ?? undefined);
+        return this.render(nodes, scope);
+    }
+
+    evaluateArgs(args: Args, scope: LayeredScope): Dict {
+        return Object.fromEntries(
+            Object.entries(args.named).map(([key, value]) => [
+                key,
+                this.evaluateArg(value, scope),
+            ]),
+        );
+    }
+
+    evaluateArg(arg: ArgValue, scope: LayeredScope): unknown {
+        if (arg.kind === "literal") return arg.value;
+        if (arg.kind === "expression") return this.evaluate(arg.source, scope);
+        const whole = /^\s*\{\{([\s\S]*)\}\}\s*$/.exec(arg.source);
+        if (whole && !whole[1].includes("{{")) {
+            return this.evaluate(whole[1], scope);
+        }
+        return arg.source.replace(/\{\{([\s\S]*?)\}\}/g, (_, source: string) =>
+            toText(this.evaluate(source, scope)),
+        );
+    }
+
+    evaluate(source: string, scope: LayeredScope): unknown {
+        try {
+            return evaluate(source, scope, this.context.filters);
+        } catch (error) {
+            this.reportExpression(source, error);
+            return undefined;
+        }
+    }
+
+    private reportExpression(source: string, error: unknown): void {
+        const reason =
+            error instanceof ExpressionError ? error.message : String(error);
+        this.context.report(`{{ ${source.trim()} }}: ${reason}`);
+    }
+
+    private renderNode(node: Node, scope: LayeredScope): string {
+        if (++this.visited > MAX_NODES) {
+            throw new Error("The slide is too large. Check loops for mistakes");
+        }
+        switch (node.type) {
+            case "text":
+                return node.text.replace(/\\\{\{/g, "{{");
+            case "value":
+                return this.renderValue(node.source, node.raw, scope);
+            case "if": {
+                const branch = node.branches.find(
+                    ({ condition }) =>
+                        condition === null ||
+                        truthy(this.evaluateCondition(condition, scope)),
+                );
+                return branch ? this.render(branch.body, scope) : "";
+            }
+            case "for":
+                return this.renderLoop(node, scope);
+            case "directive": {
+                const args = this.evaluateArgs(node.args, scope);
+                if (node.name !== "style") {
+                    this.context.onDirective(node.name, args, scope);
+                    return "";
+                }
+                const annotation = elementAnnotation(args);
+                return node.alone ? `\n${annotation}\n` : annotation;
+            }
+            case "component":
+                return this.renderComponent(node, scope);
+        }
+    }
+
+    /** An unknown name stays visible, so a typo cannot go unnoticed. */
+    private renderValue(
+        source: string,
+        raw: string,
+        scope: LayeredScope,
+    ): string {
+        try {
+            return toText(evaluate(source, scope, this.context.filters));
+        } catch (error) {
+            this.reportExpression(source, error);
+            return raw;
+        }
+    }
+
+    /** A name that does not exist is simply false in a condition. */
+    private evaluateCondition(source: string, scope: LayeredScope): unknown {
+        try {
+            return evaluate(source, scope, this.context.filters);
+        } catch (error) {
+            if (!/^Unknown value/.test((error as Error).message)) {
+                this.reportExpression(source, error);
+            }
+            return false;
+        }
+    }
+
+    private renderLoop(
+        node: Extract<Node, { type: "for" }>,
+        scope: LayeredScope,
+    ): string {
+        const value = this.evaluate(node.list, scope);
+        const items = Array.isArray(value)
+            ? value
+            : value
+              ? Object.entries(value as Dict).map(([key, item]) => ({
+                    key,
+                    value: item,
+                }))
+              : [];
+        if (items.length === 0) return this.render(node.empty, scope);
+        return items
+            .map((item, index) =>
+                this.render(
+                    node.body,
+                    scope.with({
+                        [node.item]: item,
+                        loop: {
+                            index: index + 1,
+                            first: index === 0,
+                            last: index === items.length - 1,
+                            length: items.length,
+                        },
+                    }),
+                ),
+            )
+            .join("");
+    }
+
+    private renderComponent(node: ComponentNode, scope: LayeredScope): string {
+        const { components, theme, report } = this.context;
+        const component = components.get(node.name, theme);
+        if (!component) return "";
+        if (this.depth >= MAX_DEPTH) {
+            report(`<!--${node.name}--> contains itself`, "error");
+            return "";
+        }
+        this.depth++;
+        try {
+            const props = this.resolveProps(component, node, scope);
+            const slots = this.renderSlots(node.slots, scope);
+            const local = this.inject(
+                component,
+                scope.with({
+                    props,
+                    slots,
+                    attributes: attributeText(props),
+                }),
+            );
+            const output = this.renderFile(
+                component.body,
+                local,
+                component.path,
+            ).trim();
+            return node.alone ? `\n${output}\n` : output;
+        } finally {
+            this.depth--;
+        }
+    }
+
+    private resolveProps(
+        component: ComponentDefinition,
+        node: ComponentNode,
+        scope: LayeredScope,
+    ): Dict {
+        const props: Dict = {};
+        for (const [name, { default: value }] of Object.entries(
+            component.props,
+        )) {
+            props[name] = value ?? null;
+        }
+        const [first] = node.args.positional;
+        if (first && component.positional) {
+            props[component.positional] = this.evaluateArg(first, scope);
+        }
+        return { ...props, ...this.evaluateArgs(node.args, scope) };
+    }
+
+    /** `inject` pulls in data, such as the properties of a linked note. */
+    private inject(
+        component: ComponentDefinition,
+        scope: LayeredScope,
+    ): LayeredScope {
+        let result = scope;
+        for (const [name, source] of Object.entries(component.inject)) {
+            result = result.with({
+                [name]: this.evaluate(String(source), result),
+            });
+        }
+        return result;
+    }
+}
+
+export { DEFAULT_SLOT };

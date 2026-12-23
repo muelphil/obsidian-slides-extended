@@ -1,7 +1,7 @@
 import fs from "node:fs";
 import type { FuzzyMatch } from "obsidian";
 import { FuzzyInputSuggest } from "obsidian-utilities";
-import type { ObsidianUtils } from "../obsidianUtils";
+import type { SlidesHost } from "../../platform/slidesHost";
 
 const highlightCss = (path: string, basename: string): boolean => {
     return (
@@ -33,7 +33,7 @@ const getFiles = (
 };
 
 export const getThemeFiles = (
-    utils: ObsidianUtils,
+    utils: SlidesHost,
     type: "highlight" | "theme",
 ): string[] => {
     const searchPath =

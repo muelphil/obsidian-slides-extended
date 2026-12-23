@@ -1,9 +1,9 @@
 import type { Processor } from "../../@types";
+import type { SlidesHost } from "../../platform/slidesHost";
 import { isAudio, isIcon, isImage, isUrl, isVideo } from "../../util";
-import type { ObsidianUtils } from "../obsidianUtils";
 
 export class MultipleFileProcessor implements Processor {
-    private utils: ObsidianUtils;
+    private utils: SlidesHost;
 
     private regex = /!\[\[(.*?)(\|[^\]]*?)?\]\]/g;
     private markdownRegex = /!\[.*?\]\((.*?\.md)\)/g;
@@ -13,7 +13,7 @@ export class MultipleFileProcessor implements Processor {
     private wikilinkFileRegex = /\[\[(file:.+?)(\|[^\]]+)?\]\]/gi;
     private fileUrlRegex = /(\[[^\]]*?\]\()(file:.+?)((?: ".*?")?\))/gi;
 
-    constructor(utils: ObsidianUtils) {
+    constructor(utils: SlidesHost) {
         this.utils = utils;
     }
 
