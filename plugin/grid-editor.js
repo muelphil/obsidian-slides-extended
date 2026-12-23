@@ -27,7 +27,7 @@
         // inserted by the Obsidian plugin (src/reveal/revealPreviewView.ts).
         buildGridTag(left, top, width, height) {
             const p = 0;
-            return `<grid drag="${width.toFixed(p)} ${height.toFixed(p)}" drop="${left.toFixed(p)} ${top.toFixed(p)}">\n\n</grid>\n`;
+            return `<!--grid drag="${width.toFixed(p)} ${height.toFixed(p)}" drop="${left.toFixed(p)} ${top.toFixed(p)}"-->\n\n<!--grid-end-->\n`;
         },
 
         // Copies text to the clipboard, returning a promise. Falls back to
