@@ -18,7 +18,7 @@ window.SlidesExtended = {
     async init(deck) {
         const config = deck.getConfig().slidesExtended ?? {};
         const root = deck.getRevealElement();
-        createOverlay(deck, config.slides ?? []);
+        createOverlay(deck, config);
         reloadOnChange(config.live);
         deck.on("ready", () => {
             behaviors.start(deck);

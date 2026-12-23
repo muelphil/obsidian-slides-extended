@@ -8,6 +8,8 @@
     position: absolute;
     inset: 0;
     z-index: 20;
+    // Its theme may set a background, which is meant for the slide.
+    background: none !important;
     pointer-events: none;
 
     a,

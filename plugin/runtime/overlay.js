@@ -4,12 +4,14 @@ import { morphChildren } from "./morph.js";
  * Content above the slides that stays in place while slides change, such as a
  * section bar. It lives inside `.slides`, so it scales with them.
  */
-export function createOverlay(deck, slides) {
+export function createOverlay(deck, { slides = [], theme }) {
     const parse = createParser();
-    const infoOf = (slide) => {
-        const { h, v } = deck.getIndices(slide);
-        return slides.find((item) => item.h === h && item.v === (v ?? 0));
-    };
+    // By number: Reveal moves slides into pages for print, so their position
+    // in the document says nothing there.
+    const infoOf = (slide) =>
+        slides.find(
+            ({ index }) => String(index) === slide.getAttribute("data-se-index"),
+        );
     const fill = (element, slide, update) => {
         const info = infoOf(slide);
         // The slide's custom properties and theme apply to its overlay.
@@ -23,7 +25,7 @@ export function createOverlay(deck, slides) {
     };
 
     deck.on("ready", () => {
-        tagBackgrounds(deck);
+        tagBackgrounds(deck, theme);
         if (!slides.some(({ overlay }) => overlay)) return;
         if (deck.isPrintView()) {
             const print = () => addToPages(deck, fill);
@@ -62,7 +64,7 @@ function createParser() {
 }
 
 /** Lets a theme style the whole screen while one of its slides is shown. */
-function tagBackgrounds(deck) {
+function tagBackgrounds(deck, deckTheme) {
     for (const slide of deck.getSlides()) {
         const { h, v } = deck.getIndices(slide);
         const background = deck.getSlideBackground(h, v);
@@ -70,12 +72,16 @@ function tagBackgrounds(deck) {
             const value = slide.getAttribute(name);
             if (background && value) background.setAttribute(name, value);
         }
+        const ownTheme = slide.getAttribute("data-se-theme") !== deckTheme;
+        if (background && ownTheme && !background.style.background) {
+            background.style.backgroundColor = "var(--r-background-color)";
+        }
     }
 }
 
 /** Printed slides need their own copy, because all are visible at once. */
 function addToPages(deck, fill) {
-    const { width, height } = deck.getConfig();
+    const { width, height, margin } = deck.getConfig();
     for (const page of document.querySelectorAll(".pdf-page")) {
         const slide = page.querySelector("section[data-se-index]");
         if (!slide || page.querySelector(".se-overlay")) continue;
@@ -83,8 +89,8 @@ function addToPages(deck, fill) {
         Object.assign(element.style, {
             width: `${width}px`,
             height: `${height}px`,
-            inset: "50% auto auto 50%",
-            translate: "-50% -50%",
+            // In pixels, because Chrome misplaces percentages in print.
+            inset: `${(height * margin) / 2}px auto auto ${(width * margin) / 2}px`,
         });
         fill(element, slide, (el, next) => {
             el.innerHTML = next.innerHTML;

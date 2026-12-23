@@ -3,7 +3,8 @@
 /** Reload the page when the server says that a note has changed. */
 export function reloadOnChange(address) {
     // The preview pane in Obsidian reloads its frame itself.
-    if (!address || window.parent !== window) return;
+    const printing = window.location.search.includes("print-pdf");
+    if (!address || printing || window.parent !== window) return;
     const events = new EventSource(address);
     events.addEventListener("reload", () => window.location.reload());
 }
