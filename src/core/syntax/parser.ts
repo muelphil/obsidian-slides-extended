@@ -233,8 +233,23 @@ class Parser {
             node.slots = this.parseSlots(open.name, names);
             this.expectEnd(open);
             node.end = (this.tokens[this.index - 1] as CommandToken).end;
+        } else if (this.startsWithSlot(open.name)) {
+            this.options.report(
+                `${this.show(open)} is not closed on this slide. Add <!--${endName(open.name)}-->`,
+            );
         }
         return node;
+    }
+
+    /** Whether a component that has slots is followed by one. */
+    private startsWithSlot(name: string): boolean {
+        if (!this.options.slotNames?.(name).length) return false;
+        const next = this.tokens
+            .slice(this.index)
+            .find(
+                (token) => token.type !== "text" || this.textOf(token).trim(),
+            );
+        return next?.type === "command" && next.name === "slot" && !next.closes;
     }
 
     /** A component without an end marker is used without content, like cite. */

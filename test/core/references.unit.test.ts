@@ -187,6 +187,17 @@ it("shows commands that are written as code", () => {
     );
 });
 
+it("reports a component with slots that is not closed", () => {
+    const { diagnostics } = compile("<!--quadrants-->\n<!--slot nw-->\nA");
+    expect(diagnostics).toMatchObject([{ severity: "error", slide: 1 }]);
+});
+
+it("applies filters before operators, like Jinja", () => {
+    const source =
+        "{{ [1, 2] | length > 1 ? 'a' ~ 'b' | upper : 'no' }} {{ not [] | length }}";
+    expect(bodies(compile(source))[0]).toBe("aB true");
+});
+
 it("reads font sizes without a unit as pixels", () => {
     expect(compile("<!--slide font-size=28-->\nA").css).toContain(
         "--se-font-size: 28px;",

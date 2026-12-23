@@ -58,6 +58,8 @@ As values, `references.slide` and `references.all` are lists of entries with
 - `vars`: values from the defaults file, theme, deck, `set` and `slide`, in that order
 - `theme.path`, `calendar.date`
 
+A filter applies to the value right before it, as in `<!--if vars.sites | length > 3-->`.
+
 Filters: `default`, `present`, `join`, `split`, `first`, `last`, `length`,
 `slice`, `sort`, `reverse`, `map`, `where`, `upper`, `lower`, `capitalize`,
 `trim`, `attribute`, `replace`, `truncate`, `round`, `percent`, `json`, `obs.format`, `obs.text`.
@@ -79,6 +81,9 @@ Text
 
 A slot takes classes and CSS for its box, so one quadrant can have its own color:
 `<!--slot ne bg="#901a1e" color=white-->` or `<!--slot ne class=card-->`.
+
+The end marker is always the name and `-end`. `<!--quadrants-->` has the slots
+`nw`, `ne`, `sw` and `se`.
 
 Built in: `grid`, `split`, `columns`, `quadrants`, `block`, `figure`, `toc`,
 `sections`, `cite`, `footnotes`, `reference` (one entry) and `references`. They
