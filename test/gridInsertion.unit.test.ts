@@ -27,7 +27,7 @@ describe("drawn grids", () => {
 
     it("go to the cursor when it is on that slide", () => {
         const { line, cursor } = insertGrid(deck, text, 8, box, { h: 1, v: 0 });
-        expect([line, cursor]).toEqual([8, 10]);
+        expect([line, cursor]).toEqual([8, 9]);
     });
 
     it("use tags in notes that already use them", () => {

@@ -33,11 +33,15 @@ export function insertGrid(
     const [open, close] = tags
         ? [`<grid ${size} ${place}>`, "</grid>"]
         : [`<!--grid ${size} ${place}-->`, "<!--grid-end-->"];
-    const line = targetLine(deck, text.split("\n"), cursorLine, slide);
+    const lines = text.split("\n");
+    const line = targetLine(deck, lines, cursorLine, slide);
+    // One blank line on each side.
+    const before = lines[line - 1]?.trim() ? "\n" : "";
+    const after = lines[line]?.trim() ? "\n" : "";
     return {
         line,
-        text: `\n${open}\n\n${close}\n`,
-        cursor: line + 2,
+        text: `${before}${open}\n\n${close}\n${after}`,
+        cursor: line + before.length + 1,
     };
 }
 
