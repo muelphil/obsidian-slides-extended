@@ -47,6 +47,11 @@ export interface SlidesExtendedSettings {
     defaultsFile: string;
     /** Folder that citations are looked up in. */
     citationsDirectory: string;
+    /** Folder with scripts that add behavior. */
+    extensionsDirectory: string;
+    /** Extensions that are on unless a deck turns them off, by id. */
+    extensions: Record<string, boolean>;
+    diagramRenderer: "pele" | "mermaid";
 }
 
 export type ChartJsOptions = {

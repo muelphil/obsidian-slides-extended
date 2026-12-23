@@ -11,7 +11,12 @@ import {
 } from "./deck/split";
 import type { Filters } from "./expression/evaluate";
 import { createFilters } from "./expression/filters";
-import type { DeckExtension, ExtensionApi } from "./extensions";
+import {
+    BUILTIN_EXTENSIONS,
+    type DeckExtension,
+    type ExtensionApi,
+    selectExtensions,
+} from "./extensions";
 import { classifySlideArgs, type SlideSettings } from "./render/attributes";
 import { ComponentLibrary } from "./resources/components";
 import { expandIncludes } from "./resources/includes";
@@ -40,7 +45,15 @@ export interface DeckInput {
     settings: CompilerSettings;
     /** Separators, resolved from properties that include every default. */
     separators: (properties: Dict) => Separators;
+    /** Installed extensions. The built-in ones when left out. */
     extensions?: DeckExtension[];
+    /** Extensions that are on unless a deck turns them off. */
+    enabled?: Record<string, boolean>;
+}
+
+interface ActiveExtension {
+    extension: DeckExtension;
+    api: ExtensionApi;
 }
 
 export interface CompiledDeck {
@@ -60,6 +73,8 @@ export interface CompiledDeck {
     components: ComponentLibrary;
     theme: Theme | null;
     filters: Filters;
+    /** Browser parts of extensions, as text. */
+    behaviors: { id: string; options: Dict; source: string }[];
 }
 
 export function compileDeck(input: DeckInput): CompiledDeck {
@@ -70,32 +85,36 @@ class DeckCompiler {
     private readonly diagnostics: Diagnostic[] = [];
     private readonly library: Library;
     private readonly themes: ThemeLibrary;
-    private readonly components: ComponentLibrary;
-    private readonly filters: Filters;
-    private readonly extensions: DeckExtension[];
-    private readonly api: ExtensionApi;
     private slideNumber: number | undefined;
 
     constructor(private readonly input: DeckInput) {
-        const { host, settings } = input;
-        this.library = new Library(host);
-        this.themes = new ThemeLibrary(this.library, settings, this.report);
-        this.extensions = input.extensions ?? [];
-        this.components = new ComponentLibrary(this.library, settings, [
-            ...BUILTIN_COMPONENTS,
-            ...this.extensions.flatMap((item) => item.components ?? []),
-        ]);
-        this.api = {
-            host,
-            settings,
-            library: this.library,
-            path: input.path,
-            report: this.report,
-        };
-        this.filters = Object.assign(
-            createFilters(host),
-            ...this.extensions.map((item) => item.filters?.(this.api) ?? {}),
+        this.library = new Library(input.host);
+        this.themes = new ThemeLibrary(
+            this.library,
+            input.settings,
+            this.report,
         );
+    }
+
+    /** Pair each extension with its own options. */
+    private activate(properties: Dict): ActiveExtension[] {
+        const { host, settings, path, extensions, enabled } = this.input;
+        return selectExtensions(
+            extensions ?? BUILTIN_EXTENSIONS,
+            enabled ?? {},
+            properties.extensions,
+        ).map(({ extension, options }) => ({
+            extension,
+            api: {
+                host,
+                settings,
+                path,
+                properties,
+                options,
+                library: this.library,
+                report: this.report,
+            },
+        }));
     }
 
     private readonly report: Report = (message, severity, file) => {
@@ -137,7 +156,20 @@ class DeckCompiler {
             this.library,
             this.report,
         );
-        const source = this.transform("before", included.text);
+        const extensions = this.activate(properties);
+        const components = new ComponentLibrary(this.library, input.settings, [
+            ...BUILTIN_COMPONENTS,
+            ...extensions.flatMap(
+                ({ extension }) => extension.components ?? [],
+            ),
+        ]);
+        const filters: Filters = Object.assign(
+            createFilters(input.host),
+            ...extensions.map(
+                ({ extension, api }) => extension.filters?.(api) ?? {},
+            ),
+        );
+        const source = this.transform("before", included.text, extensions);
         const lineAt = lineCounter(source);
         const visible = splitSlides(source, separators)
             .map((raw) => this.draft(raw, theme, separators))
@@ -160,8 +192,8 @@ class DeckCompiler {
             host: input.host,
             library: this.library,
             themes: this.themes,
-            components: this.components,
-            filters: this.filters,
+            components,
+            filters,
             report: this.report,
             enter: (slide) => {
                 this.slideNumber = slide;
@@ -177,7 +209,7 @@ class DeckCompiler {
             })),
         );
         return {
-            markdown: this.transform("after", markdown),
+            markdown: this.transform("after", markdown, extensions),
             properties,
             stylesheets: theme?.css ?? [],
             dependencies: this.library.used,
@@ -185,9 +217,16 @@ class DeckCompiler {
             slides: slides.map((slide) => slide.info),
             diagnostics: this.diagnostics,
             themes: this.themes,
-            components: this.components,
+            components,
             theme,
-            filters: this.filters,
+            filters,
+            behaviors: extensions
+                .filter(({ extension }) => extension.browser)
+                .map(({ extension, api }) => ({
+                    id: extension.id,
+                    options: api.options,
+                    source: String(extension.browser),
+                })),
         };
     }
 
@@ -212,10 +251,14 @@ class DeckCompiler {
     }
 
     /** Run an extension step. A failing extension is skipped and reported. */
-    private transform(step: "before" | "after", markdown: string): string {
-        return this.extensions.reduce((text, extension) => {
+    private transform(
+        step: "before" | "after",
+        markdown: string,
+        extensions: ActiveExtension[],
+    ): string {
+        return extensions.reduce((text, { extension, api }) => {
             try {
-                return extension[step]?.(text, this.api) ?? text;
+                return extension[step]?.(text, api) ?? text;
             } catch (error) {
                 this.report(
                     `Extension "${extension.id}" failed: ${String(error)}`,

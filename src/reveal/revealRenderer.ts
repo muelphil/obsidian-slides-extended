@@ -16,6 +16,7 @@ import {
     withCssExtension,
 } from "./assetResolver";
 import { md } from "./markdown";
+import { presentationPlugins } from "./presentationPlugins";
 import { RevealExporter } from "./revealExporter";
 
 export class RevealRenderer {
@@ -162,20 +163,11 @@ export class RevealRenderer {
 
         const settings = this.yaml.getTemplateSettings(options);
 
-        const {
-            enableChalkboard,
-            enableAudioSlideshow,
-            enableCustomControls,
-            enableOverview,
-            enableMenu,
-            enableTimeBar,
-            enablePointer,
-            enableSpeakerView,
-            mathEngine,
-        } = settings;
-
-        const isKaTeX = mathEngine === "katex";
-        const isMathJax = mathEngine === "mathjax";
+        const { mathEngine } = settings;
+        const { pluginConfig, ...plugins } = presentationPlugins({
+            ...options,
+            ...settings,
+        });
 
         const context: object = Object.assign(options, {
             title,
@@ -188,17 +180,17 @@ export class RevealRenderer {
             scriptPaths,
             remoteScriptPaths,
             base,
-            enableCustomControls,
-            enableChalkboard,
-            enableAudioSlideshow,
-            enableOverview,
-            enableMenu,
-            enablePointer,
-            enableSpeakerView,
-            enableTimeBar,
-            isKaTeX,
-            isMathJax,
-            revealOptionsStr: JSON.stringify(revealOptions),
+            ...plugins,
+            isKaTeX: mathEngine === "katex",
+            isMathJax: mathEngine === "mathjax",
+            pluginConfigStr: toScriptJson(pluginConfig),
+            runtimeStr: toScriptJson(this.runtimeConfig(deck, options)),
+            behaviors: deck.behaviors.map(({ id, options, source }) => ({
+                id: JSON.stringify(id),
+                options: toScriptJson(options),
+                source: toExpression(source),
+            })),
+            revealOptionsStr: toScriptJson(revealOptions),
         });
 
         const localAssetPaths = [
@@ -215,6 +207,24 @@ export class RevealRenderer {
         const template = await this.getPageTemplate(renderEmbedded);
         const html = Mustache.render(template, context);
         return { html, localAssetPaths };
+    }
+
+    /** Data for reveal-dist/plugin/runtime. */
+    private runtimeConfig(deck: CompiledDeck, options: Options) {
+        return {
+            diagrams: options.diagramRenderer,
+            slides: deck.slides.map(({ h, v, overlay, theme }) => ({
+                h,
+                v,
+                overlay: this.processOverlay(overlay, options),
+                theme,
+            })),
+        };
+    }
+
+    /** Links and images in overlays work like those on slides. */
+    private processOverlay(overlay: string, options: Options): string {
+        return overlay ? this.processor.process(overlay, options) : "";
     }
 
     private themeFolders({ slides, themes }: CompiledDeck): string[] {
@@ -343,4 +353,17 @@ export class RevealRenderer {
             return this.findAsset(asset, searchPath, deckDirectory);
         });
     }
+}
+
+/** JSON that cannot end the surrounding script element. */
+function toScriptJson(value: unknown): string {
+    return JSON.stringify(value ?? null).replace(/</g, "\\u003c");
+}
+
+/** `browser() {…}` in an object is a method. Alone it needs `function`. */
+function toExpression(source: string): string {
+    const isMethod =
+        /^(?!async\s*\(|function\b|async function\b)[\w$ ]+\(/.test(source);
+    const expression = isMethod ? `({ ${source} }).browser` : source;
+    return expression.replace(/<\/script/gi, "<\\/script");
 }

@@ -66,6 +66,14 @@ export class Library {
         return note;
     }
 
+    /** Properties only, without marking the note as part of the deck. */
+    properties(path: string): Dict {
+        const known = this.notes.get(path);
+        if (known) return known.properties;
+        const text = this.host.readFile(path);
+        return text ? this.split(text).properties : {};
+    }
+
     /** The body, a `#Heading` section or a `#^block` of a note. */
     section(path: string, subpath: string): string | null {
         const note = this.read(path);

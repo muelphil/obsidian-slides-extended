@@ -111,9 +111,10 @@ export class DeckRenderer {
      */
     render(): { text: string; info: SlideInfo }[] {
         const { drafts, enter } = this.context;
-        const first = drafts.map((draft, index) =>
-            this.renderContent(draft, index, () => {}),
-        );
+        const first = drafts.map((draft, index) => {
+            enter(index + 1);
+            return this.renderContent(draft, index, () => {});
+        });
         this.headings = this.indexHeadings(
             first.map(({ slots }) => Object.values(slots).join("\n\n")),
         );

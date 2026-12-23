@@ -1,8 +1,9 @@
 import { type CompiledDeck, compileDeck } from "../core/compile";
-import type { DeckExtension } from "../core/extensions";
+import { BUILTIN_EXTENSIONS, type DeckExtension } from "../core/extensions";
 import { splitFrontmatter } from "../core/resources/frontmatter";
 import type { CompilerSettings } from "../core/types";
 import type { YamlParser } from "../yaml/yamlParser";
+import { type LoadResult, loadExtensions } from "./extensionLoader";
 import type { SlidesHost } from "./slidesHost";
 
 export interface CompiledNote extends CompiledDeck {
@@ -12,7 +13,7 @@ export interface CompiledNote extends CompiledDeck {
 
 /** Compiles notes for the preview, export and editor, and keeps the latest. */
 export class DeckService {
-    extensions: DeckExtension[] = [];
+    private installed: LoadResult | null = null;
     private cached: { key: string; deck: CompiledNote } | null = null;
 
     constructor(
@@ -23,15 +24,33 @@ export class DeckService {
     /** Forget results, because a template, theme or included note changed. */
     invalidate(): void {
         this.cached = null;
+        this.installed = null;
+    }
+
+    /** Built-in extensions and enabled scripts from the vault. */
+    private extensions(): DeckExtension[] {
+        const { extensionsDirectory, extensions } = this.host.getSettings();
+        if (!this.installed) {
+            this.installed = loadExtensions(
+                this.host,
+                extensionsDirectory,
+                extensions,
+            );
+            for (const { path, message } of this.installed.errors) {
+                this.host.notify(`Cannot load extension ${path}: ${message}`);
+            }
+        }
+        return [...BUILTIN_EXTENSIONS, ...this.installed.extensions];
     }
 
     /** Whether a change to a file can change a compiled note. */
     dependsOn(deck: string, file: string): boolean {
-        const { themesDirectory, assetsDirectory } = this.host.getSettings();
+        const { themesDirectory, assetsDirectory, extensionsDirectory } =
+            this.host.getSettings();
         return (
             deck === file ||
             this.cached?.deck.dependencies.has(file) === true ||
-            [themesDirectory, assetsDirectory].some(
+            [themesDirectory, assetsDirectory, extensionsDirectory].some(
                 (folder) => folder !== "" && file.startsWith(`${folder}/`),
             )
         );
@@ -53,7 +72,8 @@ export class DeckService {
                 host: this.host,
                 settings: this.settings(),
                 separators: (merged) => this.yaml.getSlideOptions(merged),
-                extensions: this.extensions,
+                extensions: this.extensions(),
+                enabled: this.host.getSettings().extensions,
             }),
             firstLine: text.slice(0, offset).split("\n").length - 1,
         };

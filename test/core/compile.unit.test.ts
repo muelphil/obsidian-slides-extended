@@ -351,3 +351,82 @@ describe("extensions", () => {
         expect(messages(deck)[0]).toContain('"broken" failed');
     });
 });
+
+describe("built-in extensions", () => {
+    const files = {
+        "Papers/Zang 2024.md":
+            '---\ntitle: Credibility\nauthors: ["[[Li Zang]]", "[[Bo Hu]]", "[[Cy Ek]]"]\ndate: 2024-05-01\naliases: ["Zang et al. (2024)"]\n---\nText',
+        "Papers/Other.md":
+            "---\ntitle: Other\nauthors: Ada Friel\ncitekey: friel24\nyear: 2024\n---\n",
+        "Notes/Other.md": "---\ntitle: Wrong\n---\n",
+    };
+    const settings = { citationsDirectory: "Papers" };
+
+    it.each([
+        ["[@zang2024]", "Zang et al. (2024)"],
+        ["[@friel24, p. 3]", "Friel (2024), p. 3"],
+        ["<!--cite [[Zang 2024]]-->", "Zang et al. (2024)"],
+        ["<!--citation [[Other]]-->", "Friel (2024)"],
+    ])("cites %s", (source, expected) => {
+        const deck = compile(`As shown by ${source}.`, { files, settings });
+        expect(deck.markdown).toContain(`>${expected}</span>.`);
+        expect(deck.diagnostics).toEqual([]);
+    });
+
+    it("cites several papers and reports unknown ones", () => {
+        const deck = compile("[@zang2024; @nobody]", { files, settings });
+        expect(deck.markdown.match(/data-cite/g)).toHaveLength(2);
+        expect(messages(deck)).toEqual([
+            'No paper found for "nobody" in Papers',
+        ]);
+    });
+
+    it("leaves links and code alone", () => {
+        const source = "[@site](https://example.org) `[@zang2024]`";
+        expect(body(source, { files })).toBe(source);
+    });
+
+    it("lets a theme replace the cite component", () => {
+        const deck = compile("[@zang2024]", {
+            settings,
+            properties: { theme: "t" },
+            files: {
+                ...files,
+                "Themes/t/theme.yaml": "name: T",
+                "Themes/t/components/cite.md":
+                    "---\npositional: source\ninject:\n  paper: props.source | obs.cite\n---\n[{{ paper.title }}]({{ paper.path }})",
+            },
+        });
+        expect(bodies(deck)[0]).toBe("[Credibility](Papers/Zang 2024.md)");
+    });
+
+    it("adds captions", () => {
+        const output = body("![[a.png]] — North plot");
+        expect(output).toContain("<figcaption>\n\nNorth plot\n\n</figcaption>");
+        expect(output).toContain("![[a.png]]");
+    });
+
+    it("can be configured and turned off by a deck", () => {
+        const on = compile("a", {
+            properties: { extensions: { laser: { color: "lime" } } },
+        });
+        expect(on.behaviors).toMatchObject([
+            { id: "laser", options: { color: "lime" } },
+        ]);
+        const off = compile("[@zang2024]", {
+            files,
+            properties: { extensions: { laser: false, citations: false } },
+        });
+        expect(off.behaviors).toEqual([]);
+        expect(bodies(off)[0]).toBe("[@zang2024]");
+    });
+
+    it("does not let a deck enable installed code", () => {
+        const deck = compile("a", {
+            extensions: [{ id: "x", name: "X", before: () => "changed" }],
+            enabled: {},
+            properties: { extensions: { x: true } },
+        });
+        expect(bodies(deck)[0]).toBe("a");
+    });
+});

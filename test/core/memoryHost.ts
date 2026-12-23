@@ -1,6 +1,9 @@
 import { parse } from "yaml";
 import { type CompiledDeck, compileDeck } from "../../src/core/compile";
-import type { DeckExtension } from "../../src/core/extensions";
+import {
+    BUILTIN_EXTENSIONS,
+    type DeckExtension,
+} from "../../src/core/extensions";
 import type { CompilerSettings, ResourceHost } from "../../src/core/types";
 
 export class MemoryHost implements ResourceHost {
@@ -33,6 +36,7 @@ export function compile(
         files?: Record<string, string>;
         settings?: Partial<CompilerSettings>;
         extensions?: DeckExtension[];
+        enabled?: Record<string, boolean>;
     } = {},
 ): CompiledDeck {
     return compileDeck({
@@ -47,6 +51,14 @@ export function compile(
             verticalSeparator: "\r?\n--\r?\n",
         }),
         extensions: options.extensions,
+        enabled:
+            options.enabled ??
+            Object.fromEntries(
+                (options.extensions ?? BUILTIN_EXTENSIONS).map(({ id }) => [
+                    id,
+                    true,
+                ]),
+            ),
     });
 }
 
