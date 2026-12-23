@@ -8,14 +8,11 @@ import {
     WidgetType,
 } from "@codemirror/view";
 import { debounce, editorInfoField, editorLivePreviewField } from "obsidian";
-import type { Token } from "../core/syntax/tokens";
-import type { AuthoredNote } from "./authoring";
+import type { AuthoredNote, Mark } from "./authoring";
 import { chipText, pillClass } from "./pill";
 
 const REFRESH_DELAY = 400;
 const refresh = StateEffect.define<null>();
-
-type Mark = Exclude<Token, { type: "text" }>;
 
 export interface LivePreviewOptions {
     open(path: string, text: string): AuthoredNote | null;
@@ -113,7 +110,7 @@ export function livePreview(options: LivePreviewOptions): Extension {
         }
 
         private tokenize(view: EditorView) {
-            this.tokens = this.note?.tokens(view.state.doc.toString()) ?? [];
+            this.tokens = this.note?.marks(view.state.doc.toString()) ?? [];
         }
 
         private decorate(view: EditorView): DecorationSet {

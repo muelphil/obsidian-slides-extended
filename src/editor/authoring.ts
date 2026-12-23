@@ -31,10 +31,16 @@ export function noteKind(
         : null;
 }
 
+export type Mark = Exclude<Token, { type: "text" }> & {
+    /** Inside a loop, where a value differs each time. */
+    repeated: boolean;
+};
+
 /** One note, understood well enough to highlight, preview and complete it. */
 export class AuthoredNote {
     private readonly previews = new Map<number, SlidePreview>();
     private readonly themes;
+    private marked: { text: string; marks: Mark[] } | null = null;
 
     constructor(
         readonly kind: NoteKind,
@@ -45,20 +51,34 @@ export class AuthoredNote {
     }
 
     /** Commands and values, without those in the properties. */
-    tokens(text: string): Exclude<Token, { type: "text" }>[] {
+    marks(text: string): Mark[] {
+        if (this.marked?.text === text) return this.marked.marks;
+        const marks = this.findMarks(text);
+        this.marked = { text, marks };
+        return marks;
+    }
+
+    private findMarks(text: string): Mark[] {
         const start =
             /^---\r?\n[\s\S]*?\r?\n---[ \t]*(?:\r?\n|$)/.exec(text)?.[0]
                 .length ?? 0;
         const isCommand = isCommandName(
             (name) => this.component(name) !== undefined,
         );
+        let loops = 0;
         return tokenize(text.slice(start), isCommand)
             .filter((token) => token.type !== "text")
-            .map((token) => ({
-                ...token,
-                start: token.start + start,
-                end: token.end + start,
-            }));
+            .map((token) => {
+                if (token.type === "command" && token.name === "for") {
+                    loops = Math.max(0, loops + (token.closes ? -1 : 1));
+                }
+                return {
+                    ...token,
+                    start: token.start + start,
+                    end: token.end + start,
+                    repeated: loops > 0,
+                };
+            });
     }
 
     /** Inline components stand for text, like a citation. */

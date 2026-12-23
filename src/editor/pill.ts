@@ -1,13 +1,14 @@
 import type { Preview, SlidePreview } from "../core/authoring/preview";
-import type { CommandToken, Token } from "../core/syntax/tokens";
+import type { CommandToken } from "../core/syntax/tokens";
+import type { Mark } from "./authoring";
 
 /** Text that stands for a value or inline component, or null for its source. */
 export function chipText(
-    token: Exclude<Token, { type: "text" }>,
+    token: Mark,
     source: string,
     preview: SlidePreview | null,
 ): Preview | null {
-    if (!preview) return null;
+    if (!preview || token.repeated) return null;
     if (token.type === "value") return preview.value(token.source);
     const { text, error } = preview.markdown(source);
     return { text: text.replace(/<[^>]*>/g, "").trim(), error };
