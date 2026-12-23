@@ -1,4 +1,4 @@
 {
-    "features": ["feature/authoring"],
+    "features": ["feature/references"],
     "browser": ["feature/runtime"]
 }

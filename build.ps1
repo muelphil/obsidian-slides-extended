@@ -52,7 +52,7 @@ try {
             }
         } finally { Pop-Location }
     }
-    foreach ($file in @('main.js','manifest.json','styles.css','distVersion.json','dist/reveal.js','template/reveal.html','plugin/grid-editor.js','css/slides-extended.css')) {
+    foreach ($file in @('main.js','manifest.json','styles.css','distVersion.json','dist/reveal.js','template/reveal.html','components/cite.md','plugin/grid-editor.js','css/slides-extended.css')) {
         if (!(Test-Path -LiteralPath (Join-Path $stage $file) -PathType Leaf)) { throw "Missing $file" }
     }
     $manifest = Get-Content "$stage/manifest.json" -Raw | ConvertFrom-Json
