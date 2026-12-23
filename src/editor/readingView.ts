@@ -27,14 +27,14 @@ export function readingView(options: ReadingViewOptions) {
         const section = context.getSectionInfo(element);
         if (!section) return;
         const { text, lineStart, lineEnd } = section;
-        const source = text
-            .split("\n")
-            .slice(lineStart, lineEnd + 1)
-            .join("\n");
+        const lines = text.split("\n");
+        const source = lines.slice(lineStart, lineEnd + 1).join("\n");
         if (!source.includes("<!--") && !source.includes("{{")) return;
         const note = options.open(context.sourcePath, text);
         if (!note) return;
-        const markdown = withResults(source, lineStart, note);
+        const start = lines.slice(0, lineStart).join("\n").length;
+        const from = lineStart === 0 ? 0 : start + 1;
+        const markdown = withResults(text, from, from + source.length, note);
         if (markdown === source) return;
         element.empty();
         const child = new MarkdownRenderChild(element);
@@ -50,16 +50,18 @@ export function readingView(options: ReadingViewOptions) {
 }
 
 function withResults(
-    source: string,
-    firstLine: number,
+    text: string,
+    from: number,
+    to: number,
     note: AuthoredNote,
 ): string {
     let result = "";
-    let cursor = 0;
-    for (const token of note.tokens(source)) {
-        const raw = source.slice(token.start, token.end);
-        const line =
-            firstLine + source.slice(0, token.start).split("\n").length - 1;
+    let cursor = from;
+    // Marks of the whole note, because loops can span sections.
+    for (const token of note.marks(text)) {
+        if (token.start < from || token.end > to) continue;
+        const raw = text.slice(token.start, token.end);
+        const line = text.slice(0, token.start).split("\n").length - 1;
         const inline = token.type === "value" || note.isInline(token.name);
         const chip = inline ? chipText(token, raw, note.previewAt(line)) : null;
         const failed = !chip || chip.error !== undefined;
@@ -67,12 +69,12 @@ function withResults(
         const classes = failed
             ? token.type === "command"
                 ? pillClass(token)
-                : "se-value se-invalid"
+                : `se-value${chip ? " se-invalid" : ""}`
             : `se-chip se-chip-${token.type}`;
-        result += `${source.slice(cursor, token.start)}<span class="${classes}">${escapeHtml(label.trim())}</span>`;
+        result += `${text.slice(cursor, token.start)}<span class="${classes}">${escapeHtml(label.trim())}</span>`;
         cursor = token.end;
     }
-    return result + source.slice(cursor);
+    return result + text.slice(cursor, to);
 }
 
 function escapeHtml(text: string): string {
