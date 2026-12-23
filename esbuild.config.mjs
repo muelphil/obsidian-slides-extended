@@ -156,6 +156,18 @@ const parameters = {
         }),
         copy({
             assets: {
+                from: ['node_modules/pele/dist/pele.global.js'],
+                to: ['./plugin/pele/'],
+            }
+        }),
+        copy({
+            assets: {
+                from: ['node_modules/pele/LICENSE'],
+                to: ['./plugin/pele/'],
+            }
+        }),
+        copy({
+            assets: {
                 from: [
                     'node_modules/reveal.js-pointer/dist/pointer.js',
                     'node_modules/reveal.js-pointer/dist/pointer.css',
@@ -178,8 +190,19 @@ const parameters = {
     ],
 };
 
+// Loaded with a plain script tag, so its names must not become globals.
+const runtime = {
+    ...parameters,
+    entryPoints: [{ in: 'plugin/runtime/index.js', out: 'plugin/runtime' }],
+    format: 'iife',
+    plugins: [],
+};
+
 if (prod) {
-    await esbuild.build(parameters).catch((x) => {
+    await Promise.all([
+        esbuild.build(parameters),
+        esbuild.build(runtime),
+    ]).catch((x) => {
         if (x.errors) {
             console.error(x.errors);
         } else {
@@ -188,6 +211,8 @@ if (prod) {
         process.exit(1)
     });
 } else {
-    const ctx = await esbuild.context(parameters);
-    await ctx.watch();
+    for (const options of [parameters, runtime]) {
+        const ctx = await esbuild.context(options);
+        await ctx.watch();
+    }
 }
