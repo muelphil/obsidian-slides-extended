@@ -135,7 +135,7 @@ export const BUILTIN_COMPONENTS: ComponentSource[] = [
         body: `<nav class="se-toc {{ props.class }}">
 <!--for item in outline-->
 <!--if item.level >= props.from and item.level <= props.depth and (not props.current or item.parent.id == headings.h2.current.id)-->
-<a class="se-toc-item se-toc-{{ item.level }}" href="{{ item.href }}"><span class="se-toc-index">{{ item.level == props.from ? item.index : item.number }}</span> <span class="se-toc-title">{{ item.title }}</span></a>
+<a class="se-toc-item se-toc-{{ item.parent.level >= props.from ? item.level : props.from }}" href="{{ item.href }}"><span class="se-toc-index">{{ item.level == props.from ? item.index : item.number }}</span> <span class="se-toc-title">{{ item.title }}</span></a>
 <!--ifend-->
 <!--forend-->
 </nav>`,
