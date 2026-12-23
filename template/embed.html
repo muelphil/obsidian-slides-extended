@@ -17,6 +17,7 @@
     {{#remoteCSSPaths}}
     <link rel="stylesheet" href="{{{.}}}" />
     {{/remoteCSSPaths}}
+    <style id="slides-extended-values">{{{generatedCss}}}</style>
 
     <script defer src="{{{base}}}dist/fontawesome/all.min.js"></script>
     {{#isMathJax}}
@@ -76,7 +77,8 @@
 
     <script src="{{{base}}}plugin/zoom/zoom.js"></script>
     <script src="{{{base}}}plugin/math/math.js"></script>
-    <script src="{{{base}}}plugin/mermaid/mermaid.js"></script>
+    <script src="{{{base}}}plugin/pele/pele.global.js"></script>
+    <script src="{{{base}}}plugin/runtime.js"></script>
     <script src="{{{base}}}plugin/chart/chart.umd.js"></script>
     <script src="{{{base}}}plugin/chart/plugin.js"></script>
 
@@ -145,12 +147,13 @@
                 {{#isMathJax}}
                 RevealMath.MathJax3,
                 {{/isMathJax}}
-                RevealMermaid,
+                SlidesExtended,
                 RevealChart,
                 {{#enableAudioSlideshow}}
                 RevealAudioSlideshow,
                 {{/enableAudioSlideshow}}
             ],
+            slidesExtended: {{#runtimeStr}}{{{runtimeStr}}}{{/runtimeStr}}{{^runtimeStr}}{}{{/runtimeStr}},
             markdown: {
                 gfm: true,
             },
@@ -198,6 +201,9 @@
          * Use manual \tag{} commands: \begin{equation}\tag{1} ... \end{equation}
          */
 
+        {{#behaviors}}
+        SlidesExtended.use({ id: {{{id}}}, options: {{{options}}}, setup: {{{source}}} });
+        {{/behaviors}}
         Reveal.initialize(options);
     </script>
     <!-- created with {{! ignore me }}Slides Extended embed.html template -->

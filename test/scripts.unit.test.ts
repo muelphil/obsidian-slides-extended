@@ -161,3 +161,48 @@ describe("Script injection in templates", () => {
         });
     });
 });
+
+describe("Data from the compiler", () => {
+    const context = {
+        base: "/",
+        generatedCss: ":root { --se-slides-total: 2; }",
+        runtimeStr: '{"slides":[]}',
+        pluginConfigStr: "{}",
+        revealOptionsStr: "{}",
+        pluginStyles: ["plugin/x/x.css"],
+        pluginScripts: ["plugin/x/x.js"],
+        pluginGlobals: ["RevealX"],
+        behaviors: [
+            { id: '"demo"', options: '{"a":1}', source: "function () {}" },
+        ],
+    };
+
+    for (const file of ["reveal.html", "embed.html"]) {
+        const template = readFileSync(join(TEMPLATE_DIR, file), "utf-8");
+
+        it(`${file} passes values, slides and behaviors on`, () => {
+            const page = Mustache.render(template, context);
+            expect(page).toContain("--se-slides-total: 2;");
+            expect(page).toContain('slidesExtended: {"slides":[]},');
+            const use = page.indexOf('SlidesExtended.use({ id: "demo"');
+            expect(use).toBeGreaterThan(-1);
+            expect(use).toBeLessThan(page.indexOf("Reveal.initialize("));
+        });
+
+        it(`${file} is valid without them`, () => {
+            const page = Mustache.render(template, { base: "/" });
+            expect(page).toContain("slidesExtended: {},");
+        });
+    }
+
+    it("reveal.html loads the selected plugins", () => {
+        const template = readFileSync(
+            join(TEMPLATE_DIR, "reveal.html"),
+            "utf-8",
+        );
+        const page = Mustache.render(template, context);
+        expect(page).toContain('href="/plugin/x/x.css"');
+        expect(page).toContain('src="/plugin/x/x.js"');
+        expect(page).toContain("RevealX,");
+    });
+});

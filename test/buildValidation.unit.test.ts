@@ -47,6 +47,8 @@ describe("Build Validation", () => {
             "plugin/load-mathjax.js",
             "plugin/math/katex/dist/katex.min.js",
             "plugin/obsidian-markdown.js",
+            "plugin/runtime.js",
+            "plugin/mermaid/mermaid.js",
             "template/reveal.html",
             "template/embed.html",
         ];
