@@ -35,8 +35,13 @@ try {
     foreach ($project in @('.', 'reveal-dist')) {
         Push-Location $project
         try {
-            if ($Install -or !(Test-Path node_modules/.bin/jest)) {
+            # Remember which lockfile was installed, since merges change it.
+            $lock = (Get-FileHash pnpm-lock.yaml).Hash
+            $stamp = 'node_modules/.early-access-lock'
+            $installed = if (Test-Path $stamp) { Get-Content $stamp } else { '' }
+            if ($Install -or $installed -ne $lock) {
                 Invoke-BuildStep pnpm @('install','--frozen-lockfile')
+                Set-Content $stamp $lock
             }
             if (!$Quick -and $project -eq '.') {
                 Invoke-BuildStep node @('node_modules/@biomejs/biome/bin/biome','check','src')
