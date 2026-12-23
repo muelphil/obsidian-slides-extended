@@ -41,6 +41,25 @@ export const citations: DeckExtension = {
             });
             return items.includes(null) ? null : items.join(" ");
         }),
+    /** `[@` lists the papers. */
+    complete: (before, api) => {
+        const typed = /\[(?:[^[\]]*;\s*)?@([\p{L}\w:.-]*)$/u.exec(before)?.[1];
+        if (typed === undefined) return null;
+        const query = typed.toLowerCase();
+        return {
+            from: before.length - typed.length,
+            items: new CitationIndex(api)
+                .all()
+                .filter(({ key, title }) =>
+                    `${key} ${title}`.toLowerCase().includes(query),
+                )
+                .map(({ key, title }) => ({
+                    label: key,
+                    detail: title,
+                    insert: key,
+                })),
+        };
+    },
     filters: (api) => {
         const index = new CitationIndex(api);
         return {
@@ -107,6 +126,14 @@ class CitationIndex {
             };
         }
         return { ...describe(path, library.read(path)?.properties ?? {}) };
+    }
+
+    /** Every paper that a key can refer to. */
+    all(): Citation[] {
+        const paths = new Set(this.byKey().values());
+        return [...paths]
+            .map((path) => describe(path, this.api.library.properties(path)))
+            .sort((a, b) => a.key.localeCompare(b.key));
     }
 
     /** Built on the first use of a key, because it reads every paper note. */

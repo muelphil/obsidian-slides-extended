@@ -201,7 +201,7 @@ export class RevealPreviewView extends ItemView {
 
         if (view && iframe) {
             const deck = this.decks.compile(view.file.path, view.data);
-            const { h, v } = slideAtLine(deck, line);
+            const { h, v } = slideAtLine(deck, line) ?? { h: 0, v: 0 };
             iframe.contentWindow.postMessage(
                 `{"method":"setState","args":[{"indexh":${h},"indexv":${v},"paused":false}]}`,
                 this.url,

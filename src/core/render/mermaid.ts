@@ -9,6 +9,8 @@ const TOP_LEVEL = new Set([
     "themeCSS",
     "fontFamily",
     "handDrawnSeed",
+    // Read by the page: draws one diagram with another program.
+    "renderer",
 ]);
 const FENCE =
     /^(`{3,}|~{3,})[ \t]*mermaid[^\r\n]*\r?\n([\s\S]*?)\r?\n?\1[`~]*[ \t]*$/;

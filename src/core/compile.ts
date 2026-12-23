@@ -1,3 +1,4 @@
+import type { Completion } from "./authoring/complete";
 import { BUILTIN_COMPONENTS } from "./builtin/components";
 import { DeckRenderer, type Draft, type SlideInfo } from "./deck/renderer";
 import {
@@ -72,7 +73,11 @@ export interface CompiledDeck {
     themes: ThemeLibrary;
     components: ComponentLibrary;
     theme: Theme | null;
+    /** The defaults file, when there is one. */
+    defaults: { file: string; values: Dict } | null;
     filters: Filters;
+    /** Suggestions from extensions for text before the cursor. */
+    completers: ((before: string) => Completion | null)[];
     /** Browser parts of extensions, as text. */
     behaviors: { id: string; options: Dict; source: string }[];
 }
@@ -86,6 +91,7 @@ class DeckCompiler {
     private readonly library: Library;
     private readonly themes: ThemeLibrary;
     private slideNumber: number | undefined;
+    private defaultsPath: string | null = null;
 
     constructor(private readonly input: DeckInput) {
         this.library = new Library(input.host);
@@ -215,11 +221,20 @@ class DeckCompiler {
             dependencies: this.library.used,
             css: deck.css(slides.map((slide) => slide.info)),
             slides: slides.map((slide) => slide.info),
-            diagnostics: this.diagnostics,
+            // A copy, because editor previews keep using the extensions.
+            diagnostics: [...this.diagnostics],
             themes: this.themes,
             components,
             theme,
+            defaults: this.defaultsPath
+                ? { file: this.defaultsPath, values: defaults }
+                : null,
             filters,
+            completers: extensions.map(
+                ({ extension, api }) =>
+                    (before) =>
+                        extension.complete?.(before, api) ?? null,
+            ),
             behaviors: extensions
                 .filter(({ extension }) => extension.browser)
                 .map(({ extension, api }) => ({
@@ -234,6 +249,7 @@ class DeckCompiler {
         const { defaultsFile } = this.input.settings;
         if (!defaultsFile) return {};
         const path = this.library.resolve(defaultsFile);
+        this.defaultsPath = path;
         if (!path) {
             this.report(`Defaults file "${defaultsFile}" was not found`);
             return {};

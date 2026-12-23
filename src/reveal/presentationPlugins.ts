@@ -31,12 +31,6 @@ const PLUGINS: PresentationPlugin[] = [
         config: () => ({ menu: { loadIcons: false } }),
     },
     {
-        global: "RevealPointer",
-        script: "plugin/reveal-pointer/pointer.js",
-        css: "plugin/reveal-pointer/pointer.css",
-        enabled: (options) => Boolean(options.enablePointer),
-    },
-    {
         global: "RevealChalkboard",
         script: "plugin/chalkboard/plugin.js",
         css: "plugin/chalkboard/style.css",

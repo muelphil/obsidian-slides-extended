@@ -44,6 +44,7 @@ export const DEFAULT_SETTINGS: SlidesExtendedSettings = {
     extensionsDirectory: "",
     extensions: { citations: true, captions: true, laser: true },
     diagramRenderer: "pele",
+    editorPreviews: true,
 };
 export const DEFAULTS: Options = {
     bg: "",

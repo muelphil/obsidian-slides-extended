@@ -1,7 +1,8 @@
 import { type CompiledDeck, compileDeck } from "../core/compile";
+import type { SlideInfo } from "../core/deck/renderer";
 import { BUILTIN_EXTENSIONS, type DeckExtension } from "../core/extensions";
 import { splitFrontmatter } from "../core/resources/frontmatter";
-import type { CompilerSettings } from "../core/types";
+import type { CompilerSettings, Dict } from "../core/types";
 import type { YamlParser } from "../yaml/yamlParser";
 import { type LoadResult, loadExtensions } from "./extensionLoader";
 import type { SlidesHost } from "./slidesHost";
@@ -14,7 +15,11 @@ export interface CompiledNote extends CompiledDeck {
 /** Compiles notes for the preview, export and editor, and keeps the latest. */
 export class DeckService {
     private installed: LoadResult | null = null;
-    private cached: { key: string; deck: CompiledNote } | null = null;
+    /** The latest result of each note. */
+    private readonly cached = new Map<
+        string,
+        { key: string; deck: CompiledNote }
+    >();
 
     constructor(
         private readonly host: SlidesHost,
@@ -23,7 +28,7 @@ export class DeckService {
 
     /** Forget results, because a template, theme or included note changed. */
     invalidate(): void {
-        this.cached = null;
+        this.cached.clear();
         this.installed = null;
     }
 
@@ -49,7 +54,7 @@ export class DeckService {
             this.host.getSettings();
         return (
             deck === file ||
-            this.cached?.deck.dependencies.has(file) === true ||
+            this.cached.get(deck)?.deck.dependencies.has(file) === true ||
             [themesDirectory, assetsDirectory, extensionsDirectory].some(
                 (folder) => folder !== "" && file.startsWith(`${folder}/`),
             )
@@ -58,8 +63,9 @@ export class DeckService {
 
     /** @param base Prefix of links to vault files: `/`, or empty in exports. */
     compile(path: string, text: string, base = "/"): CompiledNote {
-        const key = [path, base, text].join("\0");
-        if (this.cached?.key === key) return this.cached.deck;
+        const key = [base, text].join("\0");
+        const known = this.cached.get(path);
+        if (known?.key === key) return known.deck;
         const { properties, body, offset } = splitFrontmatter(text, (yaml) =>
             this.host.parseYaml(yaml),
         );
@@ -73,12 +79,22 @@ export class DeckService {
                 settings: this.settings(),
                 separators: (merged) => this.yaml.getSlideOptions(merged),
                 extensions: this.extensions(),
-                enabled: this.host.getSettings().extensions,
+                enabled: this.enabled(properties),
             }),
             firstLine: text.slice(0, offset).split("\n").length - 1,
         };
-        this.cached = { key, deck };
+        this.cached.set(path, { key, deck });
         return deck;
+    }
+
+    /** `enablePointer` is what the laser pointer was called before. */
+    private enabled(properties: Dict): Record<string, boolean> {
+        const { extensions, enablePointer } = this.host.getSettings();
+        const laser =
+            extensions.laser ||
+            enablePointer ||
+            properties.enablePointer === true;
+        return { ...extensions, laser };
     }
 
     /** A separator at the very end does not start another slide. */
@@ -112,10 +128,11 @@ export function lineOfSlide(
 export function slideAtLine(
     deck: CompiledNote,
     line: number,
-): { h: number; v: number } {
+): SlideInfo | undefined {
     const target = line - deck.firstLine;
     const best = deck.slides.findLast((slide) => slide.line <= target);
     // Slides from one include share a line. Show the first of them.
-    const first = deck.slides.find((slide) => slide.line === best?.line);
-    return first ?? { h: 0, v: 0 };
+    return best
+        ? deck.slides.find((slide) => slide.line === best.line)
+        : deck.slides[0];
 }

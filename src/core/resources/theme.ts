@@ -85,6 +85,41 @@ export class ThemeLibrary {
         return theme;
     }
 
+    /** Manifests of a theme and its parents, the theme's own first. */
+    layers(theme: Theme | null): { file: string; manifest: ThemeManifest }[] {
+        return (theme?.folders ?? []).flatMap((folder) => {
+            const id = folder.slice(this.root.length + 1);
+            const file = this.manifestFile(id);
+            return file ? [{ file, manifest: this.manifest(id) }] : [];
+        });
+    }
+
+    /** Names to use in `theme: …`. */
+    names(): string[] {
+        return this.ids().map((id) => this.manifest(id).name ?? id);
+    }
+
+    /** Files of one kind. A theme's own replace those of its parents. */
+    list(
+        theme: Theme | null,
+        folder: ThemeFolder,
+    ): { name: string; properties: Dict }[] {
+        const files = new Map<string, string>();
+        for (const root of theme?.folders ?? []) {
+            const prefix = `${root}/${folder}/`;
+            for (const path of this.library.list(`${root}/${folder}`, ".md")) {
+                const name = path.slice(prefix.length, -".md".length);
+                if (!files.has(name)) files.set(name, path);
+            }
+        }
+        return [...files]
+            .sort(([a], [b]) => a.localeCompare(b))
+            .map(([name, path]) => ({
+                name,
+                properties: this.library.properties(path),
+            }));
+    }
+
     /** Vault path of a template, component or overlay in a theme. */
     find(
         theme: Theme | null,
@@ -109,11 +144,14 @@ export class ThemeLibrary {
         );
     }
 
-    private manifest(id: string): ThemeManifest {
-        const folder = `${this.root}/${id}`;
-        const file = ["yaml", "yml", "md"]
-            .map((extension) => `${folder}/theme.${extension}`)
+    private manifestFile(id: string): string | undefined {
+        return ["yaml", "yml", "md"]
+            .map((extension) => `${this.root}/${id}/theme.${extension}`)
             .find((path) => this.library.host.readFile(path) !== null);
+    }
+
+    private manifest(id: string): ThemeManifest {
+        const file = this.manifestFile(id);
         try {
             return file ? this.library.yaml(file) : {};
         } catch (error) {

@@ -9,6 +9,11 @@ export class LayeredScope implements Scope {
         return new LayeredScope([...layers, ...this.layers]);
     }
 
+    /** Every name, for completion. */
+    all(): Dict {
+        return Object.assign({}, ...[...this.layers].reverse());
+    }
+
     lookup(name: string): { found: boolean; value?: unknown } {
         for (const layer of this.layers) {
             if (Object.hasOwn(layer, name)) {

@@ -52,6 +52,8 @@ export interface SlidesExtendedSettings {
     /** Extensions that are on unless a deck turns them off, by id. */
     extensions: Record<string, boolean>;
     diagramRenderer: "pele" | "mermaid";
+    /** Show results of values and citations while writing. */
+    editorPreviews: boolean;
 }
 
 export type ChartJsOptions = {

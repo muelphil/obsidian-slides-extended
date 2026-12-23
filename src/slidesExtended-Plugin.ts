@@ -1,5 +1,6 @@
 import { addIcon, Notice, Plugin, type TAbstractFile } from "obsidian";
 import type { SlidesExtendedSettings } from "./@types";
+import { registerAuthoring } from "./editor";
 import { EmbeddedSlideProcessor } from "./obsidian/embeddedSlideProcessor";
 import { ObsidianUtils } from "./obsidian/obsidianUtils";
 import { AutoCompleteSuggest } from "./obsidian/suggesters/AutoCompleteSuggester";
@@ -9,6 +10,7 @@ import {
     RevealPreviewView,
 } from "./reveal/revealPreviewView";
 import { RevealServer } from "./reveal/revealServer";
+import { SlidesExtendedSettingTab } from "./settings/settingTab";
 import {
     DEFAULT_SETTINGS,
     ICON_DATA,
@@ -16,7 +18,6 @@ import {
 } from "./slidesExtended-constants";
 import { SlidesExtendedDistribution } from "./slidesExtended-Distribution";
 import { migrateSettings } from "./slidesExtended-SettingsData";
-import { SlidesExtendedSettingTab } from "./slidesExtended-SettingTab";
 
 export class SlidesExtendedPlugin extends Plugin {
     settings: SlidesExtendedSettings;
@@ -57,6 +58,7 @@ export class SlidesExtendedPlugin extends Plugin {
         this.registerEvent(vault.on("delete", invalidate));
         this.registerEvent(vault.on("rename", invalidate));
         this.registerEditorSuggest(new LineSelectionListener(this.app, this));
+        registerAuthoring(this);
 
         this.addRibbonIcon("slides", "Show slide preview", async () => {
             await this.showView();

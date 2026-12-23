@@ -1,3 +1,4 @@
+import type { Completion } from "../authoring/complete";
 import type { Filters } from "../expression/evaluate";
 import type { ComponentSource } from "../resources/components";
 import type { Library } from "../resources/library";
@@ -33,6 +34,8 @@ export interface DeckExtension {
     after?(markdown: string, api: ExtensionApi): string;
     components?: ComponentSource[];
     filters?(api: ExtensionApi): Filters;
+    /** Suggestions for text that ends at the cursor, outside of commands. */
+    complete?(before: string, api: ExtensionApi): Completion | null;
     /**
      * Runs in the presentation. It is sent there as text, so it can only use
      * its argument and browser APIs. Return a function that cleans up.
