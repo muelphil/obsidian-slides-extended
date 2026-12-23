@@ -92,7 +92,7 @@ class ExpressionParser {
         if (this.tokens.length === 0) {
             throw new ExpressionError("Empty expression");
         }
-        const result = this.parseFilters();
+        const result = this.parseChoice();
         if (this.peek()) {
             throw new ExpressionError(`Unexpected "${this.peek()?.text}"`);
         }
@@ -120,9 +120,12 @@ class ExpressionParser {
         );
     }
 
-    /** `value | filter | namespace.filter(arg, …)` */
+    /**
+     * `value | filter | namespace.filter(arg, …)`. As in Jinja, a filter
+     * applies to the value before it: `list | length > 3` compares the length.
+     */
     private parseFilters(): Expression {
-        let input = this.parseChoice();
+        let input = this.parseMember();
         while (this.accept("|")) {
             let name = this.name();
             while (this.accept(".")) name += `.${this.name()}`;
@@ -146,7 +149,7 @@ class ExpressionParser {
         const items: Expression[] = [];
         while (!this.accept(close)) {
             if (items.length > 0) this.expect(",");
-            items.push(this.parseFilters());
+            items.push(this.parseChoice());
         }
         return items;
     }
@@ -172,7 +175,7 @@ class ExpressionParser {
 
     private parseUnary(): Expression {
         const operator = this.accept("not", "!", "-");
-        if (!operator) return this.parseMember();
+        if (!operator) return this.parseFilters();
         return {
             type: "unary",
             operator: operator === "!" ? "not" : operator,
@@ -191,7 +194,7 @@ class ExpressionParser {
                 const key: Expression = { type: "literal", value: token.text };
                 object = { type: "member", object, key };
             } else if (this.accept("[")) {
-                const key = this.parseFilters();
+                const key = this.parseChoice();
                 this.expect("]");
                 object = { type: "member", object, key };
             } else {
@@ -202,7 +205,7 @@ class ExpressionParser {
 
     private parseAtom(): Expression {
         if (this.accept("(")) {
-            const inner = this.parseFilters();
+            const inner = this.parseChoice();
             this.expect(")");
             return inner;
         }
