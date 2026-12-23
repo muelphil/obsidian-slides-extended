@@ -2,46 +2,30 @@
 
 .se-command,
 .se-value,
-.se-chip {
-    --se-color: var(--color-purple-rgb);
-
+.se-chip-value {
     padding: 0.1em 0.35em;
     border-radius: var(--radius-s);
-    background: rgba(var(--se-color), 0.12);
-    color: rgb(var(--se-color));
-    font-size: 0.9em;
     font-style: normal;
 }
 
-.se-command-slide,
-.se-command-set,
-.se-command-style,
-.se-command-mermaid {
-    --se-color: var(--color-blue-rgb);
-}
-
-.se-command-if,
-.se-command-elseif,
-.se-command-else,
-.se-command-for {
-    --se-color: var(--color-orange-rgb);
-}
-
-.se-command-slot {
-    --se-color: var(--color-cyan-rgb);
-}
-
+/* Values are text of the slide, so they look like it. */
 .se-value,
 .se-chip-value {
-    --se-color: var(--color-green-rgb);
-}
-
-.se-command :is(.cm-comment, .cm-hmd-internal-link) {
+    background: rgba(var(--color-blue-rgb), 0.12);
     color: inherit;
 }
 
-.se-command-name {
-    font-weight: var(--font-semibold);
+.se-command {
+    background: var(--background-modifier-hover);
+    color: var(--text-faint);
+    font-size: 0.9em;
+}
+
+.se-value,
+.se-command {
+    :is(.cm-comment, .cm-hmd-internal-link, .cm-hmd-barelink) {
+        color: inherit;
+    }
 }
 
 .se-command-end {
@@ -49,10 +33,63 @@
 }
 
 .se-chip {
-    font-size: inherit;
     cursor: text;
+}
+
+.se-command .se-link,
+.se-command .se-link *,
+.se-link {
+    color: rgb(var(--color-blue-rgb));
+    cursor: pointer;
+
+    &:hover {
+        text-decoration: underline;
+    }
 }
 
 .se-invalid {
     text-decoration: underline wavy var(--text-error);
+}
+
+/* Setting "Color commands by kind" */
+.se-colorful {
+    .se-command {
+        --se-color: var(--color-purple-rgb);
+
+        background: rgba(var(--se-color), 0.12);
+        color: rgb(var(--se-color));
+    }
+
+    .se-command-name {
+        font-weight: var(--font-semibold);
+    }
+
+    .se-command-slide,
+    .se-command-set,
+    .se-command-style,
+    .se-command-mermaid {
+        --se-color: var(--color-blue-rgb);
+    }
+
+    .se-command-if,
+    .se-command-elseif,
+    .se-command-else,
+    .se-command-for {
+        --se-color: var(--color-orange-rgb);
+    }
+
+    .se-command-slot {
+        --se-color: var(--color-cyan-rgb);
+    }
+}
+
+.se-builtin-source {
+    max-height: 50vh;
+    overflow: auto;
+    padding: var(--size-4-3);
+    border-radius: var(--radius-s);
+    background: var(--background-secondary);
+    font-size: var(--font-smaller);
+    user-select: text;
+    white-space: pre-wrap;
 }

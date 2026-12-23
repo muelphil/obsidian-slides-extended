@@ -1,7 +1,9 @@
 import type { Completion } from "../core/authoring/complete";
 import { complete } from "../core/authoring/complete";
+import { commandLinks } from "../core/authoring/links";
 import { SlidePreview } from "../core/authoring/preview";
 import type { SlideInfo } from "../core/deck/renderer";
+import type { FileLink } from "../core/extensions";
 import { isCommandName } from "../core/syntax/parser";
 import { type Token, tokenize } from "../core/syntax/tokens";
 import { type CompiledNote, slideAtLine } from "../platform/deckService";
@@ -40,6 +42,7 @@ export type Mark = Exclude<Token, { type: "text" }> & {
 export class AuthoredNote {
     private readonly previews = new Map<number, SlidePreview>();
     private readonly themes;
+    private linked: { text: string; links: FileLink[] } | null = null;
     private marked: { text: string; marks: Mark[] } | null = null;
 
     constructor(
@@ -76,9 +79,45 @@ export class AuthoredNote {
                     ...token,
                     start: token.start + start,
                     end: token.end + start,
+                    ...(token.type === "command" && {
+                        nameStart: token.nameStart + start,
+                        argsStart: token.argsStart + start,
+                    }),
                     repeated: loops > 0,
                 };
             });
+    }
+
+    /** Files that a command refers to. */
+    linksOf(mark: Mark, line: number): FileLink[] {
+        if (mark.type === "value") return [];
+        const theme = this.slideAt(line)?.theme;
+        return commandLinks(
+            this.deck,
+            theme ? this.deck.themes.get(theme) : this.themes[0],
+            mark,
+        );
+    }
+
+    /** What an inline component stands for, such as the paper of a citation. */
+    subjectOf(mark: Mark, line: number): string | null {
+        return (
+            this.linksOf(mark, line).find(
+                ({ start }) =>
+                    mark.type === "command" && start >= mark.argsStart,
+            )?.path ?? null
+        );
+    }
+
+    /** Links outside of commands, such as `[@key]`. */
+    textLinks(text: string): FileLink[] {
+        if (this.linked?.text !== text) {
+            const links = this.deck.linkers
+                .flatMap((find) => find(text))
+                .filter(({ path }) => path !== null);
+            this.linked = { text, links };
+        }
+        return this.linked.links;
     }
 
     /** Inline components stand for text, like a citation. */

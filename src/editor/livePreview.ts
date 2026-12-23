@@ -8,8 +8,10 @@ import {
     WidgetType,
 } from "@codemirror/view";
 import { debounce, editorInfoField, editorLivePreviewField } from "obsidian";
+import type { FileLink } from "../core/extensions";
 import type { AuthoredNote, Mark } from "./authoring";
-import { chipText, pillClass } from "./pill";
+import type { OpenFile } from "./openFile";
+import { chipText, linkAttributes, openLink, pillClass } from "./pill";
 
 const REFRESH_DELAY = 400;
 const refresh = StateEffect.define<null>();
@@ -18,6 +20,7 @@ export interface LivePreviewOptions {
     open(path: string, text: string): AuthoredNote | null;
     /** Show results in place of `{{ }}` and inline components. */
     showResults(): boolean;
+    openFile: OpenFile;
 }
 
 class Chip extends WidgetType {
@@ -25,23 +28,34 @@ class Chip extends WidgetType {
         private readonly text: string,
         private readonly source: string,
         private readonly kind: Mark["type"],
+        /** File that a click opens. */
+        private readonly path: string | null,
     ) {
         super();
     }
 
     eq(other: Chip): boolean {
-        return other.text === this.text && other.source === this.source;
+        return (
+            other.text === this.text &&
+            other.source === this.source &&
+            other.path === this.path
+        );
     }
 
     toDOM(view: EditorView): HTMLElement {
-        return view.dom.ownerDocument.body.createSpan({
-            cls: `se-chip se-chip-${this.kind}`,
-            text: this.text || "∅",
-            attr: { "aria-label": this.source },
-        });
+        // Built apart from the page, which must not show a stray copy.
+        const chip = view.dom.ownerDocument.createElement("span");
+        const link = this.path === null ? {} : linkAttributes(this.path);
+        chip.className = [`se-chip se-chip-${this.kind}`, link.class]
+            .filter(Boolean)
+            .join(" ");
+        chip.setText(this.text || "∅");
+        chip.setAttr("aria-label", this.source);
+        if (this.path !== null) chip.setAttr("data-se-open", this.path);
+        return chip;
     }
 
-    /** Clicking puts the cursor there, which shows the source. */
+    /** A click opens the file, or puts the cursor there to show the source. */
     ignoreEvent(): boolean {
         return false;
     }
@@ -115,10 +129,22 @@ export function livePreview(options: LivePreviewOptions): Extension {
 
         private decorate(view: EditorView): DecorationSet {
             const { from, to } = view.viewport;
+            const isVisible = ({
+                start,
+                end,
+            }: {
+                start: number;
+                end: number;
+            }) => end >= from && start <= to;
             return Decoration.set(
-                this.tokens
-                    .filter(({ start, end }) => end >= from && start <= to)
-                    .flatMap((token) => this.decorateToken(view, token)),
+                [
+                    ...this.tokens
+                        .filter(isVisible)
+                        .flatMap((token) => this.decorateToken(view, token)),
+                    ...(this.note?.textLinks(view.state.doc.toString()) ?? [])
+                        .filter(isVisible)
+                        .map((link) => decorateLink(link)),
+                ],
                 true,
             );
         }
@@ -149,7 +175,12 @@ export function livePreview(options: LivePreviewOptions): Extension {
                       )
                     : null;
             if (rendered && result && !result.error && options.showResults()) {
-                const widget = new Chip(result.text, source, token.type);
+                const widget = new Chip(
+                    result.text,
+                    source,
+                    token.type,
+                    this.note?.subjectOf(token, line.number - 1) ?? null,
+                );
                 return [Decoration.replace({ widget }).range(start, end)];
             }
             const classes =
@@ -174,6 +205,11 @@ export function livePreview(options: LivePreviewOptions): Extension {
                         ),
                     );
                 }
+                marks.push(
+                    ...(this.note?.linksOf(token, line.number - 1) ?? []).map(
+                        decorateLink,
+                    ),
+                );
                 if (rendered) {
                     const hidden = Decoration.replace({});
                     marks.push(
@@ -187,5 +223,26 @@ export function livePreview(options: LivePreviewOptions): Extension {
     }
     return ViewPlugin.fromClass(SlideSyntax, {
         decorations: (plugin) => plugin.decorations,
+        eventHandlers: {
+            mousedown: (event, view) =>
+                openLink(event, options.openFile, (link) => {
+                    // Like links in Obsidian: a click while reading, and with
+                    // Ctrl or Cmd where the cursor is or in source mode.
+                    if (event.ctrlKey || event.metaKey) return true;
+                    if (!view.state.field(editorLivePreviewField, false)) {
+                        return false;
+                    }
+                    const line = view.state.doc.lineAt(view.posAtDOM(link));
+                    return !view.state.selection.ranges.some(
+                        ({ head }) => line.from <= head && head <= line.to,
+                    );
+                }),
+        },
     });
+}
+
+function decorateLink({ start, end, path }: FileLink): Range<Decoration> {
+    return Decoration.mark({
+        attributes: linkAttributes(path ?? ""),
+    }).range(start, end);
 }
