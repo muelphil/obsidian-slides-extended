@@ -1,0 +1,4 @@
+{
+    "features": ["feature/authoring"],
+    "browser": ["feature/runtime"]
+}
