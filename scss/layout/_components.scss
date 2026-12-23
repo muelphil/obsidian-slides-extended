@@ -109,3 +109,38 @@
         height: auto;
     }
 }
+
+.se-problems {
+    position: fixed;
+    bottom: 8px;
+    left: 8px;
+    z-index: 200;
+    max-width: 90vw;
+    max-height: 50vh;
+    overflow: auto;
+    padding: 4px 10px;
+    border-radius: 6px;
+    background: #2b2b2b;
+    color: #fff;
+    font: 12px/1.5 system-ui, sans-serif;
+    text-align: left;
+
+    summary {
+        cursor: pointer;
+    }
+
+    button {
+        display: block;
+        padding: 3px 0;
+        border: 0;
+        background: none;
+        color: #ffd479;
+        font: inherit;
+        text-align: left;
+        cursor: pointer;
+    }
+
+    .se-problem-error {
+        color: #ff9a8f;
+    }
+}

@@ -1,6 +1,7 @@
 import { createBehaviors } from "./behaviors.js";
 import { renderDiagrams } from "./diagrams.js";
 import { createOverlay } from "./overlay.js";
+import { reloadOnChange, showProblems } from "./preview.js";
 
 /**
  * Browser half of Slides Extended. The page passes what the compiler knows
@@ -18,7 +19,11 @@ window.SlidesExtended = {
         const config = deck.getConfig().slidesExtended ?? {};
         const root = deck.getRevealElement();
         createOverlay(deck, config.slides ?? []);
-        deck.on("ready", () => behaviors.start(deck));
+        reloadOnChange(config.live);
+        deck.on("ready", () => {
+            behaviors.start(deck);
+            showProblems(deck, config.diagnostics);
+        });
         await renderDiagrams(root, config.diagrams, deck.getConfig());
     },
 
