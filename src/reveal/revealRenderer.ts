@@ -19,6 +19,9 @@ import { md } from "./markdown";
 import { presentationPlugins } from "./presentationPlugins";
 import { RevealExporter } from "./revealExporter";
 
+/** Address of the event stream that asks browsers to reload. */
+export const LIVE_RELOAD = "/slides-extended/live";
+
 export class RevealRenderer {
     private processor: MarkdownProcessor;
     private yaml: YamlParser;
@@ -213,6 +216,10 @@ export class RevealRenderer {
     private runtimeConfig(deck: CompiledDeck, options: Options) {
         return {
             diagrams: options.diagramRenderer,
+            // Exported decks have no server and should not show problems.
+            ...(getMediaCollector().shouldCollect()
+                ? {}
+                : { live: LIVE_RELOAD, diagnostics: deck.diagnostics }),
             slides: deck.slides.map(({ h, v, overlay, theme }) => ({
                 h,
                 v,

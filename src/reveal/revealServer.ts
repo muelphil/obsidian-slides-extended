@@ -1,10 +1,11 @@
 import { existsSync } from "node:fs";
+import type { ServerResponse } from "node:http";
 import path from "node:path";
 import { fastifyStatic, type ListDir, type ListFile } from "@fastify/static";
 import Fastify, { type FastifyInstance } from "fastify";
 import type { QueryString } from "../@types";
 import type { SlidesHost } from "../platform/slidesHost";
-import { RevealRenderer } from "./revealRenderer";
+import { LIVE_RELOAD, RevealRenderer } from "./revealRenderer";
 
 export class RevealServer {
     private _server: FastifyInstance;
@@ -14,6 +15,8 @@ export class RevealServer {
     private readonly _utils: SlidesHost;
     private _revealRenderer: RevealRenderer;
     private filePath: string;
+    /** Open pages that reload when a note changes. */
+    private readonly listeners = new Set<ServerResponse>();
 
     constructor(utils: SlidesHost, port: number, host: string, url: URL) {
         this._port = port;
@@ -48,6 +51,18 @@ export class RevealServer {
                 return reply;
             },
         );
+
+        this._server.get(LIVE_RELOAD, (_request, reply) => {
+            reply.hijack();
+            const response = reply.raw;
+            response.writeHead(200, {
+                "Content-Type": "text/event-stream",
+                "Cache-Control": "no-cache",
+            });
+            response.write("retry: 1000\n\n");
+            this.listeners.add(response);
+            response.on("close", () => this.listeners.delete(response));
+        });
 
         for (const dir of ["plugin", "dist", "css"]) {
             this._server.register(fastifyStatic, {
@@ -143,6 +158,13 @@ export class RevealServer {
         );
     }
 
+    /** Reload pages in browsers. The preview pane reloads itself. */
+    reloadBrowsers(): void {
+        for (const response of this.listeners) {
+            response.write("event: reload\ndata: \n\n");
+        }
+    }
+
     get running(): boolean {
         return !!this._server.addresses().slice(-1).pop();
     }
@@ -193,6 +215,8 @@ export class RevealServer {
     async stop() {
         if (this.running) {
             console.debug("stopping Slides Extended server");
+            // Open event streams would keep the server from closing.
+            for (const response of this.listeners) response.end();
             await this._server.close();
         } else {
             console.debug("Slides Extended server is not running");

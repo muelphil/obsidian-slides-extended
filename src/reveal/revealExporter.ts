@@ -1,5 +1,5 @@
 import { existsSync } from "node:fs";
-import { cp, mkdir, rm, writeFile } from "node:fs/promises";
+import { cp, mkdir, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 import type { SlidesHost } from "../platform/slidesHost";
 
@@ -28,6 +28,7 @@ export class RevealExporter {
 
         console.debug("export", sourceDir, vaultDir, folderDir);
 
+        await assertReplaceable(folderDir);
         await rm(folderDir, { recursive: true, force: true });
         await mkdir(folderDir, { recursive: true });
         await writeFile(path.join(folderDir, "index.html"), html);
@@ -104,5 +105,17 @@ export class RevealExporter {
         }
 
         this.utils.openFolder(folderDir);
+    }
+}
+
+/** An export replaces its folder. Never delete one that holds other files. */
+async function assertReplaceable(folder: string): Promise<void> {
+    if (!existsSync(folder) || (await readdir(folder)).length === 0) return;
+    const page = path.join(folder, "index.html");
+    const isExport =
+        existsSync(page) &&
+        (await readFile(page, "utf-8")).includes("Slides Extended");
+    if (!isExport) {
+        throw new Error(`${folder} exists and is not an exported deck`);
     }
 }

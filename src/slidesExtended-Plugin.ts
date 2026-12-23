@@ -208,6 +208,7 @@ export class SlidesExtendedPlugin extends Plugin {
         decks.invalidate();
         if (affected && this.settings.autoReload) {
             this.getViewInstance()?.onChange();
+            this.revealServer.reloadBrowsers();
         }
     }
 

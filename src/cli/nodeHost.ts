@@ -18,8 +18,13 @@ export class NodeHost extends SlidesHost {
         settings: SlidesExtendedSettings,
         private readonly root: string,
         plugin: string,
+        private readonly out: string,
     ) {
         super(settings, { vault: `${root}/`, plugin: `${plugin}/` });
+    }
+
+    override get exportDirectory(): string {
+        return this.out;
     }
 
     get vaultName(): string {
