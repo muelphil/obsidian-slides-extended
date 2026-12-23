@@ -50,6 +50,14 @@ export class SlidesExtendedSettingTab extends PluginSettingTab {
         super(app, slides);
     }
 
+    /** Settings show values from these files. */
+    onFileChange(path: string): void {
+        const { defaultsFile } = this.slides.settings;
+        if (path === defaultsFile || /\/theme\.(ya?ml|md)$/.test(path)) {
+            this.update();
+        }
+    }
+
     getControlValue(key: string): unknown {
         const { settings } = this.slides;
         return key.startsWith(EXTENSION)
