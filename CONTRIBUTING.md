@@ -249,6 +249,23 @@ The core of Slides Extended is a multi-phase markdown processing pipeline in [sr
 
 **Important**: The order of processors matters! For example, `LatexProcessor` must run before `MediaProcessor` to avoid conflicts. Each processor implements the `Processor` interface with a `process(markdown: string, options: Options): string` method.
 
+### The Deck Compiler
+
+`src/core/` runs before the processors and knows nothing about Obsidian. It
+turns comments, values, components and themes into the Markdown that the
+processors expect.
+
+- `syntax/` and `expression/`: comments and `{{ }}` to a tree and values
+- `resources/`: notes, themes, components and includes, read through `ResourceHost`
+- `deck/` and `render/`: slides, headings, templates, overlays, diagrams
+- `extensions/`: optional behavior. Citations and the laser pointer are examples
+- `authoring/`: completion and previews, used by `src/editor/`
+
+`src/platform/slidesHost.ts` supplies files and settings. The plugin and the
+command line (`src/cli/`) each have a host. New syntax belongs in the core, as
+a component or an extension where possible. User documentation is in
+[AUTHORING.md](AUTHORING.md).
+
 ### Adding a New Processor
 
 1. Create your processor in [src/obsidian/processors/](src/obsidian/processors/):
