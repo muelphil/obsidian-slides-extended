@@ -22,6 +22,28 @@ with an empty output folder. Installation replaces the installed Slides Extended
 code under the same plugin ID, preserves data.json, and requires a plugin reload.
 Use a test vault for experiments. Set the default with `git config slides.vault 'D:\Vault'`.
 
+Dependencies are installed when a lockfile changed since the last build.
+
+## Merge all features with one command
+
+`features.json` in the integration worktree lists the branches of the plugin
+and of reveal-dist. Commit in the primary checkout, then run:
+
+```powershell
+git ea-merge -List         # show what is new
+git ea-merge               # merge every listed branch, then build and check
+git ea-merge -Deploy       # also install in the configured vault
+git ea-merge -Quick -Vault 'D:\Vault'   # skip checks, install in this vault
+git ea-merge -Push         # also push early-access after the build
+```
+
+It refuses to run with uncommitted changes and stops at the first conflict.
+Resolve the conflict in the integration worktree, commit, and run it again.
+
+The engine branches build on each other: `feature/compiler`,
+`feature/extensions`, `feature/cli`, `feature/authoring`. Listing the last one
+is enough. `feature/runtime` in reveal-dist holds the browser part.
+
 ## Add one feature
 
 Run from the root of the primary checkout with a clean working tree.
@@ -89,6 +111,7 @@ git -C $ea submodule update --init
 git -C "$ea/reveal-dist" switch early-access-reveal-dist
 git -C "$ea/docs" switch early-access-docs
 git config alias.ea ('!pwsh -NoProfile -File "' + ($ea -replace '\\','/') + '/build.ps1"')
+git config alias.ea-merge ('!pwsh -NoProfile -File "' + ($ea -replace '\\','/') + '/merge.ps1"')
 git ea -Install
 ```
 
@@ -97,6 +120,10 @@ Configure the primary submodule remotes as described above before publishing.
 
 ## Feature inventory
 
+- New engine from feature/authoring: comment commands, values, components with
+  slots, theme folders, overlays, extensions, Pele diagrams, command line,
+  editor support and settings pages. See [AUTHORING.md](AUTHORING.md).
+- Drawn grids are written as `<!--grid-->`, or as `<grid>` in notes that use tags.
 - Edit Mode and Show Grid from feature/edit-mode, review/grid-editor and review/grid-docs.
 - Slide numbers and heading variables from feature/slide-number-templating.
 - Optional per-slide YAML from feature/slide-yaml. Set `slideYaml: true` in
