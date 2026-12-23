@@ -18,6 +18,7 @@ export interface SlidesExtendedSettings {
     enableChalkboard: boolean;
     enableMenu: boolean;
     enablePointer: boolean;
+    enableSpeakerView: boolean;
     enableTimeBar: boolean;
     theme: string;
     highlightTheme: string;
@@ -25,7 +26,8 @@ export interface SlidesExtendedSettings {
     transitionSpeed: string;
     controls: boolean;
     progress: boolean;
-    slideNumber: boolean;
+    slideNumber: string;
+    showSlideNumber: string;
     enableDrop?: boolean;
     showGrid: boolean;
     editMode: boolean;

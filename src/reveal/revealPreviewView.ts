@@ -5,6 +5,7 @@ import {
     type WorkspaceLeaf,
 } from "obsidian";
 import type { Options, SlidesExtendedSettings } from "../@types";
+import { maskFencedCode } from "../obsidian/fencedCode";
 import type { SlidesExtendedPlugin } from "../slidesExtended-Plugin";
 import { YamlParser } from "../yaml/yamlParser";
 
@@ -54,6 +55,12 @@ export class RevealPreviewView extends ItemView {
             this.openInBrowser();
         });
 
+        if (settings.enableSpeakerView) {
+            this.addAction("speech", "Open speaker view", () => {
+                this.openSpeakerView();
+            });
+        }
+
         this.gridAction = this.addAction("grid", "Show grid", () => {
             settings.showGrid = !settings.showGrid;
             this.updateGridIcon();
@@ -99,10 +106,17 @@ export class RevealPreviewView extends ItemView {
         window.open(this.home);
     }
 
+    openSpeakerView() {
+        const url = new URL(this.home);
+        url.searchParams.set("notes", "true");
+        window.open(url);
+    }
+
     async toggleEditMode() {
         this.plugin.settings.editMode = !this.plugin.settings.editMode;
         await this.plugin.saveSettings();
         this.updateEditModeIcon();
+        this.reloadIframe();
     }
 
     updateEditModeIcon() {
@@ -312,10 +326,11 @@ export class RevealPreviewView extends ItemView {
     getSlideLines(source: string, separators: Options) {
         let store = new Map<number, string>();
 
+        const masked = maskFencedCode(source);
         const l = this.getIdxOfRegex(/^/gm, source);
         const h = this.getIdxOfRegex(
             RegExp(separators.separator, "gm"),
-            source,
+            masked,
         );
 
         for (const item of h) {
@@ -330,7 +345,7 @@ export class RevealPreviewView extends ItemView {
 
         const v = this.getIdxOfRegex(
             RegExp(separators.verticalSeparator, "gm"),
-            source,
+            masked,
         );
 
         for (const item of v) {
@@ -427,7 +442,6 @@ export class RevealPreviewView extends ItemView {
         viewContent.addClass("reveal-preview-view");
         viewContent.createEl("iframe", {
             attr: {
-                // @ts-expect-error:
                 src: this.url,
                 sandbox: "allow-scripts allow-same-origin allow-popups",
             },
