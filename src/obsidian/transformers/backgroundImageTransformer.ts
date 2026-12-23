@@ -1,4 +1,4 @@
-import { getMediaCollector } from "../obsidianUtils";
+import { getMediaCollector } from "../../platform/mediaCollector";
 import type { AttributeTransformer, Properties } from "./index";
 
 export class BackgroundImageTransformer implements AttributeTransformer {

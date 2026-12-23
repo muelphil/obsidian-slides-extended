@@ -1,5 +1,8 @@
 import type { Options, Processor } from "../../@types";
-import { processBySlide, skipMathCodeBlocks } from "../obsidianUtils";
+import {
+    processBySlide,
+    skipMathCodeBlocks,
+} from "../../platform/markdownText";
 
 export class FormatProcessor implements Processor {
     private markRegex = /==([^=]*)==/gm;

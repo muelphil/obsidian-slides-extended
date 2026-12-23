@@ -1,0 +1,138 @@
+import { type CompiledDeck, compileDeck } from "../core/compile";
+import type { SlideInfo } from "../core/deck/renderer";
+import { BUILTIN_EXTENSIONS, type DeckExtension } from "../core/extensions";
+import { splitFrontmatter } from "../core/resources/frontmatter";
+import type { CompilerSettings, Dict } from "../core/types";
+import type { YamlParser } from "../yaml/yamlParser";
+import { type LoadResult, loadExtensions } from "./extensionLoader";
+import type { SlidesHost } from "./slidesHost";
+
+export interface CompiledNote extends CompiledDeck {
+    /** Lines that the properties take up above the Markdown. */
+    firstLine: number;
+}
+
+/** Compiles notes for the preview, export and editor, and keeps the latest. */
+export class DeckService {
+    private installed: LoadResult | null = null;
+    /** The latest result of each note. */
+    private readonly cached = new Map<
+        string,
+        { key: string; deck: CompiledNote }
+    >();
+
+    constructor(
+        private readonly host: SlidesHost,
+        private readonly yaml: YamlParser,
+    ) {}
+
+    /** Forget results, because a template, theme or included note changed. */
+    invalidate(): void {
+        this.cached.clear();
+        this.installed = null;
+    }
+
+    /** Built-in extensions and enabled scripts from the vault. */
+    private extensions(): DeckExtension[] {
+        const { extensionsDirectory, extensions } = this.host.getSettings();
+        if (!this.installed) {
+            this.installed = loadExtensions(
+                this.host,
+                extensionsDirectory,
+                extensions,
+            );
+            for (const { path, message } of this.installed.errors) {
+                this.host.notify(`Cannot load extension ${path}: ${message}`);
+            }
+        }
+        return [...BUILTIN_EXTENSIONS, ...this.installed.extensions];
+    }
+
+    /** Whether a change to a file can change a compiled note. */
+    dependsOn(deck: string, file: string): boolean {
+        const { themesDirectory, assetsDirectory, extensionsDirectory } =
+            this.host.getSettings();
+        return (
+            deck === file ||
+            this.cached.get(deck)?.deck.dependencies.has(file) === true ||
+            [themesDirectory, assetsDirectory, extensionsDirectory].some(
+                (folder) => folder !== "" && file.startsWith(`${folder}/`),
+            )
+        );
+    }
+
+    /** @param base Prefix of links to vault files: `/`, or empty in exports. */
+    compile(path: string, text: string, base = "/"): CompiledNote {
+        const key = [base, text].join("\0");
+        const known = this.cached.get(path);
+        if (known?.key === key) return known.deck;
+        const { properties, body, offset } = splitFrontmatter(text, (yaml) =>
+            this.host.parseYaml(yaml),
+        );
+        const deck: CompiledNote = {
+            ...compileDeck({
+                path,
+                markdown: this.trim(body, properties),
+                properties,
+                base,
+                host: this.host,
+                settings: this.settings(),
+                separators: (merged) => this.yaml.getSlideOptions(merged),
+                extensions: this.extensions(),
+                enabled: this.enabled(properties),
+            }),
+            firstLine: text.slice(0, offset).split("\n").length - 1,
+        };
+        this.cached.set(path, { key, deck });
+        return deck;
+    }
+
+    /** `enablePointer` is what the laser pointer was called before. */
+    private enabled(properties: Dict): Record<string, boolean> {
+        const { extensions, enablePointer } = this.host.getSettings();
+        const laser =
+            extensions.laser ||
+            enablePointer ||
+            properties.enablePointer === true;
+        return { ...extensions, laser };
+    }
+
+    /** A separator at the very end does not start another slide. */
+    private trim(markdown: string, properties: unknown): string {
+        const options = this.yaml.getSlideOptions(properties);
+        return this.host.markdownProcessor.trimEnding(markdown, options);
+    }
+
+    private settings(): CompilerSettings {
+        const settings = this.host.getSettings();
+        return {
+            defaultTheme: settings.theme,
+            themesDirectory: settings.themesDirectory,
+            componentsDirectory: settings.componentsDirectory,
+            defaultsFile: settings.defaultsFile,
+            citationsDirectory: settings.citationsDirectory,
+        };
+    }
+}
+
+/** 0-based line in the note where a slide starts, and the reverse. */
+export function lineOfSlide(
+    deck: CompiledNote,
+    h: number,
+    v: number,
+): number | null {
+    const slide = deck.slides.find((item) => item.h === h && item.v === v);
+    return slide ? slide.line + deck.firstLine : null;
+}
+
+export function slideAtLine(
+    deck: CompiledNote,
+    line: number,
+): SlideInfo | undefined {
+    const target = line - deck.firstLine;
+    const best = deck.slides.findLast((slide) => slide.line <= target);
+    // Slides from one include share a line. Show the first of them.
+    return best
+        ? deck.slides.find((slide) => slide.line === best.line)
+        : deck.slides[0];
+}

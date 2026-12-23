@@ -1,3 +1,5 @@
+import { parse } from "yaml";
+import { splitFrontmatter } from "../src/core/resources/frontmatter";
 import { DEFAULT_SETTINGS } from "../src/slidesExtended-constants";
 import { YamlParser } from "../src/yaml/yamlParser";
 
@@ -70,10 +72,10 @@ describe("getRevealOptions numeric coercion", () => {
     });
 });
 
-describe("parseYamlFrontMatter + getRevealOptions round-trip", () => {
+describe("splitFrontmatter + getRevealOptions round-trip", () => {
     test("margin: '0' from YAML frontmatter is coerced to number", () => {
         const input = '---\nmargin: "0"\n---\n\n# Slide';
-        const { yamlOptions } = parser.parseYamlFrontMatter(input);
+        const { properties: yamlOptions } = splitFrontmatter(input, parse);
         const options = parser.getSlideOptions(yamlOptions);
         const revealOptions = parser.getRevealOptions(options);
         expect(revealOptions.margin).toBe(0);
@@ -82,7 +84,7 @@ describe("parseYamlFrontMatter + getRevealOptions round-trip", () => {
 
     test("margin: 0 from YAML frontmatter stays as number", () => {
         const input = "---\nmargin: 0\n---\n\n# Slide";
-        const { yamlOptions } = parser.parseYamlFrontMatter(input);
+        const { properties: yamlOptions } = splitFrontmatter(input, parse);
         const options = parser.getSlideOptions(yamlOptions);
         const revealOptions = parser.getRevealOptions(options);
         expect(revealOptions.margin).toBe(0);
@@ -91,7 +93,7 @@ describe("parseYamlFrontMatter + getRevealOptions round-trip", () => {
 
     test("margin: 0.04 from YAML frontmatter stays as number", () => {
         const input = "---\nmargin: 0.04\n---\n\n# Slide";
-        const { yamlOptions } = parser.parseYamlFrontMatter(input);
+        const { properties: yamlOptions } = splitFrontmatter(input, parse);
         const options = parser.getSlideOptions(yamlOptions);
         const revealOptions = parser.getRevealOptions(options);
         expect(revealOptions.margin).toBe(0.04);

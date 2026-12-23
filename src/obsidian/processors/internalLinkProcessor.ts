@@ -1,10 +1,10 @@
 import type { Options, Processor } from "../../@types";
-import type { ObsidianUtils } from "../obsidianUtils";
+import type { SlidesHost } from "../../platform/slidesHost";
 
 export class InternalLinkProcessor implements Processor {
-    private utils: ObsidianUtils;
+    private utils: SlidesHost;
 
-    constructor(utils: ObsidianUtils) {
+    constructor(utils: SlidesHost) {
         this.utils = utils;
     }
 

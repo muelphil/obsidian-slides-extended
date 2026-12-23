@@ -92,8 +92,20 @@ const parameters = {
     ],
 };
 
+// Runs in Node, so nothing that Obsidian provides is left out.
+const cli = {
+    ...parameters,
+    banner: { js: `#!/usr/bin/env node\n${banner}` },
+    entryPoints: [{ in: 'src/cli/main.ts', out: 'cli' }],
+    external: builtinModules,
+    plugins: [],
+};
+
 if (prod) {
-    await esbuild.build(parameters).catch((x) => {
+    await Promise.all([
+        esbuild.build(parameters),
+        esbuild.build(cli),
+    ]).catch((x) => {
         if (x.errors) {
             console.error(x.errors);
         } else {
@@ -102,6 +114,8 @@ if (prod) {
         process.exit(1)
     });
 } else {
-    const ctx = await esbuild.context(parameters);
-    await ctx.watch();
+    for (const options of [parameters, cli]) {
+        const ctx = await esbuild.context(options);
+        await ctx.watch();
+    }
 }

@@ -38,6 +38,14 @@ export const DEFAULT_SETTINGS: SlidesExtendedSettings = {
     remoteScripts: "",
     separator: "",
     verticalSeparator: "",
+    themesDirectory: "",
+    componentsDirectory: "",
+    defaultsFile: "",
+    citationsDirectory: "",
+    extensionsDirectory: "",
+    extensions: { citations: true, captions: true, laser: true },
+    diagramRenderer: "pele",
+    editorPreviews: true,
 };
 export const DEFAULTS: Options = {
     bg: "",

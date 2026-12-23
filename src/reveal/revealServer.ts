@@ -1,23 +1,24 @@
-import { Buffer } from "node:buffer";
 import { existsSync } from "node:fs";
+import type { ServerResponse } from "node:http";
 import path from "node:path";
 import { fastifyStatic, type ListDir, type ListFile } from "@fastify/static";
 import Fastify, { type FastifyInstance } from "fastify";
-import { Notice, Platform, requestUrl, type TAbstractFile } from "obsidian";
 import type { QueryString } from "../@types";
-import type { ObsidianUtils } from "../obsidian/obsidianUtils";
-import { RevealRenderer } from "./revealRenderer";
+import type { SlidesHost } from "../platform/slidesHost";
+import { LIVE_RELOAD, RevealRenderer } from "./revealRenderer";
 
 export class RevealServer {
     private _server: FastifyInstance;
     private readonly _port: number;
     private readonly _host: string;
     private readonly _url: URL;
-    private readonly _utils: ObsidianUtils;
+    private readonly _utils: SlidesHost;
     private _revealRenderer: RevealRenderer;
     private filePath: string;
+    /** Open pages that reload when a note changes. */
+    private readonly listeners = new Set<ServerResponse>();
 
-    constructor(utils: ObsidianUtils, port: number, host: string, url: URL) {
+    constructor(utils: SlidesHost, port: number, host: string, url: URL) {
         this._port = port;
         this._host = host;
         this._url = url;
@@ -51,6 +52,18 @@ export class RevealServer {
             },
         );
 
+        this._server.get(LIVE_RELOAD, (_request, reply) => {
+            reply.hijack();
+            const response = reply.raw;
+            response.writeHead(200, {
+                "Content-Type": "text/event-stream",
+                "Cache-Control": "no-cache",
+            });
+            response.write("retry: 1000\n\n");
+            this.listeners.add(response);
+            response.on("close", () => this.listeners.delete(response));
+        });
+
         for (const dir of ["plugin", "dist", "css"]) {
             this._server.register(fastifyStatic, {
                 root: path.join(this._utils.pluginDirectory, dir),
@@ -79,30 +92,12 @@ export class RevealServer {
                 };
 
                 if (file.startsWith("local-file-url")) {
-                    const urlpath = file.replace(
-                        "local-file-url",
-                        Platform.resourcePathPrefix,
+                    const content = await this._utils.fetchLocalFile(
+                        file.replace("local-file-url", "file://"),
                     );
-                    try {
-                        const result = await requestUrl(urlpath);
-                        console.debug(
-                            "Serving local file",
-                            file,
-                            urlpath,
-                            result.status,
-                        );
-                        if (result.status >= 200 && result.status < 300) {
-                            const bytes = result.arrayBuffer;
-                            reply.send(Buffer.from(bytes));
-                        } else {
-                            reply.status(result.status).send();
-                        }
-                    } catch (error) {
-                        const msg =
-                            error instanceof Error
-                                ? error.message
-                                : String(error);
-                        console.error("local file error", urlpath, msg);
+                    if (content) {
+                        reply.send(content);
+                    } else {
                         reply.status(404).send();
                     }
                 } else if (file.startsWith("embed/") && file.endsWith(".md")) {
@@ -163,11 +158,18 @@ export class RevealServer {
         );
     }
 
+    /** Reload pages in browsers. The preview pane reloads itself. */
+    reloadBrowsers(): void {
+        for (const response of this.listeners) {
+            response.write("event: reload\ndata: \n\n");
+        }
+    }
+
     get running(): boolean {
         return !!this._server.addresses().slice(-1).pop();
     }
 
-    getTargetUrl(target: TAbstractFile): URL {
+    getTargetUrl(target: { path: string }): URL {
         const url = this._url;
         url.pathname = this.fixedEncodeURIComponent(target.path);
         return url;
@@ -203,7 +205,7 @@ export class RevealServer {
                 ),
             );
         } catch (err) {
-            new Notice(
+            this._utils.notify(
                 `Unable to start server. Is ${this._port} already in use?`,
             );
             console.error("Unable to start server", err);
@@ -213,6 +215,8 @@ export class RevealServer {
     async stop() {
         if (this.running) {
             console.debug("stopping Slides Extended server");
+            // Open event streams would keep the server from closing.
+            for (const response of this.listeners) response.end();
             await this._server.close();
         } else {
             console.debug("Slides Extended server is not running");

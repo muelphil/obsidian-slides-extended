@@ -1,5 +1,6 @@
 import { addIcon, Notice, Plugin, type TAbstractFile } from "obsidian";
 import type { SlidesExtendedSettings } from "./@types";
+import { registerAuthoring } from "./editor";
 import { EmbeddedSlideProcessor } from "./obsidian/embeddedSlideProcessor";
 import { ObsidianUtils } from "./obsidian/obsidianUtils";
 import { AutoCompleteSuggest } from "./obsidian/suggesters/AutoCompleteSuggester";
@@ -9,6 +10,7 @@ import {
     RevealPreviewView,
 } from "./reveal/revealPreviewView";
 import { RevealServer } from "./reveal/revealServer";
+import { SlidesExtendedSettingTab } from "./settings/settingTab";
 import {
     DEFAULT_SETTINGS,
     ICON_DATA,
@@ -16,7 +18,6 @@ import {
 } from "./slidesExtended-constants";
 import { SlidesExtendedDistribution } from "./slidesExtended-Distribution";
 import { migrateSettings } from "./slidesExtended-SettingsData";
-import { SlidesExtendedSettingTab } from "./slidesExtended-SettingTab";
 
 export class SlidesExtendedPlugin extends Plugin {
     settings: SlidesExtendedSettings;
@@ -50,10 +51,14 @@ export class SlidesExtendedPlugin extends Plugin {
                     this.hideView(),
                 ),
         );
-        this.registerEvent(
-            this.app.vault.on("modify", (file) => this.onChange(file)),
-        );
+        const { vault } = this.app;
+        this.registerEvent(vault.on("modify", (file) => this.onChange(file)));
+        const invalidate = () => this.obsidianUtils.decks.invalidate();
+        this.registerEvent(vault.on("create", invalidate));
+        this.registerEvent(vault.on("delete", invalidate));
+        this.registerEvent(vault.on("rename", invalidate));
         this.registerEditorSuggest(new LineSelectionListener(this.app, this));
+        registerAuthoring(this);
 
         this.addRibbonIcon("slides", "Show slide preview", async () => {
             await this.showView();
@@ -203,15 +208,13 @@ export class SlidesExtendedPlugin extends Plugin {
     }
 
     onChange(file: TAbstractFile) {
-        if (!this.settings.autoReload) {
-            return;
-        }
-        const instance = this.getViewInstance();
-        if (!instance) {
-            return;
-        }
-        if (file === this.target) {
-            instance.onChange();
+        const { decks } = this.obsidianUtils;
+        const affected =
+            this.target && decks.dependsOn(this.target.path, file.path);
+        decks.invalidate();
+        if (affected && this.settings.autoReload) {
+            this.getViewInstance()?.onChange();
+            this.revealServer.reloadBrowsers();
         }
     }
 

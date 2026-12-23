@@ -1,0 +1,292 @@
+import { type Args, parseArgs } from "./args";
+import { type CommandToken, type IsCommand, tokenize } from "./tokens";
+
+export type Node =
+    | { type: "text"; text: string }
+    | { type: "value"; source: string; raw: string }
+    | { type: "if"; branches: Branch[] }
+    | { type: "for"; item: string; list: string; body: Node[]; empty: Node[] }
+    | ComponentNode
+    | { type: "directive"; name: string; args: Args; alone: boolean };
+
+export interface Branch {
+    /** Null for `else`. */
+    condition: string | null;
+    body: Node[];
+}
+
+export interface ComponentNode {
+    type: "component";
+    name: string;
+    args: Args;
+    slots: Record<string, Node[]>;
+    alone: boolean;
+    start: number;
+    end: number;
+}
+
+/** Instructions that configure the slide or the element before them. */
+export const DIRECTIVES = ["slide", "set", "style", "mermaid"] as const;
+export const CONTROL = ["if", "elseif", "else", "for", "slot"] as const;
+const KEYWORDS = new Set<string>([...DIRECTIVES, ...CONTROL]);
+
+/** Slot that receives content outside any `<!--slot name-->`. */
+export const DEFAULT_SLOT = "default";
+
+export interface ParseResult {
+    nodes: Node[];
+    /** Slots at the top level. They belong to the slide's template. */
+    slots: Record<string, Node[]>;
+}
+
+export interface ParserOptions {
+    isComponent: IsCommand;
+    /** Declared slot order, used for unnamed `<!--slot-->` markers. */
+    slotNames?: (component: string) => string[];
+    report: (message: string) => void;
+}
+
+export function isCommandName(isComponent: IsCommand): IsCommand {
+    return (name) => KEYWORDS.has(name) || isComponent(name);
+}
+
+export function parse(source: string, options: ParserOptions): ParseResult {
+    return new Parser(source, options).run();
+}
+
+type Item =
+    | Exclude<ReturnType<typeof tokenize>[number], { type: "command" }>
+    | CommandToken;
+
+class Parser {
+    private readonly tokens: Item[];
+    private index = 0;
+
+    constructor(
+        private readonly source: string,
+        private readonly options: ParserOptions,
+    ) {
+        this.tokens = tokenize(source, isCommandName(options.isComponent));
+    }
+
+    run(): ParseResult {
+        const slots = this.parseSlots("slide", []);
+        while (this.index < this.tokens.length) {
+            // Only a stray end marker stops the walk early.
+            const token = this.tokens[this.index++] as CommandToken;
+            this.options.report(
+                `${this.show(token)} has no matching <!--${token.name}-->`,
+            );
+            const rest = this.parseSlots("slide", []);
+            for (const [name, nodes] of Object.entries(rest)) {
+                slots[name] = [...(slots[name] ?? []), ...nodes];
+            }
+        }
+        const { [DEFAULT_SLOT]: nodes, ...named } = slots;
+        return { nodes: nodes ?? [], slots: named };
+    }
+
+    private show(token: CommandToken): string {
+        return this.source.slice(token.start, token.end);
+    }
+
+    /** Parse nodes until a command that `stops` accepts, without consuming it. */
+    private parseUntil(stops: (token: CommandToken) => boolean): Node[] {
+        const nodes: Node[] = [];
+        while (this.index < this.tokens.length) {
+            const token = this.tokens[this.index];
+            if (token.type === "command") {
+                if (token.closes || stops(token)) return nodes;
+                this.index++;
+                const node = this.parseCommand(token);
+                if (node) nodes.push(node);
+                continue;
+            }
+            this.index++;
+            nodes.push(
+                token.type === "text"
+                    ? { type: "text", text: this.textOf(token) }
+                    : {
+                          type: "value",
+                          source: token.source,
+                          raw: this.source.slice(token.start, token.end),
+                      },
+            );
+        }
+        return nodes;
+    }
+
+    /** Drop the line break after a command that has a line to itself. */
+    private textOf(token: { start: number; end: number }): string {
+        const text = this.source.slice(token.start, token.end);
+        const previous = this.tokens[this.index - 2];
+        const structural =
+            previous?.type === "command" &&
+            previous.alone &&
+            (previous.closes ||
+                (CONTROL as readonly string[]).includes(previous.name));
+        return structural ? text.replace(/^[ \t]*\r?\n/, "") : text;
+    }
+
+    private parseCommand(token: CommandToken): Node | null {
+        switch (token.name) {
+            case "if":
+            case "for":
+                if (!this.hasEnd(token.name)) {
+                    this.options.report(
+                        `${this.show(token)} is not closed on this slide. Add <!--${endName(token.name)}-->`,
+                    );
+                    return { type: "text", text: this.show(token) };
+                }
+                return token.name === "if"
+                    ? this.parseIf(token)
+                    : this.parseFor(token);
+            case "elseif":
+            case "else":
+                this.options.report(`${this.show(token)} is outside an if`);
+                return null;
+            case "slot":
+                return null;
+        }
+        if ((DIRECTIVES as readonly string[]).includes(token.name)) {
+            return {
+                type: "directive",
+                name: token.name,
+                args: parseArgs(token.args),
+                alone: token.alone,
+            };
+        }
+        return this.parseComponent(token);
+    }
+
+    private expectEnd(open: CommandToken): void {
+        const token = this.tokens[this.index];
+        if (
+            token?.type === "command" &&
+            token.closes &&
+            token.name === open.name
+        ) {
+            this.index++;
+            return;
+        }
+        this.options.report(
+            `${this.show(open)} is closed in the wrong order. Expected <!--${endName(open.name)}-->`,
+        );
+    }
+
+    private parseIf(open: CommandToken): Node {
+        const branches: Branch[] = [];
+        let condition: string | null = open.args;
+        while (true) {
+            const body = this.parseUntil(
+                (t) => t.name === "else" || t.name === "elseif",
+            );
+            branches.push({ condition, body });
+            const next = this.tokens[this.index];
+            if (next?.type !== "command" || next.closes) break;
+            this.index++;
+            condition = next.name === "else" ? null : next.args;
+        }
+        this.expectEnd(open);
+        return { type: "if", branches };
+    }
+
+    private parseFor(open: CommandToken): Node | null {
+        const match = /^([A-Za-z_]\w*)\s+in\s+([\s\S]+)$/.exec(open.args);
+        const body = this.parseUntil((t) => t.name === "else");
+        let empty: Node[] = [];
+        const next = this.tokens[this.index];
+        if (next?.type === "command" && !next.closes) {
+            this.index++;
+            empty = this.parseUntil(() => false);
+        }
+        this.expectEnd(open);
+        if (!match) {
+            this.options.report(
+                `${this.show(open)} should look like <!--for item in list-->`,
+            );
+            return null;
+        }
+        return { type: "for", item: match[1], list: match[2], body, empty };
+    }
+
+    private parseComponent(open: CommandToken): Node {
+        const node: ComponentNode = {
+            type: "component",
+            name: open.name,
+            args: parseArgs(open.args),
+            slots: {},
+            alone: open.alone,
+            start: open.start,
+            end: open.end,
+        };
+        if (this.hasEnd(open.name)) {
+            const names = this.options.slotNames?.(open.name) ?? [];
+            node.slots = this.parseSlots(open.name, names);
+            this.expectEnd(open);
+            node.end = (this.tokens[this.index - 1] as CommandToken).end;
+        }
+        return node;
+    }
+
+    /** A component without an end marker is used without content, like cite. */
+    private hasEnd(name: string): boolean {
+        let depth = 1;
+        for (let i = this.index; i < this.tokens.length; i++) {
+            const token = this.tokens[i];
+            if (token.type !== "command" || token.name !== name) continue;
+            depth += token.closes ? -1 : 1;
+            if (depth === 0) return true;
+        }
+        // Mixed use: some instances have content and some do not.
+        return this.nextOfName(name)?.closes ?? false;
+    }
+
+    private nextOfName(name: string): CommandToken | undefined {
+        return this.tokens
+            .slice(this.index)
+            .find(
+                (token): token is CommandToken =>
+                    token.type === "command" && token.name === name,
+            );
+    }
+
+    /** `<!--slot a--> … <!--slot b--> … <!--slotend-->`. The end is optional. */
+    private parseSlots(owner: string, order: string[]): Record<string, Node[]> {
+        const slots: Record<string, Node[]> = {};
+        const unnamed = [...order];
+        let current = DEFAULT_SLOT;
+        while (true) {
+            const nodes = this.parseUntil((t) => t.name === "slot");
+            if (nodes.length > 0 || current !== DEFAULT_SLOT) {
+                if (slots[current] && current !== DEFAULT_SLOT) {
+                    this.options.report(
+                        `Slot "${current}" is filled twice in ${owner}`,
+                    );
+                }
+                slots[current] = [...(slots[current] ?? []), ...nodes];
+            }
+            const token = this.tokens[this.index];
+            if (token?.type !== "command" || token.name !== "slot") break;
+            this.index++;
+            if (token.closes) {
+                current = DEFAULT_SLOT;
+                continue;
+            }
+            const { positional, named } = parseArgs(token.args);
+            const given = positional[0] ?? named.name;
+            current =
+                given?.kind === "literal"
+                    ? String(given.value)
+                    : (unnamed[0] ?? DEFAULT_SLOT);
+            const position = unnamed.indexOf(current);
+            if (position >= 0) unnamed.splice(0, position + 1);
+        }
+        return slots;
+    }
+}
+
+/** Keywords end in `ifend`, components in `name-end`. */
+export function endName(name: string): string {
+    return KEYWORDS.has(name) ? `${name}end` : `${name}-end`;
+}

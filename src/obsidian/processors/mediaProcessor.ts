@@ -1,4 +1,5 @@
 import type { Processor } from "../../@types";
+import type { SlidesHost } from "../../platform/slidesHost";
 import {
     isAudio,
     isIcon,
@@ -8,10 +9,9 @@ import {
     mimeTypeFor,
 } from "../../util";
 import { CommentParser } from "../comment";
-import type { ObsidianUtils } from "../obsidianUtils";
 
 export class MediaProcessor implements Processor {
-    private utils: ObsidianUtils;
+    private utils: SlidesHost;
     private parser: CommentParser;
 
     private markdownMediaRegex =
@@ -20,7 +20,7 @@ export class MediaProcessor implements Processor {
     private wikilinkMediaRegex =
         /\[\[(.*?(?:jpg|png|jpeg|webp|gif|bmp|svg|avi|mp4|ogv|mov|webm|mp3|ogg|oga|wav|m4a|flac|opus|mkv))\|?([^\]]*)??\]\]/gi;
 
-    constructor(utils: ObsidianUtils) {
+    constructor(utils: SlidesHost) {
         this.utils = utils;
         this.parser = new CommentParser();
     }

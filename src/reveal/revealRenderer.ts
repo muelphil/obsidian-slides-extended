@@ -2,11 +2,10 @@ import { readFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import Mustache from "mustache";
 import type { Options, QueryString } from "../@types";
+import type { CompiledDeck } from "../core/compile";
 import type { MarkdownProcessor } from "../obsidian/markdownProcessor";
-import {
-    getMediaCollector,
-    type ObsidianUtils,
-} from "../obsidian/obsidianUtils";
+import { getMediaCollector } from "../platform/mediaCollector";
+import type { SlidesHost } from "../platform/slidesHost";
 import { DEFAULTS } from "../slidesExtended-constants";
 import { has, isEmpty } from "../util";
 import { YamlParser } from "../yaml/yamlParser";
@@ -17,15 +16,19 @@ import {
     withCssExtension,
 } from "./assetResolver";
 import { md } from "./markdown";
+import { presentationPlugins } from "./presentationPlugins";
 import { RevealExporter } from "./revealExporter";
+
+/** Address of the event stream that asks browsers to reload. */
+export const LIVE_RELOAD = "/slides-extended/live";
 
 export class RevealRenderer {
     private processor: MarkdownProcessor;
     private yaml: YamlParser;
     private exporter: RevealExporter;
-    private utils: ObsidianUtils;
+    private utils: SlidesHost;
 
-    constructor(utils: ObsidianUtils) {
+    constructor(utils: SlidesHost) {
         this.processor = utils.markdownProcessor;
         this.yaml = new YamlParser(utils.getSettings());
         this.exporter = new RevealExporter(utils);
@@ -55,14 +58,10 @@ export class RevealRenderer {
             this.utils.resetImageCollection();
         }
 
-        const deckDirectory = dirname(filePath);
         const content = (await readFile(filePath.toString())).toString().trim();
-        let { html, localAssetPaths } = await this.render(
-            content,
-            renderForPrint,
-            renderForEmbed,
-            deckDirectory,
-        );
+        const render = () =>
+            this.render(content, renderForPrint, renderForEmbed, filePath);
+        let { html, localAssetPaths } = await render();
 
         if (renderForExport) {
             this.utils.disableImageCollection();
@@ -72,12 +71,7 @@ export class RevealRenderer {
                 getMediaCollector().getAll(),
                 localAssetPaths,
             );
-            ({ html } = await this.render(
-                content,
-                renderForPrint,
-                renderForEmbed,
-                deckDirectory,
-            ));
+            ({ html } = await render());
         }
 
         return html;
@@ -87,10 +81,27 @@ export class RevealRenderer {
         input: string,
         renderForPrint: boolean,
         renderEmbedded: boolean,
-        deckDirectory: string,
+        filePath: string,
     ): Promise<{ html: string; localAssetPaths: string[] }> {
-        const { yamlOptions, markdown } = this.yaml.parseYamlFrontMatter(input);
-        const options = this.yaml.getSlideOptions(yamlOptions, renderForPrint);
+        const deckDirectory = dirname(filePath);
+        const base = getMediaCollector().shouldCollect() ? "" : "/";
+        const deck = this.utils.decks.compile(
+            this.toExternalPath(filePath),
+            await this.utils.fetchRemoteMarkdown(input),
+            base,
+        );
+        const options = this.yaml.getSlideOptions(
+            deck.properties,
+            renderForPrint,
+        );
+        // Slides already name their template.
+        options.defaultTemplate = "";
+        // A theme's first stylesheet takes the place of Reveal's own theme.
+        const stylesheets = [...deck.stylesheets];
+        if (deck.theme) {
+            options.theme =
+                deck.theme.manifest.base ?? stylesheets.shift() ?? "white";
+        }
         const revealOptions = this.yaml.getRevealOptions(options);
 
         const { title } = options;
@@ -107,8 +118,10 @@ export class RevealRenderer {
 
         const slidifyOptions = this.yaml.getSlidifyOptions(options);
 
-        const prefetched = await this.utils.fetchRemoteMarkdown(markdown);
-        const processedMarkdown = this.processor.process(prefetched, options);
+        const processedMarkdown = this.processor.process(
+            deck.markdown,
+            options,
+        );
         const rawSlides = this.slidify(processedMarkdown, slidifyOptions);
         // Stamp data-separator* attributes on every slide so reveal.js's
         // browser-side re-split (which runs unconditionally on page load)
@@ -130,11 +143,14 @@ export class RevealRenderer {
               )
             : rawSlides;
 
-        const cssPaths = this.getAssetPaths(
-            options.css,
-            this.utils.getLocalCssSearchPath(),
-            deckDirectory,
-        );
+        const cssPaths = [
+            ...stylesheets,
+            ...this.getAssetPaths(
+                options.css,
+                this.utils.getLocalCssSearchPath(),
+                deckDirectory,
+            ),
+        ];
         const remoteCSSPaths = this.getAssetPaths(
             options.remoteCSS,
             this.utils.getLocalCssSearchPath(),
@@ -153,25 +169,11 @@ export class RevealRenderer {
 
         const settings = this.yaml.getTemplateSettings(options);
 
-        const {
-            enableChalkboard,
-            enableAudioSlideshow,
-            enableCustomControls,
-            enableOverview,
-            enableMenu,
-            enableTimeBar,
-            enablePointer,
-            enableSpeakerView,
-            mathEngine,
-        } = settings;
-
-        const isKaTeX = mathEngine === "katex";
-        const isMathJax = mathEngine === "mathjax";
-
-        let base = "";
-        if (!getMediaCollector().shouldCollect()) {
-            base = "/";
-        }
+        const { mathEngine } = settings;
+        const { pluginConfig, ...plugins } = presentationPlugins({
+            ...options,
+            ...settings,
+        });
 
         const context: object = Object.assign(options, {
             title,
@@ -179,21 +181,22 @@ export class RevealRenderer {
             themeUrl,
             highlightThemeUrl,
             cssPaths,
+            generatedCss: deck.css,
             remoteCSSPaths,
             scriptPaths,
             remoteScriptPaths,
             base,
-            enableCustomControls,
-            enableChalkboard,
-            enableAudioSlideshow,
-            enableOverview,
-            enableMenu,
-            enablePointer,
-            enableSpeakerView,
-            enableTimeBar,
-            isKaTeX,
-            isMathJax,
-            revealOptionsStr: JSON.stringify(revealOptions),
+            ...plugins,
+            isKaTeX: mathEngine === "katex",
+            isMathJax: mathEngine === "mathjax",
+            pluginConfigStr: toScriptJson(pluginConfig),
+            runtimeStr: toScriptJson(this.runtimeConfig(deck, options)),
+            behaviors: deck.behaviors.map(({ id, options, source }) => ({
+                id: JSON.stringify(id),
+                options: toScriptJson(options),
+                source: toExpression(source),
+            })),
+            revealOptionsStr: toScriptJson(revealOptions),
         });
 
         const localAssetPaths = [
@@ -203,11 +206,44 @@ export class RevealRenderer {
                 : []),
             ...cssPaths.filter((p: string) => !this.isValidUrl(p)),
             ...scriptPaths.filter((p: string) => !this.isValidUrl(p)),
+            // Themes refer to images and fonts next to their stylesheets.
+            ...this.themeFolders(deck),
         ];
 
         const template = await this.getPageTemplate(renderEmbedded);
         const html = Mustache.render(template, context);
         return { html, localAssetPaths };
+    }
+
+    /** Data for reveal-dist/plugin/runtime. */
+    private runtimeConfig(deck: CompiledDeck, options: Options) {
+        return {
+            theme: deck.theme?.id ?? null,
+            diagrams: options.diagramRenderer,
+            // Exported decks have no server and should not show problems.
+            ...(getMediaCollector().shouldCollect()
+                ? {}
+                : { live: LIVE_RELOAD, diagnostics: deck.diagnostics }),
+            slides: deck.slides.map(({ index, overlay, theme }) => ({
+                index,
+                overlay: this.processOverlay(overlay, options),
+                theme,
+            })),
+        };
+    }
+
+    /** Links and images in overlays work like those on slides. */
+    private processOverlay(overlay: string, options: Options): string {
+        return overlay ? this.processor.process(overlay, options) : "";
+    }
+
+    private themeFolders({ slides, themes }: CompiledDeck): string[] {
+        const names = new Set(slides.map((slide) => slide.theme));
+        return [
+            ...new Set(
+                [...names].flatMap((name) => themes.get(name)?.folders ?? []),
+            ),
+        ];
     }
 
     private isValidUrl(input: string): boolean {
@@ -327,4 +363,17 @@ export class RevealRenderer {
             return this.findAsset(asset, searchPath, deckDirectory);
         });
     }
+}
+
+/** JSON that cannot end the surrounding script element. */
+function toScriptJson(value: unknown): string {
+    return JSON.stringify(value ?? null).replace(/</g, "\\u003c");
+}
+
+/** `browser() {…}` in an object is a method. Alone it needs `function`. */
+function toExpression(source: string): string {
+    const isMethod =
+        /^(?!async\s*\(|function\b|async function\b)[\w$ ]+\(/.test(source);
+    const expression = isMethod ? `({ ${source} }).browser` : source;
+    return expression.replace(/<\/script/gi, "<\\/script");
 }

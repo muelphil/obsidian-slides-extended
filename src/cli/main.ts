@@ -1,0 +1,137 @@
+import { spawn } from "node:child_process";
+import { watch } from "node:fs";
+import path from "node:path";
+import type { Diagnostic } from "../core/types";
+import { RevealRenderer } from "../reveal/revealRenderer";
+import { RevealServer } from "../reveal/revealServer";
+import { NodeHost } from "./nodeHost";
+import { type CliOptions, HELP, readOptions, UsageError } from "./options";
+
+async function main(argv: string[]): Promise<number> {
+    if (argv.length === 0 || argv.includes("--help") || argv.includes("-h")) {
+        console.log(HELP);
+        return 0;
+    }
+    // Processing steps log for the developer console.
+    console.debug = () => {};
+    const options = readOptions(argv, __dirname);
+    const host = new NodeHost(
+        options.settings,
+        options.root,
+        options.assets,
+        options.out,
+    );
+    switch (options.command) {
+        case "check":
+            return check(options, host);
+        case "build":
+            return build(options, host);
+        case "serve":
+            await serve(options, host);
+            return 0;
+    }
+}
+
+function check({ decks, json }: CliOptions, host: NodeHost): number {
+    const results = decks.map((deck) => {
+        const { slides, diagnostics } = compile(host, deck);
+        return { deck, slides: slides.length, diagnostics };
+    });
+    if (json) console.log(JSON.stringify(results, null, 2));
+    else {
+        for (const { deck, slides, diagnostics } of results) {
+            console.log(`${deck}: ${slides} slides`);
+            report(diagnostics);
+        }
+    }
+    return results.some(({ diagnostics }) => hasErrors(diagnostics)) ? 1 : 0;
+}
+
+async function build(
+    { decks, root }: CliOptions,
+    host: NodeHost,
+): Promise<number> {
+    const renderer = new RevealRenderer(host);
+    let failed = false;
+    for (const deck of decks) {
+        const { diagnostics } = compile(host, deck);
+        report(diagnostics);
+        failed ||= hasErrors(diagnostics);
+        await renderer.renderFile(path.join(root, deck), {
+            export: true,
+            embed: false,
+        });
+    }
+    return failed ? 1 : 0;
+}
+
+async function serve(
+    { decks, root, open, settings }: CliOptions,
+    host: NodeHost,
+): Promise<void> {
+    const port = Number(settings.port) || 3000;
+    const url = new URL(`http://localhost:${port}`);
+    const server = new RevealServer(host, port, "localhost", url);
+    await server.start();
+    if (!server.running) {
+        process.exitCode = 1;
+        return;
+    }
+    const [deck] = decks;
+    const address = deck ? server.getTargetUrl({ path: deck }) : url;
+    console.log(`Serving ${address}\nPress Ctrl+C to stop.`);
+    const show = () => deck && report(compile(host, deck).diagnostics);
+    show();
+    if (open) openBrowser(String(address));
+
+    // Editors write a file in several steps, so wait until they are done.
+    let timer: NodeJS.Timeout | undefined;
+    watch(root, { recursive: true }, (_event, file) => {
+        if (!file || /(^|[\\/])\.|node_modules/.test(file)) return;
+        clearTimeout(timer);
+        timer = setTimeout(() => {
+            host.refresh();
+            show();
+            server.reloadBrowsers();
+        }, 80);
+    });
+}
+
+function compile(host: NodeHost, deck: string) {
+    return host.decks.compile(deck, host.readFile(deck) ?? "");
+}
+
+function hasErrors(diagnostics: Diagnostic[]): boolean {
+    return diagnostics.some(({ severity }) => severity === "error");
+}
+
+function report(diagnostics: Diagnostic[]): void {
+    for (const { severity, slide, file, message } of diagnostics) {
+        const place = [slide && `slide ${slide}`, file].filter(Boolean);
+        console.error(
+            `  ${severity}${place.length ? ` (${place.join(", ")})` : ""}: ${message}`,
+        );
+    }
+}
+
+function openBrowser(url: string): void {
+    const [command, args] =
+        process.platform === "win32"
+            ? ["cmd", ["/c", "start", "", url]]
+            : [process.platform === "darwin" ? "open" : "xdg-open", [url]];
+    spawn(command as string, args as string[], {
+        detached: true,
+        stdio: "ignore",
+    }).unref();
+}
+
+main(process.argv.slice(2)).then(
+    (code) => {
+        process.exitCode ||= code;
+    },
+    (error) => {
+        const usage = error instanceof UsageError;
+        console.error(usage ? `${error.message}\n\n${HELP}` : error);
+        process.exitCode = 2;
+    },
+);

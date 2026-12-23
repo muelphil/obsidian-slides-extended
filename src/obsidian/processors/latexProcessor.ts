@@ -1,5 +1,5 @@
 import type { Options, Processor } from "../../@types";
-import { processBySlide } from "../obsidianUtils";
+import { processBySlide } from "../../platform/markdownText";
 
 export class LatexProcessor implements Processor {
     process(markdown: string, options: Options) {

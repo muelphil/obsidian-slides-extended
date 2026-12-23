@@ -40,6 +40,21 @@ export interface SlidesExtendedSettings {
     remoteScripts: string;
     separator: string;
     verticalSeparator: string;
+    /** Folder with one subfolder for each theme. */
+    themesDirectory: string;
+    /** Folder with components that every theme can use. */
+    componentsDirectory: string;
+    /** Note or YAML file with properties for all decks. */
+    defaultsFile: string;
+    /** Folder that citations are looked up in. */
+    citationsDirectory: string;
+    /** Folder with scripts that add behavior. */
+    extensionsDirectory: string;
+    /** Extensions that are on unless a deck turns them off, by id. */
+    extensions: Record<string, boolean>;
+    diagramRenderer: "pele" | "mermaid";
+    /** Show results of values and citations while writing. */
+    editorPreviews: boolean;
 }
 
 export type ChartJsOptions = {

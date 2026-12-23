@@ -6,6 +6,8 @@ param(
     [switch]$Quick
 )
 $ErrorActionPreference = 'Stop'
+# Git sets these for aliases. They would override every -C below.
+Remove-Item Env:GIT_DIR, Env:GIT_WORK_TREE, Env:GIT_PREFIX -ErrorAction Ignore
 $previousOutput = $env:OUTDIR
 function Invoke-BuildStep {
     param([string]$Command, [string[]]$Arguments)

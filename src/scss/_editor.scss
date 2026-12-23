@@ -1,0 +1,58 @@
+/* Slide syntax in the editor and Reading View */
+
+.se-command,
+.se-value,
+.se-chip {
+    --se-color: var(--color-purple-rgb);
+
+    padding: 0.1em 0.35em;
+    border-radius: var(--radius-s);
+    background: rgba(var(--se-color), 0.12);
+    color: rgb(var(--se-color));
+    font-size: 0.9em;
+    font-style: normal;
+}
+
+.se-command-slide,
+.se-command-set,
+.se-command-style,
+.se-command-mermaid {
+    --se-color: var(--color-blue-rgb);
+}
+
+.se-command-if,
+.se-command-elseif,
+.se-command-else,
+.se-command-for {
+    --se-color: var(--color-orange-rgb);
+}
+
+.se-command-slot {
+    --se-color: var(--color-cyan-rgb);
+}
+
+.se-value,
+.se-chip-value {
+    --se-color: var(--color-green-rgb);
+}
+
+.se-command :is(.cm-comment, .cm-hmd-internal-link) {
+    color: inherit;
+}
+
+.se-command-name {
+    font-weight: var(--font-semibold);
+}
+
+.se-command-end {
+    opacity: 0.65;
+}
+
+.se-chip {
+    font-size: inherit;
+    cursor: text;
+}
+
+.se-invalid {
+    text-decoration: underline wavy var(--text-error);
+}

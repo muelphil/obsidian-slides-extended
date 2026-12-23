@@ -1,14 +1,13 @@
-import { Notice } from "obsidian";
 import type { Processor } from "../../@types";
-import type { ObsidianUtils } from "../obsidianUtils";
+import type { SlidesHost } from "../../platform/slidesHost";
 
 export class ExcalidrawProcessor implements Processor {
     private excalidrawImageRegex =
         /!\[\[(.*\.excalidraw)\|?([^\]]*)??\]\]\s?(<!--.*-->)?/i;
 
-    private utils: ObsidianUtils;
+    private utils: SlidesHost;
 
-    constructor(utils: ObsidianUtils) {
+    constructor(utils: SlidesHost) {
         this.utils = utils;
     }
 
@@ -28,7 +27,7 @@ export class ExcalidrawProcessor implements Processor {
         const imgFile = this.utils.findMediaFile(image);
 
         if (imgFile === null) {
-            new Notice(
+            this.utils.notify(
                 `Cannot find Image for ${image}. Make sure to activate Auto-export SVG/PNG in Excalidraw Settings.`,
                 8000,
             );
