@@ -79,12 +79,7 @@ export class ThemeLibrary {
         if (!key || !this.root) return null;
         const known = this.themes.get(key);
         if (known !== undefined) return known;
-        const id =
-            this.ids().find((item) => item.toLowerCase() === key) ??
-            this.ids().find(
-                (item) =>
-                    toText(this.manifest(item).name).toLowerCase() === key,
-            );
+        const id = this.idOf(key);
         const theme = id ? this.load(id, []) : null;
         this.themes.set(key, theme);
         return theme;
@@ -101,6 +96,17 @@ export class ThemeLibrary {
             if (this.library.read(path)) return path;
         }
         return null;
+    }
+
+    private idOf(name: string): string | undefined {
+        const key = name.toLowerCase();
+        const ids = this.ids();
+        return (
+            ids.find((id) => id.toLowerCase() === key) ??
+            ids.find(
+                (id) => toText(this.manifest(id).name).toLowerCase() === key,
+            )
+        );
     }
 
     private manifest(id: string): ThemeManifest {
@@ -124,10 +130,7 @@ export class ThemeLibrary {
             .map((file) => normalize(`${folder}/${file}`));
         let parent: Theme | null = null;
         if (manifest.extends) {
-            const parentId = this.ids().find(
-                (item) =>
-                    item.toLowerCase() === manifest.extends?.toLowerCase(),
-            );
+            const parentId = this.idOf(manifest.extends);
             if (!parentId || parentId === id || seen.includes(parentId)) {
                 this.report(
                     `Theme "${id}" extends "${manifest.extends}", which is missing or circular`,

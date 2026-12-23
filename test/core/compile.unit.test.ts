@@ -148,6 +148,7 @@ describe("headings", () => {
         expect(h(3, "h3.current.title")).toBe("B");
         expect(h(3, "h3.siblings.length")).toBe(2);
         expect(h(4, "h3.current")).toBeNull();
+        expect(h(0, "h3.siblings")).toEqual([]);
         expect(h(5, "h2.current")).toBeNull();
         expect(h(5, "h1.current.title")).toBe("Talk");
     });
@@ -245,13 +246,13 @@ describe("includes", () => {
 describe("themes", () => {
     const files = {
         "Themes/base/theme.yaml":
-            "css: base.css\ndefaultTemplate: content\nvars: {accent: navy}\noptions: {width: 1600}\noverlay: bar",
+            "name: Base theme\ncss: base.css\ndefaultTemplate: content\nvars: {accent: navy}\noptions: {width: 1600}\noverlay: bar",
         "Themes/base/base.css": ".reveal h1 { color: red; }",
         "Themes/base/templates/content.md":
             '---\nprops: {depth: 2}\n---\n<!--slide class="content"-->\n<main>\n\n{{ slots.content }}\n\n</main>\n{{ slots.aside }}{{ props.depth }}',
         "Themes/base/overlays/bar.md": "<b>{{ headings.h2.current.title }}</b>",
         "Themes/child/theme.yaml":
-            "name: Child theme\nextends: base\ncss: [child.css]\nvars: {accent: teal}",
+            "name: Child theme\nextends: Base theme\ncss: [child.css]\nvars: {accent: teal}",
         "Themes/child/child.css":
             ":root { --x: 1; } a { background: url(img/a.svg) }",
     };

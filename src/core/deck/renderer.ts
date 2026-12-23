@@ -164,6 +164,7 @@ export class DeckRenderer {
             components: context.components,
             filters: context.filters,
             theme: draft.theme,
+            base: context.base,
             report,
             onDirective: (name, args) => {
                 state.apply(name, args);
@@ -213,7 +214,11 @@ export class DeckRenderer {
                 outline: this.headings.outline,
                 tree: this.headings.tree,
                 slides: this.slideList,
-                theme: { id: theme?.id ?? null, name: theme?.name ?? null },
+                theme: {
+                    id: theme?.id ?? null,
+                    name: theme?.name ?? null,
+                    path: theme ? this.context.base + theme.folders[0] : "",
+                },
                 calendar: { date: this.now, year: this.now.getFullYear() },
             },
             vars,

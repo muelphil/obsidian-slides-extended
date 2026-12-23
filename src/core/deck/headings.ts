@@ -10,6 +10,8 @@ export interface Heading extends SourceHeading {
     id: string;
     /** 1-based position among headings of this level in the deck. */
     index: number;
+    /** 1-based position below its parent. */
+    number: number;
     /** 1-based slide number, and Reveal link to it. */
     slide: number;
     href: string;
@@ -117,12 +119,15 @@ export class HeadingIndex {
                     title,
                     id: slugify(title, used),
                     index: ++counts[level - 1],
+                    number: 0,
                     slide: n + 1,
                     href: slide.href,
                     parent,
                     children: [],
                 };
-                (parent ? parent.children : this.tree).push(heading);
+                const family = parent ? parent.children : this.tree;
+                family.push(heading);
+                heading.number = family.length;
                 this.outline.push(heading);
                 open.fill(null, level - 1);
                 open[level - 1] = { heading, from: n };
@@ -162,12 +167,17 @@ export class HeadingIndex {
                         heading.slide - 1 < slide && heading.id !== current?.id,
                 }));
             const parent = this.parentAt(slide, level);
+            // Before the first section there is nothing to be a sibling of.
+            const inside =
+                current !== null ||
+                level === 1 ||
+                this.at(slide, level - 1) !== null;
             view[`h${level}`] = {
                 current,
                 items,
                 count: items.length,
                 siblings: items.filter(
-                    (item) => (item.parent?.id ?? null) === parent,
+                    (item) => inside && (item.parent?.id ?? null) === parent,
                 ),
             };
         }

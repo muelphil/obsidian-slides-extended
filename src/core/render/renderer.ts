@@ -24,6 +24,8 @@ export interface RenderContext {
     components: ComponentLibrary;
     filters: Filters;
     theme: Theme | null;
+    /** Prefix of links to vault files. */
+    base: string;
     report: Report;
     /** Receives `slide`, `set` and `mermaid` directives while rendering. */
     onDirective: (name: string, args: Dict, scope: LayeredScope) => void;
@@ -64,7 +66,20 @@ export class MarkdownRenderer {
     /** Render a template, component or overlay file. */
     renderFile(body: string, scope: LayeredScope, file: string | null): string {
         const { nodes } = this.parse(body, file ?? undefined);
-        return this.render(nodes, scope);
+        return this.render(nodes, scope.with({ theme: this.themeOf(file) }));
+    }
+
+    /** `theme.path` is the folder of the theme that the file belongs to. */
+    private themeOf(file: string | null): Dict {
+        const { theme, base } = this.context;
+        const folder =
+            theme?.folders.find((item) => file?.startsWith(`${item}/`)) ??
+            theme?.folders[0];
+        return {
+            id: theme?.id ?? null,
+            name: theme?.name ?? null,
+            path: folder ? base + folder : "",
+        };
     }
 
     evaluateArgs(args: Args, scope: LayeredScope): Dict {

@@ -96,8 +96,11 @@ export class RevealRenderer {
         );
         // Slides already name their template.
         options.defaultTemplate = "";
+        // A theme's first stylesheet takes the place of Reveal's own theme.
+        const stylesheets = [...deck.stylesheets];
         if (deck.theme) {
-            options.theme = deck.theme.manifest.base ?? "white";
+            options.theme =
+                deck.theme.manifest.base ?? stylesheets.shift() ?? "white";
         }
         const revealOptions = this.yaml.getRevealOptions(options);
 
@@ -141,7 +144,7 @@ export class RevealRenderer {
             : rawSlides;
 
         const cssPaths = [
-            ...deck.stylesheets,
+            ...stylesheets,
             ...this.getAssetPaths(
                 options.css,
                 this.utils.getLocalCssSearchPath(),
@@ -215,14 +218,14 @@ export class RevealRenderer {
     /** Data for reveal-dist/plugin/runtime. */
     private runtimeConfig(deck: CompiledDeck, options: Options) {
         return {
+            theme: deck.theme?.id ?? null,
             diagrams: options.diagramRenderer,
             // Exported decks have no server and should not show problems.
             ...(getMediaCollector().shouldCollect()
                 ? {}
                 : { live: LIVE_RELOAD, diagnostics: deck.diagnostics }),
-            slides: deck.slides.map(({ h, v, overlay, theme }) => ({
-                h,
-                v,
+            slides: deck.slides.map(({ index, overlay, theme }) => ({
+                index,
                 overlay: this.processOverlay(overlay, options),
                 theme,
             })),

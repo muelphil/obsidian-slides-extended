@@ -51,6 +51,8 @@ export function createFilters(host: ResourceHost): Filters {
         split: (value, separator) => toText(value).split(toText(separator)),
         join: (value, separator = ", ") =>
             list(value).map(toText).join(toText(separator)),
+        /** Without empty items: `[a, b] | present | join(", ")`. */
+        present: (value) => list(value).filter(truthy),
         first: (value) => list(value)[0],
         last: (value) => list(value).at(-1),
         length: (value) =>
