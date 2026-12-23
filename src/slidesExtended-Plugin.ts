@@ -24,6 +24,7 @@ export class SlidesExtendedPlugin extends Plugin {
     obsidianUtils: ObsidianUtils;
 
     private revealServer: RevealServer;
+    private settingTab: SlidesExtendedSettingTab;
     private autoCompleteSuggester: AutoCompleteSuggest;
     private target: TAbstractFile;
     private slideProcessor: EmbeddedSlideProcessor;
@@ -115,7 +116,8 @@ export class SlidesExtendedPlugin extends Plugin {
             callback: async () => this.revealServer.start(),
         });
 
-        this.addSettingTab(new SlidesExtendedSettingTab(this.app, this));
+        this.settingTab = new SlidesExtendedSettingTab(this.app, this);
+        this.addSettingTab(this.settingTab);
         this.app.workspace.onLayoutReady(() => {
             void this.layoutReady();
         });
@@ -212,6 +214,7 @@ export class SlidesExtendedPlugin extends Plugin {
         const affected =
             this.target && decks.dependsOn(this.target.path, file.path);
         decks.invalidate();
+        this.settingTab.onFileChange(file.path);
         if (affected && this.settings.autoReload) {
             this.getViewInstance()?.onChange();
             this.revealServer.reloadBrowsers();
