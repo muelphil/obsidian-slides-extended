@@ -14,6 +14,7 @@ Slides Extended is the perfect slide deck extension for [Obsidian](https://obsid
 - Annotations allow you to change the style of your slides
 - Export slides as PDF Documents or as HTML Presentations
 - **Support for most of the Obsidian Markdown Syntax**
+- Values, conditions, loops, components, theme folders and a command line: see [Writing slides](AUTHORING.md)
 
 ## Installation
 
