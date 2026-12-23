@@ -72,9 +72,74 @@
     }
 }
 
+.reveal .se-colored :is(h1, h2, h3, h4, h5, h6, strong, b, a, li) {
+    color: inherit;
+}
+
 .reveal .se-cite {
     font-size: 0.85em;
     opacity: 0.8;
+
+    sup {
+        display: inline-block; // not underlined
+        margin-left: 0.1em;
+    }
+}
+
+/* Footnotes at the end of a template, or at the bottom of a slide. */
+.reveal .se-footer {
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    left: 0;
+}
+
+.reveal .se-footnotes {
+    flex: none;
+    margin-top: auto;
+    padding-top: 0.4em;
+    font-size: 0.6em;
+    text-align: left;
+
+    &::before {
+        content: "";
+        display: block;
+        width: 20%;
+        margin-bottom: 0.4em;
+        border-top: 1px solid currentColor;
+        opacity: 0.4;
+    }
+}
+
+.reveal .se-footnote p,
+.reveal .se-reference p {
+    margin: 0 0 0.2em;
+    text-align: left;
+}
+
+.reveal .se-references {
+    column-gap: 2em;
+    font-size: 0.6em;
+    text-align: left;
+}
+
+.reveal .se-reference {
+    break-inside: avoid;
+
+    p {
+        margin-bottom: 0.6em;
+    }
+}
+
+.reveal .se-reference-number {
+    display: inline-block;
+    min-width: 1.4em;
+    font-weight: bold;
+}
+
+.reveal .se-reference-slides {
+    font-size: 0.85em;
+    opacity: 0.6;
 }
 
 .reveal .se-cite-missing {
