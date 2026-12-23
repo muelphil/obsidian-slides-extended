@@ -7,6 +7,8 @@ export interface ResourceHost {
     parseYaml(text: string): unknown;
     /** Format a date with Moment tokens. Returns null for invalid dates. */
     formatDate(value: unknown, format: string): string | null;
+    /** Component notes that come with the engine. */
+    builtins(): { path: string; text: string }[];
 }
 
 export type Dict = Record<string, unknown>;
@@ -19,6 +21,8 @@ export interface CompilerSettings {
     defaultsFile: string;
     /** Folder that citations resolve in. Empty means the whole vault. */
     citationsDirectory: string;
+    /** Lowest layer of the deck property `references`. */
+    references?: Dict;
 }
 
 export type Severity = "error" | "warning";

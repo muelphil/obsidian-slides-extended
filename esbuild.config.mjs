@@ -78,6 +78,12 @@ const parameters = {
         }),
         copy({
             assets: {
+                from: ['components/*.md'],
+                to: ['./components/']
+            }
+        }),
+        copy({
+            assets: {
                 from: ['distVersion.json'],
                 to: ['./distVersion.json']
             }

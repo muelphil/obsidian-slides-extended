@@ -1,3 +1,4 @@
+import { readdirSync, readFileSync } from "node:fs";
 import { parse } from "yaml";
 import { type CompiledDeck, compileDeck } from "../../src/core/compile";
 import {
@@ -6,9 +7,15 @@ import {
 } from "../../src/core/extensions";
 import type { CompilerSettings, ResourceHost } from "../../src/core/types";
 
+const BUILTINS = readdirSync("components").map((name) => ({
+    path: `.obsidian/plugins/slides-extended/components/${name}`,
+    text: readFileSync(`components/${name}`, "utf-8"),
+}));
+
 export class MemoryHost implements ResourceHost {
     constructor(private readonly contents: Record<string, string>) {}
     files = () => Object.keys(this.contents);
+    builtins = () => BUILTINS;
     readFile = (path: string) => this.contents[path] ?? null;
     parseYaml = (text: string) => parse(text);
     formatDate(value: unknown, format: string): string | null {

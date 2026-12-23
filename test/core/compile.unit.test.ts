@@ -370,13 +370,13 @@ describe("built-in extensions", () => {
         ["<!--citation [[Other]]-->", "Friel (2024)"],
     ])("cites %s", (source, expected) => {
         const deck = compile(`As shown by ${source}.`, { files, settings });
-        expect(deck.markdown).toContain(`>${expected}</span>.`);
+        expect(deck.markdown).toContain(`>${expected}</a>.`);
         expect(deck.diagnostics).toEqual([]);
     });
 
     it("cites several papers and reports unknown ones", () => {
         const deck = compile("[@zang2024; @nobody]", { files, settings });
-        expect(deck.markdown.match(/data-cite/g)).toHaveLength(2);
+        expect(deck.markdown.match(/class="se-cite/g)).toHaveLength(2);
         expect(messages(deck)).toEqual([
             'No paper found for "nobody" in Papers',
         ]);

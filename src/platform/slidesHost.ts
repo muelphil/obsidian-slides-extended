@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import type { MediaCollector, SlidesExtendedSettings } from "../@types";
 import { extractSection } from "../core/resources/sections";
@@ -98,6 +98,26 @@ export abstract class SlidesHost implements MediaCollector, ResourceHost {
             );
         } catch {
             return null;
+        }
+    }
+
+    /** Component notes in the plugin's own folder, as vault paths. */
+    builtins(): { path: string; text: string }[] {
+        const folder = path.join(this.pluginDir, "components");
+        const link = path
+            .relative(this.vaultDir, folder)
+            .split(path.sep)
+            .join("/");
+        try {
+            return readdirSync(folder)
+                .filter((name) => name.endsWith(".md"))
+                .map((name) => ({
+                    path: `${link}/${name}`,
+                    text: readFileSync(path.join(folder, name), "utf-8"),
+                }));
+        } catch {
+            this.notify(`Cannot read the built-in components in ${folder}`);
+            return [];
         }
     }
 
