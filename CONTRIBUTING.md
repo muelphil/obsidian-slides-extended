@@ -258,8 +258,10 @@ processors expect.
 - `syntax/` and `expression/`: comments and `{{ }}` to a tree and values
 - `resources/`: notes, themes, components and includes, read through `ResourceHost`
 - `deck/` and `render/`: slides, headings, templates, overlays, diagrams
-- `extensions/`: optional behavior. Citations and the laser pointer are examples
-- `authoring/`: completion and previews, used by `src/editor/`
+- `references/`: footnotes and citations, their numbers and lists
+- `extensions/`: optional behavior, such as `[@key]` and the laser pointer
+- `authoring/`: completion, previews and links, used by `src/editor/`
+- `components/` at the root: built-in components as notes, copied into the build
 
 `src/platform/slidesHost.ts` supplies files and settings. The plugin and the
 command line (`src/cli/`) each have a host. New syntax belongs in the core, as

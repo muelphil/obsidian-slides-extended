@@ -55,6 +55,12 @@ export interface SlidesExtendedSettings {
     diagramRenderer: "pele" | "mermaid";
     /** Show results of values and citations while writing. */
     editorPreviews: boolean;
+    /** Color commands in the editor by what they do. Gray when off. */
+    editorColors: boolean;
+    /** Defaults for the deck property `references`. */
+    referenceNumbering: "slide" | "deck";
+    citationStyle: "text" | "footnote" | "both";
+    referenceFooter: boolean;
 }
 
 export type ChartJsOptions = {

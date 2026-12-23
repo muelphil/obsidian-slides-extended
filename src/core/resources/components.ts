@@ -17,7 +17,7 @@ export interface ComponentDefinition {
     /** Shown as a chip in the editor, because it stands for text. */
     inline: boolean;
     body: string;
-    /** File the component comes from, or null for built-in ones. */
+    /** File the component comes from, or null when an extension has it. */
     path: string | null;
 }
 
@@ -99,9 +99,14 @@ export class ComponentLibrary {
     constructor(
         private readonly library: Library,
         settings: Pick<CompilerSettings, "componentsDirectory">,
-        builtins: ComponentSource[],
+        extras: ComponentSource[],
     ) {
-        for (const source of builtins) {
+        const builtins = library.host.builtins().map(({ path, text }) => ({
+            name: componentName(path),
+            path,
+            ...library.split(text),
+        }));
+        for (const source of [...builtins, ...extras]) {
             this.shared.set(source.name, defineComponent(source));
             for (const alias of [source.properties.aliases ?? []].flat()) {
                 this.aliases.set(String(alias), source.name);

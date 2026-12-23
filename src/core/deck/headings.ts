@@ -68,7 +68,13 @@ export function findHeadings(source: string): SourceHeading[] {
 
 /** Heading text without Markdown, HTML or comments. */
 export function plainText(markdown: string): string {
-    return linkText(markdown.replace(/<!--[\s\S]*?-->|<[^>]+>/g, ""))
+    return linkText(
+        markdown.replace(
+            // Numbers of footnotes are not part of a title.
+            /<sup class="se-ref"[\s\S]*?<\/sup>|<!--[\s\S]*?-->|<[^>]+>/g,
+            "",
+        ),
+    )
         .replace(/(\*\*|__|~~|==)(.+?)\1/g, "$2")
         .replace(/(?<![\w*])\*([^*]+)\*(?![\w*])/g, "$1")
         .replace(/(?<!\w)_([^_]+)_(?!\w)/g, "$1")

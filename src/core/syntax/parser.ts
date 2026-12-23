@@ -19,7 +19,7 @@ export interface ComponentNode {
     type: "component";
     name: string;
     args: Args;
-    slots: Record<string, Node[]>;
+    slots: Slots;
     alone: boolean;
     start: number;
     end: number;
@@ -36,7 +36,15 @@ export const DEFAULT_SLOT = "default";
 export interface ParseResult {
     nodes: Node[];
     /** Slots at the top level. They belong to the slide's template. */
-    slots: Record<string, Node[]>;
+    slots: Slots;
+}
+
+export type Slots = Record<string, Slot>;
+
+export interface Slot {
+    nodes: Node[];
+    /** Classes and styles from `<!--slot left bg="#eee"-->`. */
+    args: Args;
 }
 
 export interface ParserOptions {
@@ -78,12 +86,12 @@ class Parser {
                 `${this.show(token)} has no matching <!--${token.name}-->`,
             );
             const rest = this.parseSlots("slide", []);
-            for (const [name, nodes] of Object.entries(rest)) {
-                slots[name] = [...(slots[name] ?? []), ...nodes];
+            for (const [name, { nodes, args }] of Object.entries(rest)) {
+                addToSlot(slots, name, nodes, args);
             }
         }
-        const { [DEFAULT_SLOT]: nodes, ...named } = slots;
-        return { nodes: nodes ?? [], slots: named };
+        const { [DEFAULT_SLOT]: content, ...named } = slots;
+        return { nodes: content?.nodes ?? [], slots: named };
     }
 
     private show(token: CommandToken): string {
@@ -252,10 +260,11 @@ class Parser {
     }
 
     /** `<!--slot a--> … <!--slot b--> … <!--slotend-->`. The end is optional. */
-    private parseSlots(owner: string, order: string[]): Record<string, Node[]> {
-        const slots: Record<string, Node[]> = {};
+    private parseSlots(owner: string, order: string[]): Slots {
+        const slots: Slots = {};
         const unnamed = [...order];
         let current = DEFAULT_SLOT;
+        let args = NO_ARGS;
         while (true) {
             const nodes = this.parseUntil((t) => t.name === "slot");
             if (nodes.length > 0 || current !== DEFAULT_SLOT) {
@@ -264,17 +273,20 @@ class Parser {
                         `Slot "${current}" is filled twice in ${owner}`,
                     );
                 }
-                slots[current] = [...(slots[current] ?? []), ...nodes];
+                addToSlot(slots, current, nodes, args);
             }
             const token = this.tokens[this.index];
             if (token?.type !== "command" || token.name !== "slot") break;
             this.index++;
             if (token.closes) {
                 current = DEFAULT_SLOT;
+                args = NO_ARGS;
                 continue;
             }
             const { positional, named } = parseArgs(token.args);
-            const given = positional[0] ?? named.name;
+            const { name, ...attributes } = named;
+            args = { positional: [], named: attributes };
+            const given = positional[0] ?? name;
             current =
                 given?.kind === "literal"
                     ? String(given.value)
@@ -284,6 +296,19 @@ class Parser {
         }
         return slots;
     }
+}
+
+const NO_ARGS: Args = { positional: [], named: {} };
+
+function addToSlot(slots: Slots, name: string, nodes: Node[], args: Args) {
+    const known = slots[name];
+    slots[name] = {
+        nodes: [...(known?.nodes ?? []), ...nodes],
+        args: {
+            positional: [],
+            named: { ...known?.args.named, ...args.named },
+        },
+    };
 }
 
 /** Keywords end in `ifend`, components in `name-end`. */

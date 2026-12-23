@@ -60,6 +60,8 @@ export class SlidesExtendedPlugin extends Plugin {
         this.registerEvent(vault.on("rename", invalidate));
         this.registerEditorSuggest(new LineSelectionListener(this.app, this));
         registerAuthoring(this);
+        this.applyEditorColors();
+        this.register(() => this.applyEditorColors(false));
 
         this.addRibbonIcon("slides", "Show slide preview", async () => {
             await this.showView();
@@ -357,6 +359,11 @@ export class SlidesExtendedPlugin extends Plugin {
 
     async update(newSettings: SlidesExtendedSettings) {
         this.settings = newSettings;
+        this.applyEditorColors();
         await this.saveSettings();
+    }
+
+    private applyEditorColors(colorful = this.settings.editorColors): void {
+        activeDocument.body.toggleClass("se-colorful", colorful);
     }
 }

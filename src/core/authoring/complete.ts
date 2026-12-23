@@ -89,7 +89,7 @@ function command(
         if (called === "for" && !list) return null;
         return expression(request, list ? list[1] : args);
     }
-    if (called === "slot") {
+    if (called === "slot" && !/\s/.test(args)) {
         const names = catalog.slots(enclosing(request, catalog) ?? "");
         return pick(request, args, names.map(plain), ({ name }) => ({
             insert: name,

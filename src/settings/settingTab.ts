@@ -107,6 +107,14 @@ export class SlidesExtendedSettingTab extends PluginSettingTab {
                     control: { type: "toggle", key: "editorPreviews" },
                 },
                 {
+                    ...toggle(
+                        "editorColors",
+                        "Color commands by kind",
+                        "Commands are light gray when this is off. Values stay blue.",
+                    ),
+                    aliases: ["highlighting", "gray", "grey"],
+                },
+                {
                     name: "Auto complete",
                     desc: "Suggest commands, arguments, templates, classes and values. HTML tags are only suggested as chosen here.",
                     control: {
@@ -130,6 +138,26 @@ export class SlidesExtendedSettingTab extends PluginSettingTab {
                     "Citations are only looked up in this folder. Leave empty to search the whole vault.",
                     ["citations", "bibliography", "cite"],
                 ),
+                {
+                    type: "group",
+                    heading: "Footnotes and citations",
+                    items: [
+                        dropdown("referenceNumbering", "Footnote numbers", {
+                            slide: "Start at 1 on each slide",
+                            deck: "Count through the deck",
+                        }),
+                        dropdown("citationStyle", "Citations", {
+                            text: "Zang (2024)",
+                            footnote: "Number, with the paper in the footer",
+                            both: "Zang (2024) and a number",
+                        }),
+                        toggle(
+                            "referenceFooter",
+                            "Show footnotes on the slide",
+                            "Decks can list them with <!--references--> as well, or instead. Decks and themes override these three with the property “references”.",
+                        ),
+                    ],
+                },
                 {
                     name: "Defaults file",
                     desc: "Note or YAML file with properties for all decks. Themes and decks can override them.",

@@ -12,9 +12,10 @@ import {
     type Node,
     type ParseResult,
     parse,
+    type Slots,
 } from "../syntax/parser";
 import { type Dict, type Report, toText } from "../types";
-import { attributeText, elementAnnotation } from "./attributes";
+import { attributeText, elementAnnotation, slotAttributes } from "./attributes";
 import type { LayeredScope } from "./scope";
 
 const MAX_DEPTH = 30;
@@ -29,6 +30,8 @@ export interface RenderContext {
     report: Report;
     /** Receives `slide`, `set` and `mermaid` directives while rendering. */
     onDirective: (name: string, args: Dict, scope: LayeredScope) => void;
+    /** Extra names for a component, such as the number of a footnote. */
+    supply?: (name: string, props: Dict) => Dict;
 }
 
 /** Turns parsed nodes into Markdown for one slide. */
@@ -51,16 +54,31 @@ export class MarkdownRenderer {
         return nodes.map((node) => this.renderNode(node, scope)).join("");
     }
 
+    /** `slots` and `slotAttributes` for a component or template. */
     renderSlots(
-        slots: Record<string, Node[]>,
+        slots: Slots,
         scope: LayeredScope,
-    ): Record<string, string> {
-        return Object.fromEntries(
-            Object.entries(slots).map(([name, nodes]) => [
-                name,
-                this.render(nodes, scope).trim(),
+        declared: string[] = [],
+    ): {
+        slots: Record<string, string>;
+        slotAttributes: Record<string, string>;
+    } {
+        const filled = Object.entries(slots);
+        return {
+            slots: Object.fromEntries(
+                filled.map(([name, { nodes }]) => [
+                    name,
+                    this.render(nodes, scope).trim(),
+                ]),
+            ),
+            slotAttributes: Object.fromEntries([
+                ...declared.map((name) => [name, slotAttributes({})]),
+                ...filled.map(([name, { args }]) => [
+                    name,
+                    slotAttributes(this.evaluateArgs(args, scope)),
+                ]),
             ]),
-        );
+        };
     }
 
     /** Render a template, component or overlay file. */
@@ -220,13 +238,14 @@ export class MarkdownRenderer {
         this.depth++;
         try {
             const props = this.resolveProps(component, node, scope);
-            const slots = this.renderSlots(node.slots, scope);
+            const slots = this.renderSlots(node.slots, scope, component.slots);
             const local = this.inject(
                 component,
                 scope.with({
                     props,
-                    slots,
+                    ...slots,
                     attributes: attributeText(props),
+                    ...this.context.supply?.(component.name, props),
                 }),
             );
             const output = this.renderFile(

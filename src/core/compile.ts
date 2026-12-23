@@ -1,5 +1,4 @@
 import type { Completion } from "./authoring/complete";
-import { BUILTIN_COMPONENTS } from "./builtin/components";
 import { DeckRenderer, type Draft, type SlideInfo } from "./deck/renderer";
 import {
     joinSlides,
@@ -11,17 +10,26 @@ import {
     splitSlides,
 } from "./deck/split";
 import type { Filters } from "./expression/evaluate";
-import { createFilters } from "./expression/filters";
+import { createFilters, linkText } from "./expression/filters";
 import {
     BUILTIN_EXTENSIONS,
     type DeckExtension,
     type ExtensionApi,
+    type FileLink,
     selectExtensions,
 } from "./extensions";
+import { ReferenceIndex, referenceOptions } from "./references";
+import { CitationIndex } from "./references/citations";
+import {
+    type Footnotes,
+    markFootnotes,
+    spellOutFootnotes,
+    takeDefinitions,
+} from "./references/footnotes";
 import { classifySlideArgs, type SlideSettings } from "./render/attributes";
 import { ComponentLibrary } from "./resources/components";
 import { expandIncludes } from "./resources/includes";
-import { Library } from "./resources/library";
+import { Library, stripBrackets } from "./resources/library";
 import { type Theme, ThemeLibrary } from "./resources/theme";
 import { parse } from "./syntax/parser";
 import {
@@ -78,6 +86,11 @@ export interface CompiledDeck {
     filters: Filters;
     /** Suggestions from extensions for text before the cursor. */
     completers: ((before: string) => Completion | null)[];
+    /** Files that parts of the text refer to, according to extensions. */
+    linkers: ((markdown: string) => FileLink[])[];
+    citations: CitationIndex;
+    /** Vault path of a link in the deck. */
+    resolve: (link: string) => string | null;
     /** Browser parts of extensions, as text. */
     behaviors: { id: string; options: Dict; source: string }[];
 }
@@ -90,6 +103,7 @@ class DeckCompiler {
     private readonly diagnostics: Diagnostic[] = [];
     private readonly library: Library;
     private readonly themes: ThemeLibrary;
+    private readonly citations: CitationIndex;
     private slideNumber: number | undefined;
     private defaultsPath: string | null = null;
 
@@ -100,6 +114,13 @@ class DeckCompiler {
             input.settings,
             this.report,
         );
+        this.citations = new CitationIndex({
+            host: input.host,
+            library: this.library,
+            settings: input.settings,
+            path: input.path,
+            report: this.report,
+        });
     }
 
     /** Pair each extension with its own options. */
@@ -118,6 +139,7 @@ class DeckCompiler {
                 properties,
                 options,
                 library: this.library,
+                citations: this.citations,
                 report: this.report,
             },
         }));
@@ -149,6 +171,7 @@ class DeckCompiler {
         const manifest = theme?.manifest ?? {};
         const { theme: _theme, ...defaultOptions } = defaults;
         const properties = mergeLayers(
+            { references: input.settings.references },
             defaultOptions,
             manifest.options,
             input.properties,
@@ -164,27 +187,35 @@ class DeckCompiler {
         );
         const extensions = this.activate(properties);
         const components = new ComponentLibrary(this.library, input.settings, [
-            ...BUILTIN_COMPONENTS,
             ...extensions.flatMap(
                 ({ extension }) => extension.components ?? [],
             ),
         ]);
         const filters: Filters = Object.assign(
             createFilters(input.host),
+            this.noteFilters(),
             ...extensions.map(
                 ({ extension, api }) => extension.filters?.(api) ?? {},
             ),
         );
         const source = this.transform("before", included.text, extensions);
-        const lineAt = lineCounter(source);
+        const lineAt = lineCounter(included.text);
+        // Extensions can add lines, but the editor needs those of the note.
+        const original = splitSlides(included.text, separators);
+        const { definitions } = takeDefinitions(source);
         const visible = splitSlides(source, separators)
-            .map((raw) => this.draft(raw, theme, separators))
-            .filter(({ settings }) => !isHidden(settings));
+            .map((raw, index) => ({
+                ...this.draft(raw, theme, separators, definitions),
+                line:
+                    included.lines[
+                        lineAt((original[index] ?? original[0]).offset)
+                    ] ?? 0,
+            }))
+            .filter((draft) => !isHidden(draft.settings) && !isAppendix(draft));
         const positions = renumber(visible.map((draft) => draft.raw));
         const drafts = visible.map((draft, index) => ({
             ...draft,
             raw: positions[index],
-            line: included.lines[lineAt(draft.raw.offset)] ?? 0,
         }));
 
         const deck = new DeckRenderer({
@@ -200,6 +231,11 @@ class DeckCompiler {
             themes: this.themes,
             components,
             filters,
+            citations: this.citations,
+            references: new ReferenceIndex(
+                referenceOptions(properties.references),
+            ),
+            definitions,
             report: this.report,
             enter: (slide) => {
                 this.slideNumber = slide;
@@ -235,6 +271,13 @@ class DeckCompiler {
                     (before) =>
                         extension.complete?.(before, api) ?? null,
             ),
+            linkers: extensions.map(
+                ({ extension, api }) =>
+                    (text) =>
+                        extension.links?.(text, api) ?? [],
+            ),
+            citations: this.citations,
+            resolve: (link) => this.library.resolve(link, input.path),
             behaviors: extensions
                 .filter(({ extension }) => extension.browser)
                 .map(({ extension, api }) => ({
@@ -242,6 +285,27 @@ class DeckCompiler {
                     options: api.options,
                     source: String(extension.browser),
                 })),
+        };
+    }
+
+    /** Filters that look at other notes. */
+    private noteFilters(): Filters {
+        const { library, citations, input } = this;
+        return {
+            /** Properties of a linked note, plus `path` and `name`. */
+            "obs.note": (link) => {
+                const name = stripBrackets(toText(link));
+                const path = library.resolve(name, input.path);
+                const note = path ? library.read(path) : null;
+                return note
+                    ? {
+                          ...note.properties,
+                          path,
+                          name: linkText(`[[${path}]]`),
+                      }
+                    : null;
+            },
+            "obs.cite": (source) => citations.find(toText(source)),
         };
     }
 
@@ -290,10 +354,17 @@ class DeckCompiler {
         raw: RawSlide,
         deckTheme: Theme | null,
         separators: Separators,
+        definitions: Footnotes,
     ): Draft {
-        const { body, marker, notes } = splitNotes(
-            raw.source,
+        const own = takeDefinitions(raw.source);
+        const { marker, notes, ...source } = splitNotes(
+            own.text,
             separators.notesSeparator,
+        );
+        const { text: body, inline } = markFootnotes(
+            source.body,
+            (id) => definitions.has(id),
+            this.report,
         );
         const { nodes } = parse(body, {
             isComponent: () => false,
@@ -315,7 +386,16 @@ class DeckCompiler {
                 theme = deckTheme;
             }
         }
-        return { raw, body, marker, notes, settings, theme, line: 0 };
+        return {
+            raw,
+            body,
+            marker,
+            notes: spellOutFootnotes(notes, definitions),
+            footnotes: new Map([...own.definitions, ...inline]),
+            settings,
+            theme,
+            line: 0,
+        };
     }
 }
 
@@ -336,6 +416,11 @@ function lineCounter(text: string): (offset: number) => number {
         }
         return line;
     };
+}
+
+/** Definitions of footnotes behind the last separator are not a slide. */
+function isAppendix({ body, notes, footnotes }: Draft): boolean {
+    return footnotes.size > 0 && `${body}${notes}`.trim() === "";
 }
 
 /** Hidden slides are left out, so slide numbers and links stay correct. */

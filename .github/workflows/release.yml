@@ -120,7 +120,7 @@ jobs:
       run: |
         cp ./build/main.js ./build/styles.css .
         mkdir tmp
-        cp -r ./reveal-dist/build/css ./reveal-dist/build/dist ./reveal-dist/build/plugin ./reveal-dist/build/template distVersion.json tmp/
+        cp -r ./reveal-dist/build/css ./reveal-dist/build/dist ./reveal-dist/build/plugin ./reveal-dist/build/template components distVersion.json tmp/
         cd tmp
         zip -r "../${ZIP_ARTIFACT}" ./*
         cd ..

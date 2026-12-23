@@ -121,10 +121,9 @@ export class Catalog {
             case "set":
                 return this.variables();
             case "style":
-                return [
-                    argument("class", "Classes of the theme", this.classes()),
-                    ...STYLES.map((name) => argument(name, "")),
-                ];
+                return this.styles();
+            case "slot":
+                return [argument("bg", "Background"), ...this.styles()];
             case "mermaid":
                 return DIAGRAMS;
         }
@@ -136,6 +135,13 @@ export class Catalog {
                 name === "class" ? this.classes() : prop.values,
             ),
         );
+    }
+
+    private styles(): ArgumentEntry[] {
+        return [
+            argument("class", "Classes of the theme", this.classes()),
+            ...STYLES.map((name) => argument(name, "")),
+        ];
     }
 
     private slideOptions(): ArgumentEntry[] {
@@ -155,6 +161,7 @@ export class Catalog {
             ]),
             argument("class", "Classes of the theme", this.classes()),
             argument("bg", "Background color"),
+            argument("font-size", "Size of text on this slide, e.g. 28px"),
             argument("transition", "Change to this slide", TRANSITIONS),
             argument("visibility", "Leave the slide out", ["hidden"]),
         ];

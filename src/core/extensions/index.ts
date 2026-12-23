@@ -1,5 +1,6 @@
 import type { Completion } from "../authoring/complete";
 import type { Filters } from "../expression/evaluate";
+import type { CitationIndex } from "../references/citations";
 import type { ComponentSource } from "../resources/components";
 import type { Library } from "../resources/library";
 import type { CompilerSettings, Dict, Report, ResourceHost } from "../types";
@@ -11,6 +12,7 @@ export interface ExtensionApi {
     host: ResourceHost;
     library: Library;
     settings: CompilerSettings;
+    citations: CitationIndex;
     /** Vault path of the deck. */
     path: string;
     /** The deck's properties. */
@@ -36,11 +38,19 @@ export interface DeckExtension {
     filters?(api: ExtensionApi): Filters;
     /** Suggestions for text that ends at the cursor, outside of commands. */
     complete?(before: string, api: ExtensionApi): Completion | null;
+    /** Parts of the text that refer to a file, for the editor. */
+    links?(markdown: string, api: ExtensionApi): FileLink[];
     /**
      * Runs in the presentation. It is sent there as text, so it can only use
      * its argument and browser APIs. Return a function that cleans up.
      */
     browser?(context: BrowserContext): (() => void) | undefined;
+}
+
+export interface FileLink {
+    start: number;
+    end: number;
+    path: string | null;
 }
 
 /** What `browser` receives. Implemented in reveal-dist/plugin/runtime. */

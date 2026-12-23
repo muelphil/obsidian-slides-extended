@@ -38,6 +38,8 @@ export class SlidePreview {
                 base: "",
                 report: (message) => errors.push(message),
                 onDirective: () => {},
+                supply: (name, props) =>
+                    this.slide.references.supply(name, props),
             });
             const { nodes } = renderer.parse(source);
             const text = renderer.render(nodes, this.slide.scope);

@@ -10,7 +10,7 @@ export interface Args {
 }
 
 const ARGUMENT =
-    /(?:([\w@:.-]+)\s*=\s*)?(?:"([^"]*)"|'([^']*)'|\{([^{}]*)\}|(\[\[[^\]]*\]\])|([^\s"'=]+))/g;
+    /(?:([\w@:.-]+)\s*=\s*)?(?:"([^"]*)"|'([^']*)'|\{([^{}]*)\}|(\[\[[^\]]*\]\])|([^\s"'=]+))/dg;
 
 /** Parse `key="value" other=2 flag={expr} [[Note]]`. */
 export function parseArgs(source: string): Args {
@@ -22,6 +22,25 @@ export function parseArgs(source: string): Args {
         else args.positional.push(value);
     }
     return args;
+}
+
+/** Where each argument's value is, without quotes. */
+export function argSpans(
+    source: string,
+): { key: string | null; text: string; start: number; end: number }[] {
+    return [...source.matchAll(ARGUMENT)].flatMap((match) => {
+        const span = match.indices?.slice(2).find(Boolean);
+        if (!span) return [];
+        const [start, end] = span;
+        return [
+            {
+                key: match[1] ?? null,
+                text: source.slice(start, end),
+                start,
+                end,
+            },
+        ];
+    });
 }
 
 function toValue(

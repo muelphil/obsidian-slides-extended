@@ -15,6 +15,9 @@ export interface CommandToken {
     /** `<!--name-end-->`, `<!--nameend-->`, `<!--endname-->` or `<!--/name-->`. */
     closes: boolean;
     args: string;
+    /** Offsets of the name and of `args` in the source. */
+    nameStart: number;
+    argsStart: number;
     /** The comment is the only thing on its line. */
     alone: boolean;
 }
@@ -56,7 +59,8 @@ export function tokenize(source: string, isCommand: IsCommand): Token[] {
         }
         const command = resolveName(rawName, isCommand);
         // Offsets are shared, so code-like text in arguments survives masking.
-        const args = source.slice(end - 3 - rawArgs.length, end - 3).trim();
+        const written = source.slice(end - 3 - rawArgs.length, end - 3);
+        const args = written.trim();
         if (!command || !isPlausible(command, args)) continue;
         push({
             type: "command",
@@ -64,6 +68,8 @@ export function tokenize(source: string, isCommand: IsCommand): Token[] {
             end,
             ...command,
             args,
+            nameStart: source.indexOf(command.name, start),
+            argsStart: end - 3 - written.trimStart().length,
             alone: isAlone(source, start, end),
         });
     }

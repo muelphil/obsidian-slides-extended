@@ -39,6 +39,8 @@ const PASSED = new Set([
     "rotate",
     "skip",
 ]);
+/** Short names, the same as on `<!--slide-->` and `<!--grid-->`. */
+const STYLE_NAMES: Dict = { bg: "background", pad: "padding" };
 /** Instructions for the compiler. */
 const RESERVED = new Set(["template", "theme", "overlay", "clear"]);
 
@@ -92,13 +94,28 @@ export function escapeAttribute(text: string): string {
 
 /** `<!--style class="compact" font-size="20px"-->` for the element before it. */
 export function elementAnnotation(args: Dict): string {
+    return `<!-- .element: ${attributeText(styleAttributes(args))} -->`;
+}
+
+/** `<!--slot left class="card" bg="#eee"-->` for the box around a slot. */
+export function slotAttributes(args: Dict): string {
+    return attributeText(
+        mergeAttributes({ class: "se-slot" }, styleAttributes(args)),
+    );
+}
+
+/** Attributes stay attributes, and everything else is CSS. */
+function styleAttributes(args: Dict): Dict {
     const attributes: Dict = {};
     const styles: string[] = [];
     for (const [key, value] of Object.entries(args)) {
         if (/^(class|id|title|data-.+)$/.test(key)) attributes[key] = value;
         else if (key === "style") styles.push(toText(value));
-        else styles.push(`${key}: ${toText(value)}`);
+        else styles.push(`${STYLE_NAMES[key] ?? key}: ${toText(value)}`);
     }
     if (styles.length > 0) attributes.style = styles.join("; ");
-    return `<!-- .element: ${attributeText(attributes)} -->`;
+    // Headings and bold text have colors of their own in most themes.
+    return args.color === undefined
+        ? attributes
+        : mergeAttributes(attributes, { class: "se-colored" });
 }

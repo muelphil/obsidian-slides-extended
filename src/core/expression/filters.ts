@@ -39,6 +39,13 @@ export function createFilters(host: ResourceHost): Filters {
             const text = toText(value);
             return text.charAt(0).toUpperCase() + text.slice(1);
         },
+        /** Safe between the quotes of an HTML attribute. */
+        attribute: (value) =>
+            linkText(toText(value))
+                .replace(/<[^>]*>/g, "")
+                .replace(/\s+/g, " ")
+                .replace(/"/g, "&quot;")
+                .replace(/</g, "&lt;"),
         trim: (value) => toText(value).trim(),
         replace: (value, from, to) =>
             toText(value).replaceAll(toText(from), toText(to)),

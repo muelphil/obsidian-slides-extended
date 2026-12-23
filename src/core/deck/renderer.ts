@@ -1,4 +1,8 @@
 import type { Filters } from "../expression/evaluate";
+import type { ReferenceIndex } from "../references";
+import { SlideReferences } from "../references";
+import type { CitationIndex } from "../references/citations";
+import type { Footnotes } from "../references/footnotes";
 import {
     attributeText,
     classifySlideArgs,
@@ -23,7 +27,10 @@ import {
     stripBrackets,
 } from "../resources/library";
 import type { Theme, ThemeFolder, ThemeLibrary } from "../resources/theme";
+import { parseArgs } from "../syntax/args";
 import { DEFAULT_SLOT, type Node } from "../syntax/parser";
+import { blank, fenceRanges } from "../syntax/ranges";
+import { replaceMasked } from "../syntax/replace";
 import {
     type Dict,
     isDict,
@@ -42,6 +49,8 @@ export interface Draft {
     /** The notes separator as written, and the speaker notes after it. */
     marker: string;
     notes: string;
+    /** Footnotes that are written on this slide. */
+    footnotes: Footnotes;
     settings: SlideSettings;
     theme: Theme | null;
     /** Line of the deck where the slide starts. */
@@ -60,6 +69,7 @@ export interface SlideInfo {
     vars: Dict;
     /** Names available to `{{ }}` on this slide, for editor previews. */
     scope: LayeredScope;
+    references: SlideReferences;
 }
 
 export interface DeckContext {
@@ -77,6 +87,10 @@ export interface DeckContext {
     themes: ThemeLibrary;
     components: ComponentLibrary;
     filters: Filters;
+    citations: CitationIndex;
+    references: ReferenceIndex;
+    /** Footnotes of all slides, also of those that are left out. */
+    definitions: Footnotes;
     report: Report;
     /** Called with the 1-based number of the slide that is rendered next. */
     enter: (slide: number) => void;
@@ -87,7 +101,9 @@ interface SlideContent {
     index: number;
     state: SlideState;
     slots: Record<string, string>;
+    slotAttributes: Record<string, string>;
     scope: LayeredScope;
+    references: SlideReferences;
     renderer: MarkdownRenderer;
 }
 
@@ -119,12 +135,29 @@ export class DeckRenderer {
             first.map(({ slots }) => Object.values(slots).join("\n\n")),
         );
         this.sticky = {};
-        return drafts.map((draft, index) => {
+        const slides = drafts.map((draft, index) => {
             enter(index + 1);
             return this.finish(
                 this.renderContent(draft, index, this.context.report),
             );
         });
+        this.checkReferences();
+        return slides;
+    }
+
+    /** Notes that nobody can read are most likely a mistake. */
+    private checkReferences(): void {
+        const { references, report, enter } = this.context;
+        const { options, listed } = references;
+        if (options.footer || listed) return;
+        const hidden = references
+            .all()
+            .find(({ kind, number }) => kind === "footnote" || number !== null);
+        if (!hidden) return;
+        enter(hidden.slides[0].number);
+        report(
+            "Footnotes are not shown. Add <!--references--> to a slide, or set “footer: true” below “references”",
+        );
     }
 
     private indexHeadings(bodies: string[]): HeadingIndex {
@@ -159,13 +192,25 @@ export class DeckRenderer {
             this.baseVars(draft.theme),
             this.baseMermaid(draft.theme),
         );
-        const scope = this.createScope(draft.theme, index, state.vars);
+        const references: SlideReferences = new SlideReferences({
+            index: context.references,
+            citations: context.citations,
+            slide: { number: index + 1, href: draft.raw.href },
+            footnotes: [draft.footnotes, context.definitions],
+            renderText: (note) =>
+                renderer.render(renderer.parse(note).nodes, scope).trim(),
+            parseArgs,
+        });
+        const scope = this.createScope(draft.theme, index, state.vars).with({
+            references: references.values,
+        });
         const renderer = new MarkdownRenderer({
             components: context.components,
             filters: context.filters,
             theme: draft.theme,
             base: context.base,
             report,
+            supply: (name, props) => references.supply(name, props),
             onDirective: (name, args) => {
                 state.apply(name, args);
                 if (name === "set") {
@@ -178,17 +223,22 @@ export class DeckRenderer {
         // Directives apply to the whole slide, wherever they are written.
         renderer.render(nodes.filter(isSetup), scope);
         state.lock();
-        const content = nodes.filter((node) => !isSetup(node));
+        const content = renderer
+            .render(
+                nodes.filter((node) => !isSetup(node)),
+                scope,
+            )
+            .trim();
+        const named = renderer.renderSlots(slots, scope);
         return {
             draft,
             index,
             state,
             scope,
             renderer,
-            slots: {
-                ...renderer.renderSlots(slots, scope),
-                [DEFAULT_SLOT]: renderer.render(content, scope).trim(),
-            },
+            references,
+            slots: { ...named.slots, [DEFAULT_SLOT]: content },
+            slotAttributes: named.slotAttributes,
         };
     }
 
@@ -251,6 +301,8 @@ export class DeckRenderer {
         const { draft, index, state, scope, renderer } = content;
         const { theme, raw } = draft;
         const template = this.applyTemplate(content);
+        const overlay = this.renderOverlay(content);
+        const footer = this.renderFooter(content, template.footnotes);
         const annotation = attributeText({
             ...state.attributes(),
             ...template.attributes,
@@ -258,7 +310,7 @@ export class DeckRenderer {
             ...(theme ? { "data-se-theme": theme.id } : {}),
         });
         const body = configureDiagrams(
-            template.text,
+            showCommands(template.text) + footer,
             state.mermaid,
             this.context.host,
         );
@@ -274,16 +326,34 @@ export class DeckRenderer {
                 line: draft.line,
                 title: toText(this.slideList[index].title),
                 theme: theme?.id ?? null,
-                overlay: this.renderOverlay(content),
+                overlay,
                 vars: { ...state.vars },
                 scope,
+                references: content.references,
             },
         };
+    }
+
+    /** Footnotes go below the slide, unless its template shows them. */
+    private renderFooter(
+        { references, renderer, scope }: SlideContent,
+        placeholder = false,
+    ): string {
+        if (references.placed) return "";
+        const list = renderer
+            .renderFile("<!--footnotes-->", scope, null)
+            .trim();
+        if (!list) return "";
+        return placeholder
+            ? `\n\n::: footnotes\n\n${list}\n\n:::\n\n`
+            : `\n\n<div class="se-footer">\n\n${list}\n\n</div>`;
     }
 
     private applyTemplate(content: SlideContent): {
         text: string;
         attributes: Dict;
+        /** An old template has a place for footnotes. */
+        footnotes?: boolean;
     } {
         const { draft, index, state, slots, scope, renderer } = content;
         const { properties } = this.context;
@@ -303,12 +373,14 @@ export class DeckRenderer {
                 // Old templates rely on the blank line after the content.
                 text: `${plain.text}\n\n`,
                 attributes: { template: `[[${link}]]` },
+                footnotes: /<%\??\s*footnotes\s*%>/.test(note.body),
             };
         }
         const { props } = note.properties;
         const local = scope.with({
             props: { ...(isDict(props) ? props : {}), ...state.ownVars },
             slots: { ...slots, content: slots[DEFAULT_SLOT] },
+            slotAttributes: content.slotAttributes,
         });
         return {
             text: renderer.renderFile(note.body, local, note.path).trim(),
@@ -396,7 +468,7 @@ export class DeckRenderer {
         return cssRule(
             `[data-se-index="${slide.index}"]`,
             cssProperties({
-                ...slide.vars,
+                ...withUnits(slide.vars),
                 slide: { number: slide.index, theme: cssText(slide.theme) },
                 ...levels,
             }),
@@ -462,6 +534,28 @@ class SlideState {
     attributes(): Dict {
         return mergeAttributes(...this.inherited, ...this.own);
     }
+}
+
+/** Later steps read comments in inline code, so it becomes HTML already. */
+function showCommands(markdown: string): string {
+    return replaceMasked(
+        markdown,
+        blank(markdown, fenceRanges(markdown)),
+        /(?<!`)(`+)(?!`)([^`\n]*<!--[^`\n]*)\1(?!`)/dg,
+        ([, , code = ""]) =>
+            `<code>${code
+                .trim()
+                .replace(/&/g, "&amp;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;")
+                .replace(/\{/g, "&#123;")}</code>`,
+    );
+}
+
+/** `font-size=28` means pixels. */
+function withUnits(vars: Dict): Dict {
+    const size = toText(vars["font-size"]);
+    return /^[\d.]+$/.test(size) ? { ...vars, "font-size": `${size}px` } : vars;
 }
 
 function isSetup(node: Node): boolean {
