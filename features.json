@@ -1,4 +1,4 @@
 {
-    "features": ["feature/builtin-themes"],
-    "browser": ["feature/runtime"]
+    "features": ["feature/slides-plus"],
+    "browser": ["feature/slides-plus"]
 }
