@@ -37,4 +37,5 @@ They go to the top of a deck, or into the defaults file for all decks. A theme s
 | `slideNumber`, `showSlideNumber` | `true`, `c/t`, `h.v`. `all`, `print` or `speaker` |
 | `enableSpeakerView`, `enableChalkboard`, `enableMenu`, `enableOverview` | Tools |
 | `enableTimeBar`, `timeForPresentation` | Elapsed time, as `500`, `55m` or `1h` |
+| `pdfMaxPagesPerSlide` | Pages that a long slide may fill in a PDF. The default is 1, as on the screen |
 | `autoSlide`, `loop`, `rtl`, `pdfSeparateFragments`, … | Passed on to [reveal.js](https://revealjs.com/config/) |
