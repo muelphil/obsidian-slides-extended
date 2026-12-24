@@ -33,24 +33,29 @@ export interface CompletionRequest {
 
 const COMMAND = /^\s*([\w-]+)\s+([\s\S]*)$/;
 const VALUE = /(?:^|\s)([\w@:.-]+)=(?:"([^"]*)|'([^']*)|([^\s"'{}]*))$/;
-const EXPRESSION_COMMANDS = new Set(["if", "elseif", "for"]);
+const EXPRESSION_COMMANDS = new Set(["if", "elseif", "elsif", "elif", "for"]);
 
 /** What can be written at the cursor, or null outside of any command. */
 export function complete(request: CompletionRequest): Completion | null {
     const { before, deck } = request;
-    const comment = before.lastIndexOf("<!--");
-    const value = before.lastIndexOf("{{");
-    const inComment = comment > before.lastIndexOf("-->");
-    const inValue = value > before.lastIndexOf("}}");
-    const start = inValue ? value : inComment ? comment : -1;
+    const value = openAt(before, "{{", "}}");
+    const comment = openAt(before, "<!--", "-->");
+    const tag = deck.tags ? openAt(before, "{%", "%}") : -1;
+    const inTag = tag > comment;
+    const start = value >= 0 ? value : Math.max(comment, tag);
     if (start >= 0) {
         // Commands can span lines, but not paragraphs.
         if (/\n\s*\n/.test(before.slice(start)) || isCode(before, start)) {
             return null;
         }
-        const completion = inValue
-            ? expression(request, before.slice(value + 2))
-            : command(request, before.slice(comment + 4));
+        const completion =
+            value >= 0
+                ? expression(request, before.slice(value + 2))
+                : command(
+                      request,
+                      before.slice(start + (inTag ? 2 : 4)).replace(/^-/, " "),
+                      inTag,
+                  );
         return completion && completion.items.length > 0 ? completion : null;
     }
     for (const completer of deck.completers) {
@@ -60,7 +65,16 @@ export function complete(request: CompletionRequest): Completion | null {
     return null;
 }
 
+/** Where the last opening mark is, or -1 when it is closed already. */
+function openAt(text: string, open: string, close: string): number {
+    const start = text.lastIndexOf(open);
+    return start > text.lastIndexOf(close) ? start : -1;
+}
+
 function isCode(text: string, offset: number): boolean {
+    // Inline code that is still being written has no end yet.
+    const line = text.slice(text.lastIndexOf("\n", offset - 1) + 1, offset);
+    if ((line.match(/`/g) ?? []).length % 2 === 1) return true;
     return codeRanges(text).some(
         ({ start, end }) => start <= offset && offset < end,
     );
@@ -69,14 +83,15 @@ function isCode(text: string, offset: number): boolean {
 function command(
     request: CompletionRequest,
     source: string,
+    inTag: boolean,
 ): Completion | null {
     const { deck, slide, after } = request;
     const catalog = new Catalog(deck, deck.themes.get(slide.theme));
-    const closed = /^[^<]*-->/.test(after);
+    const closed = (inTag ? /^[^{]*%\}/ : /^[^<]*-->/).test(after);
     const name = /^\s*([\w-]*)$/.exec(source);
     if (name) {
         return pick(request, name[1], catalog.commands(), (entry) => {
-            const { text, caret } = commandText(entry);
+            const { text, caret } = commandText(entry, inTag);
             return closed
                 ? { insert: `${entry.name} ` }
                 : { insert: text, caret };
@@ -149,7 +164,7 @@ function enclosing(
         (name) => deck.components.get(name, theme) !== null,
     );
     const open: string[] = [];
-    for (const token of tokenize(before, isCommand)) {
+    for (const token of tokenize(before, { isCommand, tags: deck.tags })) {
         if (token.type !== "command") continue;
         if (token.closes) {
             const position = open.lastIndexOf(token.name);

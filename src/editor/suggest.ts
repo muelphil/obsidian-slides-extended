@@ -34,7 +34,11 @@ export class SlideSuggest extends EditorSuggest<CompletionItem> {
         const line = editor.getLine(cursor.line);
         const typed = line.slice(0, cursor.ch);
         // Most keys are ordinary text, so look before reading the note.
-        if (!file || !this.options.enabled() || !/<!--|\{\{|\[@/.test(typed)) {
+        if (
+            !file ||
+            !this.options.enabled() ||
+            !/<!--|\{[{%]|\[@/.test(typed)
+        ) {
             return null;
         }
         const text = editor.getValue();

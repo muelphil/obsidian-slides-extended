@@ -29,12 +29,16 @@ props:
     description: Inner spacing, e.g. 20px
   bg:
     description: Background color
+  color:
+    description: Text color
   border:
     description: CSS border
   class:
     description: CSS classes
+  style:
+    description: CSS for the outer element
 ---
-<grid {{ attributes }}>
+<grid data-se-grid="" {{ attributes }}>
 
 {{ slots.default }}
 

@@ -211,12 +211,18 @@ function describeDefault(value: unknown): string {
 }
 
 /** Text to insert for a command, with the caret where arguments go. */
-export function commandText({ name, slots }: CommandEntry): {
+export function commandText(
+    { name, slots }: CommandEntry,
+    tag: boolean,
+): {
     text: string;
     caret: number;
 } {
+    const write = (text: string) => (tag ? `{% ${text} %}` : `<!--${text}-->`);
+    // The opening mark is in the note already.
     const open = `${name} `;
-    const body = slots?.map((slot) => `<!--slot ${slot}-->\n\n`).join("");
-    const end = slots ? `\n${body || "\n"}<!--${endName(name)}-->` : "";
-    return { text: `${open}-->${end}`, caret: open.length };
+    const body = slots?.map((slot) => `${write(`slot ${slot}`)}\n\n`).join("");
+    const last = write(tag ? `end${name}` : endName(name));
+    const end = slots ? `\n${body || "\n"}${last}` : "";
+    return { text: `${open}${tag ? "%}" : "-->"}${end}`, caret: open.length };
 }

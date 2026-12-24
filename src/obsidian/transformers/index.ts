@@ -121,6 +121,9 @@ class AttributeTransformers {
         this.allTransformers.push(
             new StyleMappingTransformer("opacity", "opacity"),
         );
+        this.allTransformers.push(
+            new StyleMappingTransformer("color", "color"),
+        );
         this.allTransformers.push(new BorderTransformer());
         this.allTransformers.push(
             new StyleMappingTransformer("filter", "filter"),

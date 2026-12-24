@@ -84,6 +84,8 @@ export interface CompiledDeck {
     /** The defaults file, when there is one. */
     defaults: { file: string; values: Dict } | null;
     filters: Filters;
+    /** `{% name %}` is a command, as well as `<!--name-->`. */
+    tags: boolean;
     /** Suggestions from extensions for text before the cursor. */
     completers: ((before: string) => Completion | null)[];
     /** Files that parts of the text refer to, according to extensions. */
@@ -107,7 +109,10 @@ class DeckCompiler {
     private slideNumber: number | undefined;
     private defaultsPath: string | null = null;
 
+    private readonly tags: boolean;
+
     constructor(private readonly input: DeckInput) {
+        this.tags = input.settings.liquidTags ?? true;
         this.library = new Library(input.host);
         this.themes = new ThemeLibrary(
             this.library,
@@ -171,7 +176,7 @@ class DeckCompiler {
         const manifest = theme?.manifest ?? {};
         const { theme: _theme, ...defaultOptions } = defaults;
         const properties = mergeLayers(
-            { references: input.settings.references },
+            input.settings.deckDefaults,
             defaultOptions,
             manifest.options,
             input.properties,
@@ -231,10 +236,9 @@ class DeckCompiler {
             themes: this.themes,
             components,
             filters,
+            tags: this.tags,
             citations: this.citations,
-            references: new ReferenceIndex(
-                referenceOptions(properties.references),
-            ),
+            references: new ReferenceIndex(referenceOptions(properties)),
             definitions,
             report: this.report,
             enter: (slide) => {
@@ -266,6 +270,7 @@ class DeckCompiler {
                 ? { file: this.defaultsPath, values: defaults }
                 : null,
             filters,
+            tags: this.tags,
             completers: extensions.map(
                 ({ extension, api }) =>
                     (before) =>
@@ -368,6 +373,7 @@ class DeckCompiler {
         );
         const { nodes } = parse(body, {
             isComponent: () => false,
+            tags: this.tags,
             report: () => {},
         });
         const args: Dict = {};

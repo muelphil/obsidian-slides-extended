@@ -118,7 +118,9 @@ describe("components", () => {
             '<!--grid drag="60 40" drop="5 10"-->\n<!--grid drag="50 50"-->\nInner\n<!--grid-end-->\n<!--grid-end-->';
         const output = body(source);
         expect(output.match(/<grid /g)).toHaveLength(2);
-        expect(output).toContain('<grid drag="60 40" drop="5 10">');
+        expect(output).toContain(
+            '<grid data-se-grid="" drag="60 40" drop="5 10">',
+        );
     });
 
     it("stops a component that contains itself", () => {

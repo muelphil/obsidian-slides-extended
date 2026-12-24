@@ -12,6 +12,8 @@ props:
     description: Share of the right column
   gap:
     description: Space between columns in em
+  style:
+    description: CSS for the outer element
 ---
 <split {{ attributes }}>
 

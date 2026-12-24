@@ -17,8 +17,10 @@ props:
       - end
       - stretch
   class: ""
+  style:
+    description: CSS for the outer element
 ---
-<div class="se-columns {{ props.class }}" style="grid-template-columns: {{ props.widths | default(slots.middle ? '1fr 1fr 1fr' : '1fr 1fr') }}; gap: {{ props.gap }}; align-items: {{ props.align }}">
+<div class="se-columns {{ props.class }}" style="grid-template-columns: {{ props.widths | default(slots.middle ? '1fr 1fr 1fr' : '1fr 1fr') }}; gap: {{ props.gap }}; align-items: {{ props.align }}; {{ props.style }}">
 <div {{ slotAttributes.left }}>
 
 {{ slots.left | default(slots.default) }}

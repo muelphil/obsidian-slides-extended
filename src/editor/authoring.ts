@@ -13,7 +13,7 @@ import type { SlidesHost } from "../platform/slidesHost";
 export type NoteKind = "deck" | "part";
 
 const DECK_PROPERTY = /^(slides|theme|defaultTemplate|overlay)[ \t]*:/m;
-const SLIDE_DIRECTIVE = /<!--\s*\.?slide\b/;
+const SLIDE_DIRECTIVE = /(?:<!--\s*\.?|\{%-?\s*)slide\b/;
 const THEME_PART = /^([^/]+)\/(templates|components|overlays)\//;
 
 export function noteKind(
@@ -69,7 +69,7 @@ export class AuthoredNote {
             (name) => this.component(name) !== undefined,
         );
         let loops = 0;
-        return tokenize(text.slice(start), isCommand)
+        return tokenize(text.slice(start), { isCommand, tags: this.deck.tags })
             .filter((token) => token.type !== "text")
             .map((token) => {
                 if (token.type === "command" && token.name === "for") {

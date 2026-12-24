@@ -2,163 +2,122 @@ import type { Args } from "../syntax/args";
 import { type Dict, isDict, toText } from "../types";
 import type { Citation, CitationIndex } from "./citations";
 import type { Footnotes } from "./footnotes";
+import { type SlideLink, Tracker } from "./tracker";
 
-/** Properties below `references` in a deck, theme or the defaults file. */
+export const CITATION_STYLES = ["text", "number", "footnote", "both"] as const;
+/** `Zang (2024)`, `[1]`, a footnote about the paper, or text and footnote. */
+export type CitationStyle = (typeof CITATION_STYLES)[number];
+
+/** The deck properties `footnotes` and `citations`. */
 export interface ReferenceOptions {
-    /** Whether numbers start again on each slide. */
-    numbering: "slide" | "deck";
-    /** `Zang (2024)` in the text, a numbered footnote, or both. */
-    citations: "text" | "footnote" | "both";
-    /** Show what a slide refers to at its bottom. */
-    footer: boolean;
+    footnotes: {
+        numbering: "slide" | "deck";
+        /** Show the footnotes of a slide at its bottom. */
+        footer: boolean;
+    };
+    citations: { style: CitationStyle };
 }
 
-/** One paper or footnote, as `references.slide` and `references.all` have it. */
-export interface Reference extends Dict {
-    kind: "citation" | "footnote";
-    /** Null when the text says who is cited. */
-    number: number | null;
-    /** Markdown of a footnote. Empty for citations. */
+interface Footnote extends Dict {
+    /** Markdown, or empty when the footnote is about a paper. */
     text: string;
     paper: Citation | null;
-    locator: string;
-    slides: SlideLink[];
 }
 
-interface SlideLink {
-    number: number;
-    href: string;
+interface Cited extends Dict {
+    paper: Citation;
 }
 
-type Source = Pick<Reference, "kind" | "text" | "paper">;
-
-interface Entry {
-    source: Source;
-    number: number | null;
-    slides: SlideLink[];
-}
-
-/** What one slide does with an entry. */
-interface Use {
-    number: number | null;
-    locators: string[];
-}
-
-export function referenceOptions(value: unknown): ReferenceOptions {
-    const given = isDict(value) ? value : {};
-    const { numbering, citations } = given;
+export function referenceOptions(properties: Dict): ReferenceOptions {
+    const footnotes = isDict(properties.footnotes) ? properties.footnotes : {};
+    const citations = isDict(properties.citations) ? properties.citations : {};
     return {
-        numbering: numbering === "deck" ? "deck" : "slide",
-        citations:
-            citations === "footnote" || citations === "both"
-                ? citations
-                : "text",
-        footer: given.footer !== false,
+        footnotes: {
+            numbering: footnotes.numbering === "deck" ? "deck" : "slide",
+            footer: footnotes.footer !== false,
+        },
+        citations: { style: citationStyle(citations.style) ?? "text" },
     };
 }
 
-/** Numbers footnotes and citations in the order in which a deck has them. */
+function citationStyle(value: unknown): CitationStyle | null {
+    return CITATION_STYLES.find((style) => style === value) ?? null;
+}
+
+/**
+ * Footnotes and citations of a deck. Each has its own numbers and list. They
+ * only meet where a citation is shown as a footnote.
+ */
 export class ReferenceIndex {
-    private readonly entries = new Map<string, Entry>();
-    private readonly uses = new Map<number, Map<string, Use>>();
-    private count = 0;
-    /** Something in the deck shows all entries. */
-    listed = false;
+    readonly footnotes: Tracker<Footnote>;
+    readonly citations = new Tracker<Cited>("deck");
 
-    constructor(readonly options: ReferenceOptions) {}
-
-    /** The same entry keeps its number, so adding it again changes nothing. */
-    add(
-        slide: SlideLink,
-        key: string,
-        source: Source,
-        { numbered, locator = "" }: { numbered: boolean; locator?: string },
-    ): number | null {
-        const entry = this.entries.get(key) ?? {
-            source,
-            number: null,
-            slides: [],
-        };
-        this.entries.set(key, entry);
-        entry.source = source;
-        if (!entry.slides.some(({ number }) => number === slide.number)) {
-            entry.slides.push(slide);
-        }
-        const uses = this.uses.get(slide.number) ?? new Map<string, Use>();
-        this.uses.set(slide.number, uses);
-        const use = uses.get(key) ?? { number: null, locators: [] };
-        uses.set(key, use);
-        if (locator && !use.locators.includes(locator)) {
-            use.locators.push(locator);
-        }
-        if (!numbered) return null;
-        if (this.options.numbering === "deck") {
-            entry.number ??= ++this.count;
-            use.number = entry.number;
-        } else {
-            use.number ??=
-                1 + [...uses.values()].filter((item) => item.number).length;
-        }
-        return use.number;
+    constructor(readonly options: ReferenceOptions) {
+        this.footnotes = new Tracker(options.footnotes.numbering);
     }
 
-    onSlide(slide: number): Reference[] {
-        return [...(this.uses.get(slide) ?? [])].map(([key, use]) => ({
-            ...this.describe(this.entries.get(key) as Entry),
-            number: use.number,
-            locator: use.locators.join(", "),
-        }));
-    }
-
-    all(): Reference[] {
-        return [...this.entries.values()].map((entry) => this.describe(entry));
-    }
-
-    private describe({ source, number, slides }: Entry): Reference {
-        return { ...source, number, locator: "", slides };
+    /** Slide with a footnote that nobody can read, which must be a mistake. */
+    hiddenFootnote(): number | null {
+        const { options, footnotes, citations } = this;
+        if (options.footnotes.footer || footnotes.listed) return null;
+        const hidden = footnotes
+            .all()
+            .find(({ paper }) => paper === null || !citations.listed);
+        return hidden?.slides[0].number ?? null;
     }
 }
 
 /** A footnote that is nothing but a citation is the same as a citation. */
-const ONLY_CITATION = /^<!--\s*(?:cite|citation)\s([\s\S]*?)-->$/;
+const ONLY_CITATION =
+    /^(?:<!--|\{%-?)\s*(?:cite|citation)\s([\s\S]*?)(?:-->|-?%\})$/;
 
 export interface SlideReferencesContext {
     index: ReferenceIndex;
     citations: CitationIndex;
     slide: SlideLink;
     /** Footnotes of the slide itself, then those of the whole deck. */
-    footnotes: Footnotes[];
+    definitions: Footnotes[];
     renderText: (markdown: string) => string;
     parseArgs: (source: string) => Args;
 }
 
 /** The references of one slide: gives numbers out and lists the result. */
 export class SlideReferences {
-    /** The slide shows its references itself. */
+    /** The slide shows its footnotes itself. */
     placed = false;
 
     constructor(private readonly context: SlideReferencesContext) {}
 
-    /** Values for `{{ references.… }}`. Reading them counts as showing them. */
+    /** `{{ footnotes.… }}` and `{{ citations.… }}`. Reading footnotes shows them. */
     get values(): Dict {
         const { index, slide } = this.context;
-        const { options } = index;
-        const own = () => {
+        const { footnotes, citations, options } = index;
+        const ownFootnotes = () => {
             this.placed = true;
-            return index.onSlide(slide.number);
+            return footnotes.onSlide(slide.number);
         };
         return {
-            get slide() {
-                return own();
+            footnotes: {
+                get slide() {
+                    return ownFootnotes();
+                },
+                /** The same, but empty when a deck wants no footer. */
+                get footer() {
+                    return options.footnotes.footer ? ownFootnotes() : [];
+                },
+                get all() {
+                    footnotes.listed = true;
+                    return footnotes.all();
+                },
             },
-            get footer() {
-                return options.footer
-                    ? own().filter(({ number }) => number !== null)
-                    : [];
-            },
-            get all() {
-                index.listed = true;
-                return index.all();
+            citations: {
+                get slide() {
+                    return citations.onSlide(slide.number);
+                },
+                get all() {
+                    citations.listed = true;
+                    return citations.all();
+                },
             },
         };
     }
@@ -166,59 +125,59 @@ export class SlideReferences {
     /** Names for the bodies of the `cite` and `footnote` components. */
     supply(component: string, props: Dict): Dict {
         if (component === "cite") {
-            const chosen = toText(props.style) as ReferenceOptions["citations"];
-            const style = chosen || this.context.index.options.citations;
+            const { style } = this.context.index.options.citations;
             return this.cite(
                 toText(props.source),
                 toText(props.locator),
-                style,
+                citationStyle(props.style) ?? style,
             );
         }
         if (component === "footnote") return this.footnote(toText(props.id));
         return {};
     }
 
-    private cite(
-        source: string,
-        locator: string,
-        style: ReferenceOptions["citations"],
-    ): Dict {
+    private cite(source: string, locator: string, style: CitationStyle): Dict {
         const { index, citations, slide } = this.context;
         const paper = citations.find(source);
         const key = `citation ${paper.path ?? paper.key}`;
-        const number = index.add(
+        const number = index.citations.add(
             slide,
             key,
-            { kind: "citation", text: "", paper },
-            { numbered: style !== "text", locator },
+            { paper },
+            { numbered: style === "number", locator },
         );
-        return { paper, number, style };
+        const footnote =
+            style === "footnote" || style === "both"
+                ? index.footnotes.add(
+                      slide,
+                      key,
+                      { text: "", paper },
+                      { locator },
+                  )
+                : null;
+        return { paper, number, footnote, style };
     }
 
     private footnote(id: string): Dict {
-        const { index, slide, footnotes, renderText, parseArgs } = this.context;
-        const note = footnotes.find((notes) => notes.has(id))?.get(id) ?? "";
+        const { index, slide, definitions, renderText, parseArgs } =
+            this.context;
+        const note = definitions.find((notes) => notes.has(id))?.get(id) ?? "";
         const citation = ONLY_CITATION.exec(note);
         if (citation) {
             const { positional, named } = parseArgs(citation[1]);
             const value = (arg = named.source) =>
                 arg?.kind === "literal" ? toText(arg.value) : "";
-            const { paper, number } = this.cite(
+            const { paper, footnote } = this.cite(
                 value(positional[0]),
                 named.locator ? value(named.locator) : "",
                 "footnote",
             );
-            return { number, text: (paper as Citation).title };
+            return { number: footnote, text: (paper as Citation).title };
         }
         // Slides can use the same name for different notes.
         const key = `footnote ${id} ${note}`;
         const text = renderText(note);
-        const number = index.add(
-            slide,
-            key,
-            { kind: "footnote", text, paper: null },
-            { numbered: true },
-        );
+        const number = index.footnotes.add(slide, key, { text, paper: null });
         return { number, text };
     }
 }

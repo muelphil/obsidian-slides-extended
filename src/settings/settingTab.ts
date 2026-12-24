@@ -2,8 +2,8 @@ import {
     type App,
     PluginSettingTab,
     type SettingDefinition,
+    type SettingDefinitionGroup,
     type SettingDefinitionItem,
-    type SettingDefinitionPage,
 } from "obsidian";
 import type { SlidesExtendedSettings } from "../@types";
 import { type Origin, origins } from "../core/authoring/origins";
@@ -17,6 +17,7 @@ import { extensionFiles, extensionId } from "../platform/extensionLoader";
 import type { SlidesExtendedPlugin } from "../slidesExtended-Plugin";
 import { validateAssetsDirectory } from "../slidesExtended-SettingsData";
 import { addImport, exportSettings } from "./backup";
+import { type Tab, Tabs } from "./tabs";
 
 type Key = keyof SlidesExtendedSettings;
 
@@ -43,6 +44,8 @@ const DIAGRAM_NAMES: Record<string, string> = {
 };
 
 export class SlidesExtendedSettingTab extends PluginSettingTab {
+    private readonly tabs = new Tabs(this.containerEl);
+
     constructor(
         app: App,
         private readonly slides: SlidesExtendedPlugin,
@@ -84,21 +87,20 @@ export class SlidesExtendedSettingTab extends PluginSettingTab {
     getSettingDefinitions(): SettingDefinitionItem[] {
         // An empty deck has everything that decks inherit.
         const deck = this.slides.obsidianUtils.decks.compile("Settings.md", "");
-        return [
+        return this.tabs.arrange([
             this.authoring(),
             this.themes(deck),
             this.diagrams(deck),
             this.extensions(),
             this.preview(),
             this.exporting(),
-        ];
+        ]);
     }
 
-    private authoring(): SettingDefinitionPage {
+    private authoring(): Tab {
         return {
-            type: "page",
+            id: "authoring",
             name: "Authoring",
-            desc: "Editor support, components, citations and slide separators",
             items: [
                 {
                     name: "Show results while writing",
@@ -113,6 +115,14 @@ export class SlidesExtendedSettingTab extends PluginSettingTab {
                         "Commands are light gray when this is off. Values stay blue.",
                     ),
                     aliases: ["highlighting", "gray", "grey"],
+                },
+                {
+                    ...toggle(
+                        "liquidTags",
+                        "Liquid tags",
+                        "Write commands as {% if … %} … {% endif %} too. Unlike comments, other apps show these tags.",
+                    ),
+                    aliases: ["jinja", "nunjucks", "template", "syntax"],
                 },
                 {
                     name: "Auto complete",
@@ -142,19 +152,25 @@ export class SlidesExtendedSettingTab extends PluginSettingTab {
                     type: "group",
                     heading: "Footnotes and citations",
                     items: [
-                        dropdown("referenceNumbering", "Footnote numbers", {
+                        dropdown("footnoteNumbering", "Footnote numbers", {
                             slide: "Start at 1 on each slide",
                             deck: "Count through the deck",
                         }),
-                        dropdown("citationStyle", "Citations", {
-                            text: "Zang (2024)",
-                            footnote: "Number, with the paper in the footer",
-                            both: "Zang (2024) and a number",
-                        }),
                         toggle(
-                            "referenceFooter",
-                            "Show footnotes on the slide",
-                            "Decks can list them with <!--references--> as well, or instead. Decks and themes override these three with the property “references”.",
+                            "footnoteFooter",
+                            "Show footnotes on their slide",
+                            "When off, list them elsewhere with <!--footnotes all=true-->.",
+                        ),
+                        dropdown(
+                            "citationStyle",
+                            "Citations",
+                            {
+                                text: "Zang (2024)",
+                                number: "[1]",
+                                footnote: "Footnote about the paper",
+                                both: "Zang (2024) and a footnote",
+                            },
+                            "<!--references--> lists the cited papers. Decks and themes override these settings with the properties “footnotes” and “citations”.",
                         ),
                     ],
                 },
@@ -186,13 +202,11 @@ export class SlidesExtendedSettingTab extends PluginSettingTab {
         };
     }
 
-    private themes(deck: CompiledDeck): SettingDefinitionPage {
-        const { settings, obsidianUtils } = this.slides;
+    private themes(deck: CompiledDeck): Tab {
+        const { obsidianUtils } = this.slides;
         return {
-            type: "page",
+            id: "themes",
             name: "Themes",
-            desc: "Default theme, theme folders and the look of slides",
-            displayValue: settings.theme,
             items: [
                 folder(
                     "themesDirectory",
@@ -262,15 +276,14 @@ export class SlidesExtendedSettingTab extends PluginSettingTab {
         };
     }
 
-    private diagrams(deck: CompiledDeck): SettingDefinitionPage {
+    private diagrams(deck: CompiledDeck): Tab {
         const known = origins(deck, "mermaid");
         const missing = Object.keys(DIAGRAM_NAMES)
             .filter((key) => !known.some((origin) => origin.key === key))
             .map((key) => ({ key, value: "", file: "", label: "" }));
         return {
-            type: "page",
+            id: "diagrams",
             name: "Diagrams",
-            desc: "Mermaid renderer, fonts and colors",
             items: [
                 dropdown("diagramRenderer", "Renderer", {
                     pele: "Pele",
@@ -286,16 +299,15 @@ export class SlidesExtendedSettingTab extends PluginSettingTab {
         };
     }
 
-    private extensions(): SettingDefinitionPage {
+    private extensions(): Tab {
         const { settings, obsidianUtils } = this.slides;
         const scripts = extensionFiles(
             obsidianUtils,
             settings.extensionsDirectory,
         );
         return {
-            type: "page",
+            id: "extensions",
             name: "Extensions",
-            desc: "Citations, captions, presentation tools and your own scripts",
             items: [
                 {
                     type: "group",
@@ -396,11 +408,10 @@ export class SlidesExtendedSettingTab extends PluginSettingTab {
         };
     }
 
-    private preview(): SettingDefinitionPage {
+    private preview(): Tab {
         return {
-            type: "page",
+            id: "preview",
             name: "Preview",
-            desc: "Preview pane and local server",
             items: [
                 dropdown("paneMode", "Slide preview mode", {
                     tab: "As tab",
@@ -430,11 +441,10 @@ export class SlidesExtendedSettingTab extends PluginSettingTab {
         };
     }
 
-    private exporting(): SettingDefinitionPage {
+    private exporting(): Tab {
         return {
-            type: "page",
+            id: "export",
             name: "Export",
-            desc: "Where decks are exported to, and backups of these settings",
             items: [
                 text(
                     "exportDirectory",
@@ -482,7 +492,7 @@ export class SlidesExtendedSettingTab extends PluginSettingTab {
         values: Origin[],
         usage: string,
         names: Record<string, string> = {},
-    ): SettingDefinitionItem {
+    ): SettingDefinitionGroup {
         return {
             type: "group",
             heading,
@@ -569,9 +579,11 @@ function dropdown(
     key: Key,
     name: string,
     options: string[] | Record<string, string>,
+    desc = "",
 ): SettingDefinition {
     return {
         name,
+        desc,
         aliases: [key],
         control: {
             type: "dropdown",

@@ -194,7 +194,7 @@ export function livePreview(options: LivePreviewOptions): Extension {
             ];
             if (token.type === "command") {
                 const name = start + source.search(/[A-Za-z]/);
-                const length = /^[\w-]*?(?=-->|[^\w-]|$)/.exec(
+                const length = /^[\w-]*?(?=-->|-?%\}|[^\w-]|$)/.exec(
                     state.sliceDoc(name, end),
                 )?.[0].length;
                 if (length) {
@@ -213,8 +213,8 @@ export function livePreview(options: LivePreviewOptions): Extension {
                 if (rendered) {
                     const hidden = Decoration.replace({});
                     marks.push(
-                        hidden.range(start, start + 4),
-                        hidden.range(end - 3, end),
+                        hidden.range(start, start + token.open),
+                        hidden.range(end - token.close, end),
                     );
                 }
             }

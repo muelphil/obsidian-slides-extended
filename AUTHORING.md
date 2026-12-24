@@ -22,28 +22,48 @@ syntax keep working.
 Arguments are text (`gap="2em"`), plain words (`class=card`) or expressions in
 braces (`depth={vars.depth}`).
 
+Commands can also be Liquid tags: `{% if vars.draft %}` … `{% endif %}`,
+`{% slide template=toc %}`, `{% columns %}` … `{% slot left %}` … `{% endcolumns %}`.
+Every command and component works in both notations. `elsif`, `assign x = value`,
+`forloop.last` and `{%- … -%}` work as in Liquid. Filters take their arguments in
+parentheses, as in Jinja: `join(", ")`. Other apps show tags but hide comments.
+Tags can be turned off in the settings.
+
+## Continued titles
+
+A slide without a heading continues the one before. Templates show its title as
+“Results (2)” with `<!--continued-->`. `from=3` limits it to H3 and below. Write
+`<!--slide clear=h3-->` on a slide that should have no title.
+
 ## Footnotes and citations
 
-Both share their numbers and appear at the bottom of the slide. Definitions can
-be on the slide, on any other slide, or after the last `---`.
+Both are tracked on their own, with their own numbers and lists.
 
 ```yaml
-references:
+footnotes:
   numbering: slide    # or deck, to count through all slides
-  citations: text     # Zang (2024). Or footnote (a number), or both
   footer: true        # false leaves the bottom of the slides empty
+citations:
+  style: text         # Zang (2024)
+                      # number: [1], counted through the deck
+                      # footnote: a footnote about the paper
+                      # both: Zang (2024) and a footnote
 ```
 
 Set this in the plugin's settings, the defaults file, a theme or a deck. The
 last one wins. One citation can differ: `<!--cite [[Paper]] style=footnote-->`.
-A footnote can be a citation, as in `^[[@key, p. 3]]`.
+A footnote can also cite a paper, as in `^[[@key, p. 3]]`. Definitions of
+footnotes can be on any slide, or after the last `---`.
 
-`<!--references-->` lists everything in the deck, for example on the last slide.
-Its arguments are `show=citations`, `show=footnotes`, `slides=true` and
-`columns=2`. Combine it with `footer: false` to show notes only there.
+| Command | Shows |
+| --- | --- |
+| `<!--references-->` | Cited papers. Takes `slides=true` and `columns=2` |
+| `<!--footnotes-->` | Footnotes of this slide, for templates |
+| `<!--footnotes all=true-->` | Footnotes of the whole deck |
 
-As values, `references.slide` and `references.all` are lists of entries with
-`kind`, `number`, `text`, `paper`, `locator` and `slides`.
+As values, `citations.slide`, `citations.all`, `footnotes.slide` and
+`footnotes.all` are lists of entries with `number`, `paper`, `locator` and
+`slides`. Footnotes also have `text`.
 
 ## Values
 
@@ -82,12 +102,18 @@ Text
 A slot takes classes and CSS for its box, so one quadrant can have its own color:
 `<!--slot ne bg="#901a1e" color=white-->` or `<!--slot ne class=card-->`.
 
+`style`, and mostly `class`, go to the outer element of a built-in component:
+`<!--grid drag="35 25" drop="60 50" bg="#901a1e" style="color: white"-->`. The
+color also applies to headings and bold text inside. In your own components,
+declare `style` below `props` and write `style="{{ props.style }}"` where it
+belongs. An argument that a component does not know is reported.
+
 The end marker is always the name and `-end`. `<!--quadrants-->` has the slots
 `nw`, `ne`, `sw` and `se`.
 
 Built in: `grid`, `split`, `columns`, `quadrants`, `block`, `figure`, `toc`,
-`sections`, `cite`, `footnotes`, `reference` (one entry) and `references`. They
-are notes in the plugin's `components` folder. Click a name in the editor to see
+`sections`, `continued`, `cite`, `footnotes`, `references`, and their parts
+`entries` and `reference`. They are notes in the plugin's `components` folder. Click a name in the editor to see
 one, and **Customize** to copy it to your components folder. The engine looks in
 the theme, then in your folder, then at the built-in ones.
 

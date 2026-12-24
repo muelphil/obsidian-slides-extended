@@ -25,6 +25,8 @@ export interface RenderContext {
     components: ComponentLibrary;
     filters: Filters;
     theme: Theme | null;
+    /** Read `{% name %}` as well as `<!--name-->`. */
+    tags: boolean;
     /** Prefix of links to vault files. */
     base: string;
     report: Report;
@@ -42,8 +44,9 @@ export class MarkdownRenderer {
     constructor(private readonly context: RenderContext) {}
 
     parse(source: string, file?: string): ParseResult {
-        const { components, theme, report } = this.context;
+        const { components, theme, tags, report } = this.context;
         return parse(source, {
+            tags,
             isComponent: (name) => components.get(name, theme) !== null,
             slotNames: (name) => components.get(name, theme)?.slots ?? [],
             report: (message) => report(message, "error", file),
@@ -210,20 +213,19 @@ export class MarkdownRenderer {
               : [];
         if (items.length === 0) return this.render(node.empty, scope);
         return items
-            .map((item, index) =>
-                this.render(
+            .map((item, index) => {
+                const loop = {
+                    index: index + 1,
+                    first: index === 0,
+                    last: index === items.length - 1,
+                    length: items.length,
+                };
+                return this.render(
                     node.body,
-                    scope.with({
-                        [node.item]: item,
-                        loop: {
-                            index: index + 1,
-                            first: index === 0,
-                            last: index === items.length - 1,
-                            length: items.length,
-                        },
-                    }),
-                ),
-            )
+                    // Liquid calls it `forloop`.
+                    scope.with({ [node.item]: item, loop, forloop: loop }),
+                );
+            })
             .join("");
     }
 
@@ -270,11 +272,28 @@ export class MarkdownRenderer {
         )) {
             props[name] = value ?? null;
         }
+        this.checkArgs(component, node);
         const [first] = node.args.positional;
         if (first && component.positional) {
             props[component.positional] = this.evaluateArg(first, scope);
         }
         return { ...props, ...this.evaluateArgs(node.args, scope) };
+    }
+
+    /** A misspelled argument would otherwise do nothing, silently. */
+    private checkArgs(
+        { name, props, body }: ComponentDefinition,
+        { args }: ComponentNode,
+    ): void {
+        // `{{ attributes }}` passes everything on.
+        if (/\{\{[^}]*\battributes\b/.test(body)) return;
+        for (const key of Object.keys(args.named)) {
+            if (Object.hasOwn(props, key)) continue;
+            const known = Object.keys(props).join(", ") || "none";
+            this.context.report(
+                `<!--${name}--> has no argument "${key}". Known: ${known}`,
+            );
+        }
     }
 
     /** `inject` pulls in data, such as the properties of a linked note. */

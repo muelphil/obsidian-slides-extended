@@ -56,10 +56,13 @@ export interface SlidesExtendedSettings {
     editorPreviews: boolean;
     /** Color commands in the editor by what they do. Gray when off. */
     editorColors: boolean;
-    /** Defaults for the deck property `references`. */
-    referenceNumbering: "slide" | "deck";
-    citationStyle: "text" | "footnote" | "both";
-    referenceFooter: boolean;
+    /** Understand `{% if %}` as well as `<!--if-->`. */
+    liquidTags: boolean;
+    /** Defaults for the deck property `footnotes`. */
+    footnoteNumbering: "slide" | "deck";
+    footnoteFooter: boolean;
+    /** Default for the deck property `citations`. */
+    citationStyle: "text" | "number" | "footnote" | "both";
 }
 
 export type ChartJsOptions = {
