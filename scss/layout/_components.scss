@@ -41,6 +41,24 @@
     }
 }
 
+// A chart leaves room for a title, unless it sets a `height`.
+.reveal canvas[data-chart] {
+    max-height: calc(var(--slide-height, 700px) * 0.62);
+}
+
+// reveal.js resets these.
+.reveal :is(em, i:not([class])) {
+    font-style: italic;
+}
+
+.reveal sup {
+    vertical-align: super;
+}
+
+.reveal sub {
+    vertical-align: sub;
+}
+
 .reveal .se-toc {
     display: flex;
     flex-direction: column;

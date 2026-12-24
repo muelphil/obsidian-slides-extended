@@ -177,7 +177,7 @@ window.ObsidianMarkdown = window.ObsidianMarkdown || {
         return new TextDecoder("utf-8").decode(bytes);
     },
 
-    calloutRegex: /^\[!([^\]]+)\]([+-])?\s*([^\n]*)\n?/,
+    calloutRegex: /^\[!([^\]]+)\]([+-])?[^\S\n]*([^\n]*)\n?/,
 
     processCallout: (marked, self, token) => {
         const regex = self.calloutRegex;

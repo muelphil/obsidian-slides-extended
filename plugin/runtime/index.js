@@ -18,6 +18,7 @@ window.SlidesExtended = {
     async init(deck) {
         const config = deck.getConfig().slidesExtended ?? {};
         const root = deck.getRevealElement();
+        styleCharts(root);
         createOverlay(deck, config);
         reloadOnChange(config.live);
         deck.on("ready", () => {
@@ -29,3 +30,13 @@ window.SlidesExtended = {
 
     destroy: () => behaviors.stop(),
 };
+
+/** Charts are drawn on a canvas, where the theme's CSS has no effect. */
+function styleCharts(root) {
+    if (!window.Chart) return;
+    const { color, fontFamily, fontSize } = getComputedStyle(root);
+    const { defaults } = window.Chart;
+    defaults.color = color;
+    defaults.font.family = fontFamily;
+    defaults.font.size = Number.parseFloat(fontSize) * 0.6;
+}
