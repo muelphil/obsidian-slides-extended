@@ -49,6 +49,11 @@ function Merge-Branch {
     # The submodule pointer is set below, from the browser branches.
     git -C $Repository merge --no-ff -m "Merge $Name into early access" $Commit
     if ($LASTEXITCODE -ne 0) {
+        if ((git -C $Repository diff --name-only --diff-filter=U) -eq 'reveal-dist') {
+            Invoke-Git $Repository @('add', 'reveal-dist')
+            Invoke-Git $Repository @('commit', '--quiet', '--no-edit')
+            return
+        }
         throw "Conflict in $Repository. Resolve it, commit, then run this again."
     }
 }
