@@ -1,7 +1,7 @@
 {
-    "name": "slides-extended-reveal-dist",
+    "name": "slides-plus-reveal-dist",
     "version": "2.3.7",
-    "description": "reveal.js distribution assets for slides-extended",
+    "description": "reveal.js distribution assets for slides-plus",
     "license": "MIT",
     "scripts": {
         "preinstall": "npx only-allow pnpm",

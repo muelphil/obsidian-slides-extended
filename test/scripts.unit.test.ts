@@ -183,15 +183,15 @@ describe("Data from the compiler", () => {
         it(`${file} passes values, slides and behaviors on`, () => {
             const page = Mustache.render(template, context);
             expect(page).toContain("--se-slides-total: 2;");
-            expect(page).toContain('slidesExtended: {"slides":[]},');
-            const use = page.indexOf('SlidesExtended.use({ id: "demo"');
+            expect(page).toContain('slidesPlus: {"slides":[]},');
+            const use = page.indexOf('SlidesPlus.use({ id: "demo"');
             expect(use).toBeGreaterThan(-1);
             expect(use).toBeLessThan(page.indexOf("Reveal.initialize("));
         });
 
         it(`${file} is valid without them`, () => {
             const page = Mustache.render(template, { base: "/" });
-            expect(page).toContain("slidesExtended: {},");
+            expect(page).toContain("slidesPlus: {},");
         });
     }
 

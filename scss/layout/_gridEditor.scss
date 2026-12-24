@@ -1,4 +1,4 @@
-.slides-extended-coordinates {
+.slides-plus-coordinates {
     position: fixed;
     top: 8px;
     right: 8px;
@@ -12,7 +12,7 @@
     pointer-events: none;
 }
 
-.slides-extended-copied-toast {
+.slides-plus-copied-toast {
     position: fixed;
     bottom: 24px;
     left: 50%;
@@ -28,12 +28,12 @@
     transition: opacity 0.2s ease, transform 0.2s ease;
 }
 
-.slides-extended-copied-toast.is-visible {
+.slides-plus-copied-toast.is-visible {
     opacity: 1;
     transform: translateX(-50%) translateY(0);
 }
 
-.slides-extended-overlay {
+.slides-plus-overlay {
     display: none;
     position: absolute;
     inset: 0;
@@ -42,11 +42,11 @@
     transform: translateZ(1000px);
 }
 
-body.slides-extended-edit-mode .slides-extended-overlay {
+body.slides-plus-edit-mode .slides-plus-overlay {
     display: block;
 }
 
-.slides-extended-rect-layer {
+.slides-plus-rect-layer {
     display: none;
     position: absolute;
     inset: 0;
@@ -55,27 +55,27 @@ body.slides-extended-edit-mode .slides-extended-overlay {
     transform: translateZ(1px);
 }
 
-body.slides-extended-edit-mode .slides-extended-rect-layer {
+body.slides-plus-edit-mode .slides-plus-rect-layer {
     display: block;
 }
 
-body.slides-extended-edit-mode .reveal .slides section * {
+body.slides-plus-edit-mode .reveal .slides section * {
     user-select: none;
     -webkit-user-select: none;
 }
 
-body.slides-extended-edit-mode .reveal .slides [data-slides-grid] {
+body.slides-plus-edit-mode .reveal .slides [data-slides-grid] {
     overflow: visible !important;
 }
 
-.slides-extended-draw-rect {
+.slides-plus-draw-rect {
     position: absolute;
     border: 2px dotted green;
     box-sizing: border-box;
     pointer-events: none;
 }
 
-.slides-extended-grid-indicator {
+.slides-plus-grid-indicator {
     position: absolute;
     border: 2px dashed darkgray;
     box-sizing: border-box;
@@ -83,11 +83,11 @@ body.slides-extended-edit-mode .reveal .slides [data-slides-grid] {
     z-index: 2147483646;
 }
 
-.slides-extended-grid-indicator.is-active {
+.slides-plus-grid-indicator.is-active {
     border: 2px solid orange;
 }
 
-.slides-extended-gridlines {
+.slides-plus-gridlines {
     display: grid;
     grid-template-columns: repeat(10, 1fr);
     grid-template-rows: repeat(10, 1fr);
@@ -98,7 +98,7 @@ body.slides-extended-edit-mode .reveal .slides [data-slides-grid] {
     -webkit-user-drag: none;
 }
 
-.slides-extended-gridline {
+.slides-plus-gridline {
     border: thin dotted blue;
     box-sizing: border-box;
 }

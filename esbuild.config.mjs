@@ -15,7 +15,7 @@ const map = {
     'plugin/load-mathjax.js': 'plugin/load-mathjax',
     'plugin/obsidian-markdown.js': 'plugin/obsidian-markdown',
     'plugin/grid-editor.js': 'plugin/grid-editor',
-    'scss/layout/slides-extended.scss': 'css/slides-extended',
+    'scss/layout/slides-plus.scss': 'css/slides-plus',
 };
 
 const themeDir = 'scss/theme/';
@@ -27,6 +27,39 @@ for (const file of files) {
         map[source] = target;
     }
 }
+
+// Only what the pages load: these files are part of the plugin and of every
+// exported deck. A folder keeps its structure below the first wildcard.
+const lib = (folder, ...files) => files.map((file) => `node_modules/${folder}/${file}`);
+const FILES = [
+    [lib('reveal.js/dist', 'reset.css', 'reveal.css', 'reveal.js'), 'dist'],
+    [lib('reveal.js/dist/theme', '**/*'), 'dist/theme'],
+    [lib('reveal.js/plugin/markdown', 'markdown.js'), 'plugin/markdown'],
+    [lib('reveal.js/plugin/math', 'math.js'), 'plugin/math'],
+    [lib('reveal.js/plugin/notes', 'notes.js', 'speaker-view.html'), 'plugin/notes'],
+    [lib('reveal.js/plugin/zoom', 'zoom.js'), 'plugin/zoom'],
+    [lib('reveal.js/plugin/highlight', 'highlight.js', '*.css'), 'plugin/highlight'],
+    [lib('highlight.js/styles', 'vs2015.css'), 'plugin/highlight'],
+    [lib('reveal.js-plugins/chalkboard', 'plugin.js', 'style.css'), 'plugin/chalkboard'],
+    [lib('reveal.js-plugins/chalkboard/img', '*'), 'plugin/chalkboard/img'],
+    [lib('reveal.js-plugins/chart', 'plugin.js'), 'plugin/chart'],
+    [lib('chart.js/dist', 'chart.umd.js'), 'plugin/chart'],
+    [lib('reveal.js-plugins/customcontrols', 'plugin.js', 'style.css'), 'plugin/customcontrols'],
+    [lib('reveal.js-plugins/audio-slideshow', 'plugin.js'), 'plugin/audio-slideshow'],
+    [lib('reveal.js-menu', 'menu.js', 'menu.css', 'LICENSE'), 'plugin/menu'],
+    [lib('reveal.js-mermaid-plugin/plugin/mermaid', 'mermaid.js'), 'plugin/mermaid'],
+    [lib('reveal.js-pointer/dist', 'pointer.js', 'pointer.css'), 'plugin/reveal-pointer'],
+    [lib('pele/dist', 'pele.global.js'), 'plugin/pele'],
+    [lib('pele', 'LICENSE'), 'plugin/pele'],
+    [lib('@fortawesome/fontawesome-free/js', 'all.min.js'), 'dist/fontawesome'],
+    [lib('katex/dist', 'katex.min.css', 'katex.min.js'), 'plugin/math/katex/dist'],
+    [lib('katex/dist/contrib', 'auto-render.min.js', 'mhchem.min.js'), 'plugin/math/katex/dist/contrib'],
+    [lib('katex/dist/fonts', '*.woff2'), 'plugin/math/katex/dist/fonts'],
+    [lib('mathjax', 'tex-chtml.js', 'LICENSE'), 'plugin/math/mathjax'],
+    [lib('mathjax/input/tex/extensions', '**/*'), 'plugin/math/mathjax/input/tex/extensions'],
+    [['scss/theme/fonts/**/*'], 'dist/theme/fonts'],
+    [['template/**/*'], 'template'],
+];
 
 const entryPoints = Object.entries(map)
     .map(([k, v]) => ({ 'in': k, 'out': v }));
@@ -63,130 +96,7 @@ const parameters = {
                 'scss',
             ],
         }),
-        copy({
-            assets: {
-                from: ['node_modules/reveal.js/dist/**/*'],
-                to: ['./dist/'],
-            }
-        }),
-        copy({
-            assets: {
-                from: ['node_modules/reveal.js/css/**/*'],
-                to: ['./dist/css/'],
-                keepStructure: true
-            }
-        }),
-        copy({
-            assets: {
-                from: ['node_modules/highlight.js/styles/vs2015.css'],
-                to: ['./plugin/highlight/'],
-            }
-        }),
-        copy({
-            assets: {
-                from: ['node_modules/@fortawesome/fontawesome-free/js/all.min.js'],
-                to: ['./dist/fontawesome/'],
-            }
-        }),
-        copy({
-            assets: {
-                from: [
-                    'node_modules/reveal.js/plugin/**/*',
-                ],
-                to: ['./plugin/'],
-                keepStructure: true
-            }
-        }),
-        copy({
-            assets: {
-                from: ['node_modules/reveal.js-plugins/chalkboard/**/*'],
-                to: ['./plugin/chalkboard/'],
-            }
-        }),
-        copy({
-            assets: {
-                from: ['node_modules/chart.js/dist/chart.umd.js'],
-                to: ['./plugin/chart/'],
-            }
-        }),
-        copy({
-            assets: {
-                from: ['node_modules/reveal.js-plugins/chart/*'],
-                to: ['./plugin/chart/'],
-            }
-        }),
-        copy({
-            assets: {
-                from: ['node_modules/reveal.js-plugins/customcontrols/*'],
-                to: ['./plugin/customcontrols/'],
-                keepStructure: true
-            }
-        }),
-        copy({
-            assets: {
-                from: ['node_modules/reveal.js-plugins/audio-slideshow/plugin.js',
-                       'node_modules/reveal.js-plugins/audio-slideshow/recorder.js'],
-                to: ['./plugin/audio-slideshow/'],
-            }
-        }),
-        copy({
-            assets: {
-                from: ['node_modules/mathjax/**/*'],
-                to: ['./plugin/math/mathjax/'],
-            }
-        }),
-        copy({
-            assets: {
-                from: ['node_modules/katex/dist/**/*'],
-                to: ['./plugin/math/katex/dist/'],
-                keepStructure: true,
-            }
-        }),
-        copy({
-            assets: {
-                from: ['node_modules/reveal.js-menu/*'],
-                to: ['./plugin/menu/'],
-            }
-        }),
-        copy({
-            assets: {
-                from: ['node_modules/reveal.js-mermaid-plugin/plugin/mermaid/*'],
-                to: ['./plugin/mermaid/'],
-            }
-        }),
-        copy({
-            assets: {
-                from: ['node_modules/pele/dist/pele.global.js'],
-                to: ['./plugin/pele/'],
-            }
-        }),
-        copy({
-            assets: {
-                from: ['node_modules/pele/LICENSE'],
-                to: ['./plugin/pele/'],
-            }
-        }),
-        copy({
-            assets: {
-                from: [
-                    'node_modules/reveal.js-pointer/dist/pointer.js',
-                    'node_modules/reveal.js-pointer/dist/pointer.css',
-                ],
-                to: ['./plugin/reveal-pointer/'],
-            }
-        }),
-        copy({
-            assets: {
-                from: ['scss/theme/fonts/**/*'],
-                to: ['./dist/theme/fonts/'],
-            }
-        }),
-        copy({
-            assets: {
-                from: ['template/**/*'],
-                to: ['./template/'],
-            }
-        }),
+        ...FILES.map(([from, to]) => copy({ assets: { from, to: [`./${to}/`] } })),
     ],
 };
 

@@ -60,11 +60,11 @@
         // Brief "Copied!" toast shown when the grid tag is copied to the
         // clipboard in standalone (browser) mode.
         showCopiedToast() {
-            let toast = document.getElementById("slides-extended-copied-toast");
+            let toast = document.getElementById("slides-plus-copied-toast");
             if (!toast) {
                 toast = document.createElement("div");
-                toast.id = "slides-extended-copied-toast";
-                toast.className = "slides-extended-copied-toast";
+                toast.id = "slides-plus-copied-toast";
+                toast.className = "slides-plus-copied-toast";
                 document.body.appendChild(toast);
             }
             toast.textContent = "Copied!";
@@ -76,20 +76,20 @@
         },
 
         getOverlay() {
-            let overlay = document.querySelector(".slides-extended-overlay");
+            let overlay = document.querySelector(".slides-plus-overlay");
             if (!overlay) {
                 overlay = document.createElement("div");
-                overlay.className = "slides-extended-overlay";
+                overlay.className = "slides-plus-overlay";
                 this.getReferenceElement().appendChild(overlay);
             }
             return overlay;
         },
 
         getRectLayer() {
-            let layer = document.querySelector(".slides-extended-rect-layer");
+            let layer = document.querySelector(".slides-plus-rect-layer");
             if (!layer) {
                 layer = document.createElement("div");
-                layer.className = "slides-extended-rect-layer";
+                layer.className = "slides-plus-rect-layer";
                 this.getReferenceElement().appendChild(layer);
             }
             return layer;
@@ -138,7 +138,7 @@
             self.activeGridKey = null;
             self.indicators = new Map();
 
-            document.body.classList.add("slides-extended-edit-mode");
+            document.body.classList.add("slides-plus-edit-mode");
             self.getOverlay();
             self.refreshIndicators(deck);
 
@@ -156,8 +156,8 @@
             });
 
             const readout = document.createElement("div");
-            readout.id = "slides-extended-coordinates";
-            readout.className = "slides-extended-coordinates";
+            readout.id = "slides-plus-coordinates";
+            readout.className = "slides-plus-coordinates";
             readout.textContent = "x: --.%, y: --.%";
             document.body.appendChild(readout);
 
@@ -265,7 +265,7 @@
                     self.startPoint = self.pointerToPercent(event);
 
                     self.preview = document.createElement("div");
-                    self.preview.className = "slides-extended-draw-rect";
+                    self.preview.className = "slides-plus-draw-rect";
 
                     // The green rectangle is drawn inside the active grid's
                     // indicator, so it inherits the grid's coordinate system
@@ -333,7 +333,7 @@
                         // The markdown editor only grabs focus when a real
                         // grid is actually inserted.
                         parent.postMessage(
-                            { type: "slides-extended-focus-frame" },
+                            { type: "slides-plus-focus-frame" },
                             "*",
                         );
                         return;
@@ -359,7 +359,7 @@
 
                     parent.postMessage(
                         {
-                            type: "slides-extended-grid-draw",
+                            type: "slides-plus-grid-draw",
                             left,
                             top,
                             width,
@@ -432,7 +432,7 @@
 
             const layer = this.getRectLayer();
             layer
-                .querySelectorAll(".slides-extended-grid-indicator")
+                .querySelectorAll(".slides-plus-grid-indicator")
                 .forEach((indicator) => indicator.remove());
 
             const slide = deck.getCurrentSlide();
@@ -448,7 +448,7 @@
                 }
 
                 const indicator = document.createElement("div");
-                indicator.className = "slides-extended-grid-indicator";
+                indicator.className = "slides-plus-grid-indicator";
                 indicator.dataset.slidesGrid = key;
                 indicator.style.left = grid.style.left;
                 indicator.style.top = grid.style.top;

@@ -7,7 +7,7 @@
     <title>{{{title}}}</title>
     <link rel="stylesheet" href="{{{base}}}dist/reset.css">
     <link rel="stylesheet" href="{{{base}}}dist/reveal.css" />
-    <link rel="stylesheet" href="{{{base}}}css/slides-extended.css" />
+    <link rel="stylesheet" href="{{{base}}}css/slides-plus.css" />
     <link rel="stylesheet" href="{{{base}}}{{{themeUrl}}}" id="theme" />
     <link rel="stylesheet" href="{{{base}}}{{{highlightThemeUrl}}}" />
     {{#pluginStyles}}
@@ -20,7 +20,7 @@
     {{#remoteCSSPaths}}
     <link rel="stylesheet" href="{{{.}}}" />
     {{/remoteCSSPaths}}
-    <style id="slides-extended-values">{{{generatedCss}}}</style>
+    <style id="slides-plus-values">{{{generatedCss}}}</style>
 
     <script defer src="{{{base}}}dist/fontawesome/all.min.js"></script>
     {{#isMathJax}}
@@ -182,7 +182,7 @@
                 {{#isMathJax}}
                 RevealMath.MathJax3,
                 {{/isMathJax}}
-                SlidesExtended,
+                SlidesPlus,
                 RevealChart,
                 {{#pluginGlobals}}
                 {{{.}}},
@@ -206,7 +206,7 @@
             markdown: {
                 gfm: true,
             },
-            slidesExtended: {{#runtimeStr}}{{{runtimeStr}}}{{/runtimeStr}}{{^runtimeStr}}{}{{/runtimeStr}},
+            slidesPlus: {{#runtimeStr}}{{{runtimeStr}}}{{/runtimeStr}}{{^runtimeStr}}{}{{/runtimeStr}},
             mermaid: {
                 theme: isLight(bgColor) ? 'default' : 'dark',
             },
@@ -237,10 +237,10 @@
        */
 
       {{#behaviors}}
-      SlidesExtended.use({ id: {{{id}}}, options: {{{options}}}, setup: {{{source}}} });
+      SlidesPlus.use({ id: {{{id}}}, options: {{{options}}}, setup: {{{source}}} });
       {{/behaviors}}
       Reveal.initialize(options);
     </script>
-    <!-- created with {{! ignore me }}Slides Extended reveal.html template -->
+    <!-- created with {{! ignore me }}Slides++ reveal.html template -->
 </body>
 </html>

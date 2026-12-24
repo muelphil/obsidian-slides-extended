@@ -4,19 +4,19 @@ import { createOverlay } from "./overlay.js";
 import { reloadOnChange, showProblems } from "./preview.js";
 
 /**
- * Browser half of Slides Extended. The page passes what the compiler knows
- * about each slide in `Reveal.initialize({ slidesExtended })`.
+ * Browser half of Slides++. The page passes what the compiler knows
+ * about each slide in `Reveal.initialize({ slidesPlus })`.
  */
 const behaviors = createBehaviors();
 
-window.SlidesExtended = {
-    id: "slides-extended",
+window.SlidesPlus = {
+    id: "slides-plus",
 
     /** Register `{ id, options, setup(context) }` before Reveal starts. */
     use: (behavior) => behaviors.add(behavior),
 
     async init(deck) {
-        const config = deck.getConfig().slidesExtended ?? {};
+        const config = deck.getConfig().slidesPlus ?? {};
         const root = deck.getRevealElement();
         styleCharts(root);
         createOverlay(deck, config);
