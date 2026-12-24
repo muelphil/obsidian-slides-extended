@@ -197,7 +197,8 @@
 }
 
 .reveal .se-pele {
-    --pele-bg: transparent;
+    // Behind labels, so that lines do not cross them.
+    --pele-bg: var(--r-background-color, transparent);
     --pele-fg: var(--r-main-color, currentColor);
     --pele-line: var(--r-main-color, currentColor);
     --pele-font: var(--r-main-font);

@@ -81,7 +81,9 @@ window.ObsidianMarkdown = window.ObsidianMarkdown || {
                         return self.tokenizeMermaidPlaceholder(src);
                     },
                     renderer({ meta }) {
-                        return `<div class="mermaid">\n${meta.text}\n</div>`;
+                        // Labels can contain <br>, which is not HTML here.
+                        const source = meta.text.replaceAll("<", "&lt;");
+                        return `<div class="mermaid">\n${source}\n</div>`;
                     },
                 },
             ],
