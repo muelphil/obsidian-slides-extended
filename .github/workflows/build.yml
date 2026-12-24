@@ -17,7 +17,7 @@ jobs:
         with:
           submodules: true
           persist-credentials: false
-      - uses: ./.github/actions/build
+      - uses: ./.github/actions/setup
       - run: pnpm exec biome check src
       - run: pnpm eslint
       - run: pnpm test --ci

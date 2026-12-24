@@ -24,7 +24,7 @@ jobs:
       - name: The tag is the version in manifest.json
         run: test "$(jq -r .version manifest.json)" = "$GITHUB_REF_NAME"
 
-      - uses: ./.github/actions/build
+      - uses: ./.github/actions/setup
       - run: pnpm test --ci
 
       - uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
