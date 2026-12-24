@@ -31,6 +31,10 @@ body {
         align-content: center;
         gap: var(--split-gap-size);
 
+        >* {
+            min-width: 0; // large images shrink instead of wrapping
+        }
+
         &[even]>* {
             flex: 1
         }
