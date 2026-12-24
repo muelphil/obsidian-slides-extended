@@ -101,20 +101,31 @@
     }
 }
 
-.se-settings .se-settings-tabs {
+/* Obsidian puts rows on a card, which the bar does not need. */
+.se-settings .setting-group:has(.se-settings-tabs) {
     position: sticky;
     top: 0;
     z-index: 1;
+    padding: 0;
+    background: var(--background-primary);
+
+    .setting-items {
+        padding: 0;
+        border-radius: 0;
+        background: none;
+        box-shadow: none;
+    }
+}
+
+.se-settings .se-settings-tabs {
     display: flex;
     flex-wrap: wrap;
     gap: var(--size-4-1);
     justify-content: flex-start;
-    margin-bottom: var(--size-4-4);
-    padding: var(--size-4-2) 0 0;
+    padding: 0;
     border: 0;
     border-bottom: 1px solid var(--background-modifier-border);
     border-radius: 0;
-    background: var(--modal-background, var(--background-primary));
 
     button {
         height: auto;
