@@ -203,6 +203,8 @@
                 mathjax: '{{{base}}}plugin/math/mathjax/tex-chtml.js',
             },
             {{/isMathJax}}
+            // Decoration outside of a slide would print an empty page.
+            pdfMaxPagesPerSlide: 1,
             markdown: {
                 gfm: true,
             },
