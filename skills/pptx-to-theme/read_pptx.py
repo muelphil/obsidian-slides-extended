@@ -125,6 +125,7 @@ class Colors:
 class Reader:
     def __init__(self, package, assets):
         self.package = package
+        self.inherited = {}
         self.assets = assets
         self.saved = {}
         self.unusable = set()
@@ -228,11 +229,12 @@ class Reader:
             details.append(f"shape {geometry.get('prst')}")
         if properties.find("a:custGeom", NS) is not None:
             details.append("custom shape")
-        details += self.text_style(node.find("p:txBody/a:lstStyle/a:lvl1pPr", NS), colors)
+        if placeholder is not None:
+            details += self.placeholder_style(node, placeholder.get("type", "obj"), colors).values()
         text = " ".join("".join(node.itertext()).split())
         if text and placeholder is None:
             run = node.find(".//a:rPr", NS)
-            details += self.run_style(run, colors) if run is not None else []
+            details += self.run_style(run, colors).values() if run is not None else []
             details.append(f"text “{text[:80]}”")
         kind = f"placeholder {placeholder.get('type', 'content')}" if placeholder is not None else "drawing"
         return (kind, self.box(properties.find("a:xfrm", NS), outer), details)
@@ -252,26 +254,52 @@ class Reader:
 
     # Text
 
+    def placeholder_style(self, node, type_, colors):
+        """Style of a placeholder, with what it takes over from the master."""
+        body = node.find("p:txBody/a:bodyPr", NS)
+        anchor = body.get("anchor") if body is not None else None
+        kind = {"ctrTitle": "title", "title": "title", "dt": "dt", "ftr": "ftr", "sldNum": "sldNum"}.get(type_, "body")
+        return {
+            **self.inherited.get(kind, {}),
+            **self.text_style(node.find("p:txBody/a:lstStyle/a:lvl1pPr", NS), colors),
+            **({"anchor": {"ctr": "in the middle", "b": "at the bottom"}.get(anchor, "at the top")} if anchor else {}),
+        }
+
+    def read_master(self, master, colors):
+        """Remember what placeholders in layouts take over."""
+        self.inherited = {}
+        for kind in ("title", "body"):
+            level = master.find(f"p:txStyles/p:{kind}Style/a:lvl1pPr", NS)
+            self.inherited[kind] = self.text_style(level, colors)
+        for node in master.iterfind(".//p:sp", NS):
+            placeholder = node.find(".//p:nvPr/p:ph", NS)
+            if placeholder is not None:
+                type_ = placeholder.get("type", "body")
+                self.inherited[type_] = self.placeholder_style(node, type_, colors)
+
     def text_style(self, level, colors):
         if level is None:
-            return []
-        align = {"ctr": "centered", "r": "right", "just": "justified"}.get(level.get("algn"))
+            return {}
+        align = {"ctr": "centered", "r": "right", "just": "justified", "l": "left-aligned"}.get(level.get("algn"))
         run = level.find("a:defRPr", NS)
-        return ([align] if align else []) + (self.run_style(run, colors) if run is not None else [])
+        return {**({"align": align} if align else {}), **(self.run_style(run, colors) if run is not None else {})}
 
     def run_style(self, run, colors):
-        style = []
+        """Size, color and so on, by name, so that a layout can replace each."""
+        style = {}
         if run.get("sz"):
-            style.append(f"{self.font_px(run.get('sz'))}px")
+            style["size"] = f"{self.font_px(run.get('sz'))}px"
         color = self.fill(run, colors, {})
         if color:
-            style.append(color)
-        style += [name for key, name in (("b", "bold"), ("i", "italic")) if run.get(key) == "1"]
-        if run.get("cap") == "all":
-            style.append("uppercase")
+            style["color"] = color
+        for key, name in (("b", "bold"), ("i", "italic")):
+            if run.get(key):
+                style[key] = name if run.get(key) in ("1", "true") else f"not {name}"
+        if run.get("cap"):
+            style["cap"] = "uppercase" if run.get("cap") == "all" else "normal case"
         font = run.find("a:latin", NS)
         if font is not None and not font.get("typeface", "+").startswith("+"):
-            style.append(f"font {font.get('typeface')}")
+            style["font"] = f"font {font.get('typeface')}"
         return style
 
     def bullet(self, level, colors):
@@ -324,6 +352,7 @@ def describe(package, reader):
         theme = package.xml(package.linked(master_name, "theme")[0])
         colors = Colors(theme, master)
         links = package.links(master_name)
+        reader.read_master(master, colors)
         print(f"# Master {number}: {theme.get('name')}\n")
 
         print("## Colors\n")
@@ -345,7 +374,7 @@ def describe(package, reader):
                 level = styles.find(f"p:{kind}/a:lvl{depth}pPr", NS) if styles is not None else None
                 if level is None:
                     continue
-                parts = [*reader.text_style(level, colors), reader.bullet(level, colors) if kind == "bodyStyle" else ""]
+                parts = [*reader.text_style(level, colors).values(), reader.bullet(level, colors) if kind == "bodyStyle" else ""]
                 print(f"- {label}{f' level {depth}' if kind == 'bodyStyle' else ''}: {', '.join(filter(None, parts))}")
 
         print(f"\n## On every slide\n\nBackground: {reader.background(master, colors, links) or 'white'}\n")

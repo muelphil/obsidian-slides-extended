@@ -16,15 +16,15 @@ node .obsidian/plugins/slides-plus/cli.js check "Talk.md"
 node .obsidian/plugins/slides-plus/cli.js pictures "Talk.md" --out <temporary folder>
 ```
 
-- `check` lists unknown commands, missing files and wrong arguments, with the slide. It must print nothing but the number of slides.
-- `pictures` saves each slide as `01.png`, …, and `overview-1.png`, … with twelve slides each. It also lists content that does not fit. `--slides 4-6` limits it to some slides. It takes about a second per slide.
+- `check` lists misspelled commands, slots and arguments, missing files and broken charts, with the slide. It must print nothing but the number of slides.
+- `pictures` saves each slide as `01.png`, …, and `overview-1.png`, … with twelve slides each. It also lists content that does not fit. `--slides 4-6` limits it to some slides. It takes about ten seconds, plus one per slide. It needs Chrome or Edge, and `--browser <file>` if it does not find one. Choose a folder outside the vault, and delete it at the end.
 
 If the user has not run the plugin yet, `cli.js` is missing. Say so instead of guessing.
 
 ## Steps
 
-1. **Learn the setting.** Read `.obsidian/plugins/slides-plus/data.json` for `theme`, `themesDirectory`, `componentsDirectory` and `citationsDirectory`. Look at an existing deck of the user, if there is one, and at `templates/` and `theme.yaml` of its theme. A theme can have templates, classes and values that are not listed here.
-2. **Outline first.** One message per slide, as its title. Ask only if the topic, audience or length is unclear and you cannot tell from the notes.
+1. **Learn the setting.** Read `.obsidian/plugins/slides-plus/data.json` for `theme`, `themesDirectory`, `componentsDirectory` and `citationsDirectory`. A missing key means the default: the plain theme `black`, no folder of the user's own, and paper notes anywhere in the vault. Without a theme of the user's own, write `theme: meridian` into the deck. The user's themes are in `themesDirectory`, the built-in ones in `builtin-themes/` of the plugin's folder. Look at an existing deck of the user, if there is one, and at `templates/` and `theme.yaml` of its theme. A theme can have templates, classes and values that are not listed here.
+2. **Outline first.** One message per slide, as its title, and about one slide per minute. A table of contents and sections help from ten slides on; leave them out of shorter talks. Ask only if the topic, audience or length is unclear and you cannot tell from the notes.
 3. **Write the deck** next to the user's other decks. Never overwrite a note without being asked.
 4. **Check** until there are no messages.
 5. **Look** at all overviews, and at single pictures where something is dense. Fix and look again until nothing is cut off, tiny, or empty for no reason.
@@ -36,7 +36,9 @@ If the user has not run the plugin yet, `cli.js` is missing. Say so instead of g
 - At most five short points or about 40 words. Move the rest to the speaker notes after `note:`.
 - Vary the layout: a figure, two columns, one statement, a table. Do not make every slide a list.
 - Prefer a diagram, chart or image to text when it shows the point.
-- Use only facts, numbers and sources from the user's material. Mark gaps with `[TODO: …]` and mention them at the end.
+- Fill the slide. If half of it stays empty, add a figure, use columns or cards, set the text as `lead`, or turn a single point into a `statement`.
+- One number can carry a slide: `statement` with **+12%** and a short line.
+- Use only facts, numbers and sources from the user's material. Put `[TODO: …]` into the speaker notes for a gap, or on the slide if it cannot be shown without it, and mention all of them at the end.
 - Let the theme decide on colors and sizes. Use `style` and `grid` only when no component fits.
 
 ## Deck
@@ -92,7 +94,7 @@ Plant **earlier**, not more.
 - A slide without a heading continues the one before, and repeats its title with “(2)”. `<!--slide clear=h3-->` prevents that.
 - `<!--slide …-->` goes to the top of its slide.
 
-Templates of the built-in themes `meridian` and `meridian-dark`: `title`, `default`, `section` (`agenda=true` lists its slides), `toc` (`depth=3`), `statement`, `wide` (large figure), `references`.
+Templates of the built-in themes `meridian` and `meridian-dark`: `title`, `default`, `section` (`agenda=true` lists its slides), `toc` (`depth=3`), `statement` (slot `source` for a line below), `wide` (large figure), `references`. Templates take slots like components do: `<!--slot source-->Ada, 2026<!--slotend-->`.
 
 ## Commands
 
@@ -100,7 +102,7 @@ Templates of the built-in themes `meridian` and `meridian-dark`: `title`, `defau
 | --- | --- |
 | `<!--slide template=name theme=name bg="#eef" class="x" font-size=32 overlay=none skip=true-->` | Settings of one slide |
 | `<!--style class="lead" color="#0b6e75"-->` | Classes and CSS for the element **above** it, on the next line |
-| `<!--columns widths="2fr 1fr" gap="2em" align=center-->` | Slots `left`, `middle`, `right` |
+| `<!--columns widths="2fr 1fr" gap="2em" align=center-->` | Slots `left`, `middle`, `right`. `align=stretch` makes cards equally high |
 | `<!--quadrants class=card-->` | Slots `nw`, `ne`, `sw`, `se` |
 | `<!--split even=true gap=1-->` … `<!--split-end-->` | Paragraphs or images side by side, without slots |
 | `<!--block class=accent-box-->` … `<!--block-end-->` | Group with classes |
@@ -121,7 +123,7 @@ Classes of the built-in themes: `muted`, `accent`, `lead` for text, `striped`, `
 - Code: ` ```python [1-2|4]` highlights lines in steps. Show at most 12 lines.
 - Math: `$…$` and `$$…$$`.
 - Callouts: `> [!tip] Title`. Tables, `==marks==`, footnotes `^[text]` and embeds `![[Note#Section]]` work as in Obsidian.
-- Diagrams: ` ```mermaid`. Prefer `flowchart LR` with up to seven nodes, because slides are wide.
+- Diagrams: ` ```mermaid`. Prefer `flowchart LR` with up to seven nodes, because slides are wide. `<br>` breaks a label.
 - Charts:
 
     ````markdown

@@ -19,7 +19,7 @@ import {
 import { configureDiagrams, mermaidArgs } from "../render/mermaid";
 import { MarkdownRenderer } from "../render/renderer";
 import { LayeredScope } from "../render/scope";
-import type { ComponentLibrary } from "../resources/components";
+import { type ComponentLibrary, slotNames } from "../resources/components";
 import {
     folderOf,
     type Library,
@@ -28,7 +28,7 @@ import {
 } from "../resources/library";
 import type { Theme, ThemeFolder, ThemeLibrary } from "../resources/theme";
 import { parseArgs } from "../syntax/args";
-import { DEFAULT_SLOT, type Node } from "../syntax/parser";
+import { DEFAULT_SLOT, KEYWORDS, type Node } from "../syntax/parser";
 import { blank, fenceRanges } from "../syntax/ranges";
 import { replaceMasked } from "../syntax/replace";
 import {
@@ -40,6 +40,7 @@ import {
     toText,
 } from "../types";
 import { findHeadings, HeadingIndex, LEVELS } from "./headings";
+import { findMistakes } from "./mistakes";
 import type { RawSlide } from "./split";
 
 /** A slide before it is rendered. */
@@ -139,12 +140,24 @@ export class DeckRenderer {
         this.sticky = {};
         const slides = drafts.map((draft, index) => {
             enter(index + 1);
+            this.checkMistakes(draft);
             return this.finish(
                 this.renderContent(draft, index, this.context.report),
             );
         });
         this.checkReferences();
         return slides;
+    }
+
+    private checkMistakes({ body, theme }: Draft): void {
+        const { components, library, path, report } = this.context;
+        const commands = [
+            ...KEYWORDS,
+            ...components.all(theme).map(({ name }) => name),
+        ];
+        for (const message of findMistakes(body, commands, library, path)) {
+            report(message);
+        }
     }
 
     /** Notes that nobody can read are most likely a mistake. */
@@ -377,6 +390,12 @@ export class DeckRenderer {
             };
         }
         const { props } = note.properties;
+        const { [DEFAULT_SLOT]: _content, ...named } = slots;
+        renderer.checkSlots(
+            `Template "${toText(chosen)}"`,
+            named,
+            slotNames(note),
+        );
         const local = scope.with({
             props: { ...(isDict(props) ? props : {}), ...state.ownVars },
             slots: { ...slots, content: slots[DEFAULT_SLOT] },

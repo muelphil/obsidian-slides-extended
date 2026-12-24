@@ -99,9 +99,9 @@ body:
   - type: input
     id: plugin-version
     attributes:
-      label: Slides Extended Plugin Version
+      label: Slides++ version
       description: Which plugin version are you using?
-      placeholder: 1.11.0
+      placeholder: 3.0.0
     validations:
       required: true
 

@@ -1,4 +1,4 @@
 [submodule "reveal-dist"]
 	path = reveal-dist
 	url = ./
-	branch = early-access-reveal-dist
+	branch = slides-plus-reveal-dist

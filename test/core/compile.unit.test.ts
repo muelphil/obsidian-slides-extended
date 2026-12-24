@@ -87,6 +87,48 @@ describe("commands", () => {
     });
 });
 
+describe("mistakes", () => {
+    const messagesOf = (markdown: string, files = {}) =>
+        messages(compile(markdown, { files }));
+
+    it("reports misspelled commands, but not other comments", () => {
+        expect(messagesOf("<!--colums-->\nx\n<!--colums-end-->")).toEqual([
+            "<!--colums--> is no command. Did you mean “columns”?",
+        ]);
+        expect(messagesOf("<!--sldie skip=true-->")).toHaveLength(1);
+        expect(
+            messagesOf("<!--note to self-->\n<!--form-->\n`<!--colums-->`"),
+        ).toEqual([]);
+    });
+
+    it("reports content in a slot that does not exist", () => {
+        const [message] = messagesOf(
+            "<!--columns-->\n<!--slot lefft-->\nA\n<!--columns-end-->",
+        );
+        expect(message).toMatch(/no slot "lefft". Known: left, middle, right/);
+    });
+
+    it("reports missing files", () => {
+        expect(
+            messagesOf("![[a.png|200]] ![[b.jpg]]", { "img/a.png": "" }),
+        ).toEqual(['File "b.jpg" was not found']);
+    });
+
+    it("reports charts without data", () => {
+        const chart = (text: string) =>
+            messagesOf(`\`\`\`chart\n${text}\n\`\`\``);
+        expect(chart("type: bar\nlabels: [a")[0]).toMatch(/^Chart: /);
+        expect(chart("type: bar\nlabels: [a]")).toEqual([
+            "Chart: “series” is missing",
+        ]);
+        expect(
+            chart(
+                "type: bar\nlabels: [a]\nseries:\n  - title: A\n    data: [1]",
+            ),
+        ).toEqual([]);
+    });
+});
+
 describe("components", () => {
     const files = {
         "Components/note-box.md":
@@ -236,7 +278,7 @@ describe("includes", () => {
     });
     it("reports loops and missing notes, and keeps images", () => {
         const deck = compile("![[A]] ![[nope]] ![[x.png]]", {
-            files: { "A.md": "![[A]]" },
+            files: { "A.md": "![[A]]", "x.png": "" },
         });
         expect(messages(deck)).toEqual([
             '"A.md" includes itself',

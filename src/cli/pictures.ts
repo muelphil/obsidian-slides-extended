@@ -16,6 +16,7 @@ export async function takePictures(
         await view(browser, 1600, 900);
         await browser.send("Page.navigate", { url });
         await ready(browser);
+        await browser.evaluate(NO_TRANSITIONS);
         const total = await browser.evaluate<number>(
             "Reveal.getSlides().length",
         );
@@ -77,15 +78,28 @@ export function selected(slides: string | undefined, total: number): number[] {
     );
 }
 
-/** Go to a slide with all its steps shown, and wait for its animations. */
+/** Slides change at once. Boxes with an animation still run it. */
+const NO_TRANSITIONS = `(() => {
+    const style = document.createElement("style");
+    style.textContent = ".reveal .slides section, .reveal .slide-background, .reveal .fragment { transition: none !important }";
+    document.head.append(style);
+})()`;
+
+/** Go to a slide with all its steps shown, and wait until it is still. */
 function show(number: number): string {
     return `(async () => {
         const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
-        Reveal.configure({ transition: "none", backgroundTransition: "none", autoSlide: 0 });
         const { h, v } = Reveal.getIndices(Reveal.getSlides()[${number - 1}]);
         Reveal.slide(h, v, 99);
         await pause(250);
         const slide = Reveal.getCurrentSlide();
+        const charts = [...slide.querySelectorAll("canvas[data-chart]")];
+        // The plugin adds the data half a second after a slide appears.
+        if (charts.length > 0) await pause(500);
+        for (const { chart } of charts) {
+            chart?.stop();
+            chart?.update("none");
+        }
         const running = document.getAnimations().filter((animation) =>
             slide.contains(animation.effect.target) && animation.effect.getComputedTiming().endTime < 5000);
         await Promise.race([Promise.allSettled(running.map((animation) => animation.finished)), pause(3000)]);

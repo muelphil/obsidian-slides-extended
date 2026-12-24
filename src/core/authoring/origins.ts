@@ -7,7 +7,7 @@ export interface Origin {
     key: string;
     value: string;
     file: string;
-    /** `theme ucph` or `defaults` */
+    /** `theme meridian` or `defaults` */
     label: string;
 }
 

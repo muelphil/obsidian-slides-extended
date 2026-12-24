@@ -13,7 +13,7 @@ updates:
       default-days: 30
   - package-ecosystem: "npm"
     directory: "/"
-    target-branch: "reveal-dist"
+    target-branch: "slides-plus-reveal-dist"
     schedule:
       interval: "monthly"
     cooldown:

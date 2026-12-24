@@ -40,7 +40,7 @@ Guidance for AI agents working on this Obsidian plugin. Read [CONTRIBUTING.md](C
 - Processor order matters—never insert without understanding preceding/following processors.
 - The template phase stops after 10 iterations to avoid infinite loops.
 - `YamlStore.getInstance()` is a singleton; watch global state mutations.
-- Add assets/plugins to `esbuild.config.mjs` when introducing reveal.js plugins.
+- Add files of reveal.js plugins to `reveal-dist/esbuild.config.mjs`. Build `reveal-dist` before the plugin, which packs it into `main.js`.
 
 ## Workflow Checklist
 
@@ -53,8 +53,10 @@ Guidance for AI agents working on this Obsidian plugin. Read [CONTRIBUTING.md](C
 - Architecture and pipeline: [CONTRIBUTING.md](CONTRIBUTING.md)
 - Processors: `src/obsidian/processors/`
 - Tests: `test/`
+- Documentation: `docs/`. ```` ```slides ```` blocks are live decks, checked by its build
+- Skills for users' agents: `skills/`. Keep them in line with the syntax
 - Dependencies: `package.json`
 
 ## Fork workflow
 
-Read [EARLY-ACCESS.md](EARLY-ACCESS.md). Keep main, reveal-dist and docs synchronized with upstream. Develop one feature at a time on an isolated branch from its matching mirror. Merge completed work into the appropriate early-access branch and run the combined build. Keep integration commits, scripts and submodule bumps out of contributor branches. Open PRs only when requested. Deploy only when requested.
+Read [EARLY-ACCESS.md](EARLY-ACCESS.md). Keep main and reveal-dist synchronized with upstream. Develop one feature at a time on an isolated branch from its matching mirror. Merge completed work into the appropriate early-access branch and run the combined build. Keep integration commits, scripts and submodule bumps out of contributor branches. Open PRs only when requested. Deploy only when requested.

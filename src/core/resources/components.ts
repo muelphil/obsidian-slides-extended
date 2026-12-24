@@ -56,12 +56,6 @@ export function defineComponent(source: ComponentSource): ComponentDefinition {
             };
         }
     }
-    const declared = Array.isArray(properties.slots)
-        ? properties.slots.map(String)
-        : [];
-    const used = [...body.matchAll(/slots\.([A-Za-z][\w-]*)/g)].map(
-        (m) => m[1],
-    );
     return {
         name: source.name,
         description: toText(properties.description),
@@ -70,7 +64,7 @@ export function defineComponent(source: ComponentSource): ComponentDefinition {
             typeof properties.positional === "string"
                 ? properties.positional
                 : (Object.keys(props)[0] ?? null),
-        slots: [...new Set([...declared, ...used])],
+        slots: slotNames(source),
         inject: isDict(properties.inject)
             ? (properties.inject as Record<string, string>)
             : {},
@@ -78,6 +72,18 @@ export function defineComponent(source: ComponentSource): ComponentDefinition {
         body: unindentHtml(body.trim()),
         path: source.path ?? null,
     };
+}
+
+/** Slots of a component or template: listed in `slots`, or used in the text. */
+export function slotNames({
+    properties,
+    body,
+}: Pick<ComponentSource, "properties" | "body">): string[] {
+    const declared = Array.isArray(properties.slots)
+        ? properties.slots.map(String)
+        : [];
+    const used = [...body.matchAll(/slots\.([A-Za-z][\w-]*)/g)];
+    return [...new Set([...declared, ...used.map((match) => match[1])])];
 }
 
 /** Indented HTML after a blank line would be a Markdown code block. */

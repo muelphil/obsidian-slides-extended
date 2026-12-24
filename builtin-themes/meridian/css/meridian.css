@@ -42,10 +42,12 @@
   --mr-on-accent: #fff;    /* text on the accent color */
   --mr-mark: #e8963a;      /* one line of the globe, progress, list numbers */
   --mr-highlight: #fbe3c4; /* ==text== */
-  --mr-tint: var(--se-tint, #eef5f5);      /* cards, code, section slides */
   --mr-line: #d3e0e1;
   --mr-quiet: #587077;
   --mr-side: 110px;        /* space left and right */
+  --mr-top: 70px;          /* space above and below the content */
+  --mr-bottom: 96px;
+  --mr-wide: 44px;         /* space around a wide figure */
   --mr-radius: 10px;
 }
 
@@ -54,6 +56,7 @@
 .reveal section[data-se-index],
 .reveal .se-overlay {
   --mr-accent: var(--se-accent, #0b6e75);
+  --mr-tint: var(--se-tint, #eef5f5); /* cards, code, section slides */
 }
 
 .reveal-viewport {
@@ -81,7 +84,7 @@
 
 .reveal .mr-content {
   position: absolute;
-  inset: 70px var(--mr-side) 96px;
+  inset: var(--mr-top) var(--mr-side) var(--mr-bottom);
   display: flex;
   flex-direction: column;
   align-items: stretch;
@@ -93,9 +96,15 @@
 }
 
 .reveal .mr-wide .mr-content {
-  inset: 44px 44px 80px;
+  inset: var(--mr-wide) var(--mr-wide) calc(var(--mr-bottom) - 16px);
   align-items: center;
   justify-content: center;
+}
+
+/* A title stays where it is on the other slides. */
+.reveal .mr-wide .mr-content > :is(h3, .mr-h3) {
+  align-self: stretch;
+  margin-left: calc(var(--mr-side) - var(--mr-wide));
 }
 
 /* ---- Text ---- */
@@ -221,6 +230,10 @@
   font-weight: 600;
 }
 
+.reveal ol {
+  padding-left: 1.4em; /* numbers are wider than dots */
+}
+
 .reveal li:has(input[type="checkbox"]) {
   list-style: none;
 }
@@ -265,6 +278,7 @@
   top: 0.02em;
   left: 0;
   color: var(--mr-mark);
+  font-family: Georgia, serif;
   font-size: 2.4em;
   font-weight: 600;
   line-height: 1;
@@ -398,6 +412,7 @@
 }
 
 .reveal pre code {
+  box-sizing: border-box;
   max-height: none;
   padding: 1em 1.3em;
   border-radius: var(--mr-radius);
@@ -514,12 +529,21 @@
 }
 
 .reveal .accent-box,
-.reveal .accent-box :is(h3, h4, strong, a, li) {
+.reveal .accent-box :is(h3, h4, strong, a, li, blockquote) {
   color: var(--mr-on-accent);
 }
 
-.reveal .block.center {
+.reveal .accent-box li::marker {
+  color: inherit;
+}
+
+.reveal :is(.se-slot, .block).center {
   text-align: center;
+}
+
+.reveal .center :is(ul, ol) {
+  padding-left: 0;
+  list-style-position: inside;
 }
 
 .reveal .se-slot > :last-child {

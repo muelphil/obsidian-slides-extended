@@ -241,6 +241,7 @@ export class MarkdownRenderer {
         this.depth++;
         try {
             const props = this.resolveProps(component, node, scope);
+            this.checkSlots(`<!--${node.name}-->`, node.slots, component.slots);
             const slots = this.renderSlots(node.slots, scope, component.slots);
             const local = this.inject(
                 component,
@@ -279,6 +280,16 @@ export class MarkdownRenderer {
             props[component.positional] = this.evaluateArg(first, scope);
         }
         return { ...props, ...this.evaluateArgs(node.args, scope) };
+    }
+
+    /** Content in a slot that does not exist would be lost, silently. */
+    checkSlots(owner: string, filled: object, known: string[]): void {
+        for (const name of Object.keys(filled)) {
+            if (name === DEFAULT_SLOT || known.includes(name)) continue;
+            this.context.report(
+                `${owner} has no slot "${name}". Known: ${known.join(", ") || "none"}`,
+            );
+        }
     }
 
     /** A misspelled argument would otherwise do nothing, silently. */

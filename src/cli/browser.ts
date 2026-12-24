@@ -1,6 +1,7 @@
 import { type ChildProcess, spawn } from "node:child_process";
 import { existsSync } from "node:fs";
 import { mkdtemp, readFile, rm } from "node:fs/promises";
+import { get, type IncomingMessage } from "node:http";
 import os from "node:os";
 import path from "node:path";
 
@@ -60,6 +61,11 @@ export class Browser {
                 "--hide-scrollbars",
                 "--mute-audio",
                 "--no-first-run",
+                // Their processes can outlive the browser by half a minute.
+                "--disable-gpu",
+                "--disable-crashpad-for-testing",
+                "--disable-extensions",
+                "--disable-background-networking",
                 "about:blank",
             ],
             { stdio: "ignore" },
@@ -105,7 +111,7 @@ export class Browser {
         await rm(this.profile, {
             recursive: true,
             force: true,
-            maxRetries: 10,
+            maxRetries: 3,
             retryDelay: 200,
         }).catch(() => {});
     }
@@ -118,8 +124,7 @@ async function connect(profile: string): Promise<WebSocket> {
         try {
             const file = path.join(profile, "DevToolsActivePort");
             const [port] = (await readFile(file, "utf-8")).split("\n");
-            const response = await fetch(`http://127.0.0.1:${port}/json`);
-            const pages = (await response.json()) as {
+            const pages = (await readJson(`http://127.0.0.1:${port}/json`)) as {
                 type: string;
                 webSocketDebuggerUrl: string;
             }[];
@@ -136,6 +141,15 @@ async function connect(profile: string): Promise<WebSocket> {
         }
     }
     throw new Error("The browser did not start");
+}
+
+async function readJson(url: string): Promise<unknown> {
+    const response = await new Promise<IncomingMessage>((resolve, reject) => {
+        get(url, resolve).once("error", reject);
+    });
+    let text = "";
+    for await (const chunk of response) text += String(chunk);
+    return JSON.parse(text);
 }
 
 export function sleep(ms: number): Promise<void> {

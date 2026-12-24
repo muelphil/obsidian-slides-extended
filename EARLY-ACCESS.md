@@ -2,7 +2,7 @@
 
 Use the original checkout for one feature at a time. The sibling worktree on
 `early-access` is the combined plugin. The fork is `origin` and the maintainer
-is `upstream`. Keep `main`, `reveal-dist` and `docs` as exact upstream mirrors.
+is `upstream`. Keep `main` and `reveal-dist` as exact upstream mirrors.
 
 ## Build from any branch in the configured checkout
 
@@ -16,10 +16,9 @@ git ea -Install            # refresh dependencies after lockfile changes
 
 The command always builds the integration worktree, including local edits there.
 Changes in the primary checkout enter the build only after you merge them.
-Output is in `build/early-access/current`. Builds and installs overwrite matching
-files and leave extra files in place. If you remove or rename assets, start
-with an empty output folder. Installation replaces the installed Slides Extended
-code under the same plugin ID, preserves data.json, and requires a plugin reload.
+Output is in `build/early-access/current`. Installation copies `main.js`,
+`manifest.json` and `styles.css` to `.obsidian/plugins/slides-plus`, keeps
+data.json, and needs a reload of the plugin, which unpacks the other files.
 Use a test vault for experiments. Set the default with `git config slides.vault 'D:\Vault'`.
 
 Dependencies are installed when a lockfile changed since the last build.
@@ -40,9 +39,7 @@ git ea-merge -Push         # also push early-access after the build
 It refuses to run with uncommitted changes and stops at the first conflict.
 Resolve the conflict in the integration worktree, commit, and run it again.
 
-The engine branches build on each other: `feature/compiler`,
-`feature/extensions`, `feature/cli`, `feature/authoring`, `feature/references`, `feature/liquid-tags`. Listing the last one
-is enough. `feature/runtime` in reveal-dist holds the browser part.
+`feature/slides-plus` contains all features, in the plugin and in reveal-dist.
 
 ## Add one feature
 
@@ -63,9 +60,9 @@ Keep adding commits on the same feature branch and merge again as needed.
 Resolve integration conflicts in the sibling worktree. Never merge early-access
 back into a feature. For upstream review, open a PR from just the feature branch.
 
-## Browser or documentation changes
+## Browser changes
 
-Work inside the corresponding submodule. In the primary checkout its fork
+Work inside the `reveal-dist` submodule. In the primary checkout its fork
 remote is named `muelphil` and the upstream remote is `origin`. In the integration
 worktree the submodules use the fork as `origin`. Check with `git remote -v`.
 For example, after committing browser changes on a separate branch based on
@@ -82,18 +79,18 @@ git ea
 git -C $ea push origin early-access
 ```
 
-Use docs and early-access-docs for documentation. Keep pointer changes on
-early-access only. For review, target each upstream branch separately.
+Keep pointer changes on early-access only. For review, target each upstream
+branch separately.
 When switching features, return clean submodules to their recorded commits
 with `git submodule update --init`.
 
 ## Refresh upstream
 
 Fetch upstream and origin. Fast-forward local main from upstream/main, then
-push the three upstream tips to their matching fork mirrors with normal
+push the two upstream tips to their matching fork mirrors with normal
 fast-forward pushes. Investigate any divergence before proceeding. Merge the
-new browser and docs tips into their integration branches first, push those
-branches, then merge main into early-access. Resolve any pointer conflicts
+new browser tip into its integration branch first, push that
+branch, then merge main into early-access. Resolve any pointer conflicts
 with the tested integration commits, check .gitmodules keeps the fork URLs,
 run the combined build, then push early-access. Retire a feature only after
 confirming upstream includes its behavior.
@@ -109,7 +106,6 @@ $ea = "$((Get-Location).Path)-early-access"
 git worktree add -b early-access $ea origin/early-access
 git -C $ea submodule update --init
 git -C "$ea/reveal-dist" switch early-access-reveal-dist
-git -C "$ea/docs" switch early-access-docs
 git config alias.ea ('!pwsh -NoProfile -File "' + ($ea -replace '\\','/') + '/build.ps1"')
 git config alias.ea-merge ('!pwsh -NoProfile -File "' + ($ea -replace '\\','/') + '/merge.ps1"')
 git ea -Install
@@ -122,7 +118,7 @@ Configure the primary submodule remotes as described above before publishing.
 
 - New engine from feature/authoring: comment commands, values, components with
   slots, theme folders, overlays, extensions, Pele diagrams, command line,
-  editor support and settings pages. See [AUTHORING.md](AUTHORING.md).
+  editor support and settings pages. See the [documentation](docs/index.md).
 - Drawn grids are written as `<!--grid-->`, or as `<grid>` in notes that use tags.
 - Edit Mode and Show Grid from feature/edit-mode, review/grid-editor and review/grid-docs.
 - Slide numbers and heading variables from feature/slide-number-templating.

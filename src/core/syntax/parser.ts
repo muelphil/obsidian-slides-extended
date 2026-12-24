@@ -28,7 +28,7 @@ export interface ComponentNode {
 /** Instructions that configure the slide or the element before them. */
 export const DIRECTIVES = ["slide", "set", "style", "mermaid"] as const;
 export const CONTROL = ["if", "elseif", "else", "for", "slot"] as const;
-const KEYWORDS = new Set<string>([...DIRECTIVES, ...CONTROL]);
+export const KEYWORDS = new Set<string>([...DIRECTIVES, ...CONTROL]);
 
 /** Slot that receives content outside any `<!--slot name-->`. */
 export const DEFAULT_SLOT = "default";
