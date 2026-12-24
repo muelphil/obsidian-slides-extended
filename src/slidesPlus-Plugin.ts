@@ -330,10 +330,14 @@ export class SlidesPlusPlugin extends Plugin {
     }
 
     async loadSettings() {
-        const data = ((await this.loadData()) ??
-            (await this.loadPreviousSettings())) as SavedSettings | null;
-        const { settings, migratedAssetsDirectory } = migrateSettings(data);
+        const own = (await this.loadData()) as SavedSettings | null;
+        const previous = own ? null : await this.loadPreviousSettings();
+        const { settings, migratedAssetsDirectory } = migrateSettings(
+            own ?? previous,
+        );
         this.settings = settings;
+        // The previous plugin may be uninstalled, with its file.
+        if (previous) await this.saveData(settings);
         if (migratedAssetsDirectory) {
             new Notice(
                 `Slides++: assets directory was not set — defaulting to "${DEFAULT_SETTINGS.assetsDirectory}"`,
@@ -342,12 +346,12 @@ export class SlidesPlusPlugin extends Plugin {
     }
 
     /** This plugin grew out of Slides Extended. Its settings still fit. */
-    private async loadPreviousSettings(): Promise<unknown> {
+    private async loadPreviousSettings(): Promise<SavedSettings | null> {
         const { adapter, configDir } = this.app.vault;
         const file = `${configDir}/plugins/slides-extended/data.json`;
         try {
             if (!(await adapter.exists(file))) return null;
-            return JSON.parse(await adapter.read(file));
+            return JSON.parse(await adapter.read(file)) as SavedSettings;
         } catch (error) {
             console.error("Slides++: cannot read", file, error);
             return null;
