@@ -8,6 +8,9 @@ export const CITATION_STYLES = ["text", "number", "footnote", "both"] as const;
 /** `Zang (2024)`, `[1]`, a footnote about the paper, or text and footnote. */
 export type CitationStyle = (typeof CITATION_STYLES)[number];
 
+/** Authors in lists: all of them, or `Zang et al.` */
+export type AuthorStyle = "all" | "short";
+
 /** The deck properties `footnotes` and `citations`. */
 export interface ReferenceOptions {
     footnotes: {

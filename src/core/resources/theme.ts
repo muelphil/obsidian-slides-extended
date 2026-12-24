@@ -5,7 +5,7 @@ import {
     type Report,
     toText,
 } from "../types";
-import { type Library, normalize } from "./library";
+import { folderOf, type Library, normalize } from "./library";
 
 export type ThemeFolder = "templates" | "components" | "overlays";
 
@@ -39,44 +39,40 @@ export interface ThemeManifest extends Dict {
     classes?: Record<string, Record<string, string>>;
 }
 
-const MANIFEST = /^theme\.(ya?ml|md)$/;
+const MANIFEST = /^(.+)\/theme\.(?:ya?ml|md)$/;
 
 export class ThemeLibrary {
     private readonly themes = new Map<string, Theme | null>();
-    private readonly root: string;
+    /** Folder of each theme, by its name. */
+    private readonly folders: Map<string, string>;
 
     constructor(
         private readonly library: Library,
         settings: Pick<CompilerSettings, "themesDirectory">,
         private readonly report: Report,
     ) {
-        this.root = normalize(settings.themesDirectory);
+        const root = normalize(settings.themesDirectory);
+        const { host } = library;
+        this.folders = new Map([
+            ...themeFolders(host.builtinThemes()),
+            // A theme in the vault takes the place of a built-in one.
+            ...(root
+                ? themeFolders(host.files()).filter(
+                      ([, folder]) => folderOf(folder) === root,
+                  )
+                : []),
+        ]);
     }
 
     /** Folder names of all installed themes. */
     ids(): string[] {
-        if (!this.root) return [];
-        const ids = new Set<string>();
-        for (const path of this.library.host.files()) {
-            const [id, file, ...rest] = path
-                .slice(this.root.length + 1)
-                .split("/");
-            if (
-                path.startsWith(`${this.root}/`) &&
-                rest.length === 0 &&
-                file &&
-                MANIFEST.test(file)
-            ) {
-                ids.add(id);
-            }
-        }
-        return [...ids].sort((a, b) => a.localeCompare(b));
+        return [...this.folders.keys()].sort((a, b) => a.localeCompare(b));
     }
 
     /** Find a theme by folder name or by the name in its manifest. */
     get(name: unknown): Theme | null {
         const key = toText(name).toLowerCase();
-        if (!key || !this.root) return null;
+        if (!key) return null;
         const known = this.themes.get(key);
         if (known !== undefined) return known;
         const id = this.idOf(key);
@@ -88,15 +84,16 @@ export class ThemeLibrary {
     /** Manifests of a theme and its parents, the theme's own first. */
     layers(theme: Theme | null): { file: string; manifest: ThemeManifest }[] {
         return (theme?.folders ?? []).flatMap((folder) => {
-            const id = folder.slice(this.root.length + 1);
-            const file = this.manifestFile(id);
-            return file ? [{ file, manifest: this.manifest(id) }] : [];
+            const file = this.manifestFile(folder);
+            return file ? [{ file, manifest: this.manifest(folder) }] : [];
         });
     }
 
     /** Names to use in `theme: …`. */
     names(): string[] {
-        return this.ids().map((id) => this.manifest(id).name ?? id);
+        return this.ids().map(
+            (id) => this.manifest(this.folderOf(id)).name ?? id,
+        );
     }
 
     /** Files of one kind. A theme's own replace those of its parents. */
@@ -139,19 +136,26 @@ export class ThemeLibrary {
         return (
             ids.find((id) => id.toLowerCase() === key) ??
             ids.find(
-                (id) => toText(this.manifest(id).name).toLowerCase() === key,
+                (id) =>
+                    toText(
+                        this.manifest(this.folderOf(id)).name,
+                    ).toLowerCase() === key,
             )
         );
     }
 
-    private manifestFile(id: string): string | undefined {
+    private folderOf(id: string): string {
+        return this.folders.get(id) as string;
+    }
+
+    private manifestFile(folder: string): string | undefined {
         return ["yaml", "yml", "md"]
-            .map((extension) => `${this.root}/${id}/theme.${extension}`)
+            .map((extension) => `${folder}/theme.${extension}`)
             .find((path) => this.library.host.readFile(path) !== null);
     }
 
-    private manifest(id: string): ThemeManifest {
-        const file = this.manifestFile(id);
+    private manifest(folder: string): ThemeManifest {
+        const file = this.manifestFile(folder);
         try {
             return file ? this.library.yaml(file) : {};
         } catch (error) {
@@ -161,8 +165,8 @@ export class ThemeLibrary {
     }
 
     private load(id: string, seen: string[]): Theme {
-        const folder = `${this.root}/${id}`;
-        const manifest = this.manifest(id);
+        const folder = this.folderOf(id);
+        const manifest = this.manifest(folder);
         const css = [manifest.css ?? []]
             .flat()
             .map((file) => normalize(`${folder}/${file}`));
@@ -186,4 +190,14 @@ export class ThemeLibrary {
             manifest: mergeLayers(parent?.manifest, manifest),
         };
     }
+}
+
+/** Name and folder of each theme among files. */
+function themeFolders(files: string[]): [string, string][] {
+    return files.flatMap((file): [string, string][] => {
+        const folder = MANIFEST.exec(file)?.[1];
+        return folder
+            ? [[folder.slice(folder.lastIndexOf("/") + 1), folder]]
+            : [];
+    });
 }

@@ -63,6 +63,7 @@ export interface SlidesExtendedSettings {
     footnoteFooter: boolean;
     /** Default for the deck property `citations`. */
     citationStyle: "text" | "number" | "footnote" | "both";
+    referenceAuthors: "all" | "short";
 }
 
 export type ChartJsOptions = {
@@ -78,6 +79,8 @@ export interface Processor {
 export type Options = {
     bg: string;
     center: boolean;
+    /** Colors of the series in charts, in turn. */
+    chartColors?: string[];
     css: string | string[];
     defaultTemplate: string;
     enableLinks: boolean;

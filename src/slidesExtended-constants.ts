@@ -42,7 +42,7 @@ export const DEFAULT_SETTINGS: SlidesExtendedSettings = {
     defaultsFile: "",
     citationsDirectory: "",
     extensionsDirectory: "",
-    extensions: { citations: true, captions: true, laser: true },
+    extensions: { "citation-keys": true, captions: true, laser: true },
     diagramRenderer: "pele",
     editorPreviews: true,
     editorColors: false,
@@ -50,6 +50,7 @@ export const DEFAULT_SETTINGS: SlidesExtendedSettings = {
     footnoteNumbering: "slide",
     footnoteFooter: true,
     citationStyle: "text",
+    referenceAuthors: "all",
 };
 export const DEFAULTS: Options = {
     bg: "",

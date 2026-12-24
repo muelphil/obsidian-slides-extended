@@ -1,0 +1,14 @@
+:root {
+  --r-background-color: #0f2b33;
+  --r-main-color: #e9f2f2;
+  --r-heading-color: #fff;
+  --r-link-color: #79cfd0;
+  --mr-on-accent: #0f2b33;
+  --mr-mark: #f0b264;
+  --mr-highlight: #6b4a1c;
+  --mr-tint: var(--se-tint, #1a3d47);
+  --mr-line: #34565f;
+  --mr-quiet: #a9c0c4;
+  background-color: var(--r-background-color);
+  color: var(--r-main-color);
+}

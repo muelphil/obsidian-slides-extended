@@ -22,6 +22,7 @@ coverage/
 .nyc_output/
 old
 examples/
+!/examples/
 *.out
 
 slides-extended/

@@ -309,7 +309,7 @@ export class DeckRenderer {
             ...(theme ? { "data-se-theme": theme.id } : {}),
         });
         const body = configureDiagrams(
-            showCommands(template.text) + footer,
+            showCode(template.text) + footer,
             state.mermaid,
             this.context.host,
         );
@@ -535,19 +535,22 @@ class SlideState {
     }
 }
 
-/** Later steps read comments in inline code, so it becomes HTML already. */
-function showCommands(markdown: string): string {
+/** Later steps also read syntax in inline code, so it becomes HTML already. */
+function showCode(markdown: string): string {
     return replaceMasked(
         markdown,
         blank(markdown, fenceRanges(markdown)),
-        /(?<!`)(`+)(?!`)([^`\n]*<!--[^`\n]*)\1(?!`)/dg,
+        /(?<!`)(`+)(?!`)([^`\n]*(?:<!--|\[|==|%%|:)[^`\n]*)\1(?!`)/dg,
         ([, , code = ""]) =>
             `<code>${code
                 .trim()
                 .replace(/&/g, "&amp;")
                 .replace(/</g, "&lt;")
                 .replace(/>/g, "&gt;")
-                .replace(/\{/g, "&#123;")}</code>`,
+                .replace(
+                    /[{[=%:]/g,
+                    (sign) => `&#${sign.charCodeAt(0)};`,
+                )}</code>`,
     );
 }
 

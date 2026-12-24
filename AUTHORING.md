@@ -1,5 +1,7 @@
 # Writing slides
 
+`examples/Feature Tour/Feature Tour.md` is a deck that shows everything below.
+
 Slides are Markdown. Commands are HTML comments, so other apps hide them.
 Values are written in double braces. Decks with the older `<% %>` and `<grid>`
 syntax keep working.
@@ -29,6 +31,17 @@ Every command and component works in both notations. `elsif`, `assign x = value`
 parentheses, as in Jinja: `join(", ")`. Other apps show tags but hide comments.
 Tags can be turned off in the settings.
 
+## Motion
+
+`transition: fade` sets the transition of a deck, `<!--slide transition=zoom-->` of
+one slide. The names are `none`, `fade`, `slide`, `convex`, `concave` and `zoom`,
+and `"zoom-in fade-out"` combines two. `transition-speed` is `fast` or `slow`, and
+`background-transition` works like `transition`.
+
+`<!--slide auto-animate=true-->` on two slides in a row moves what they share.
+Lists with `+` instead of `-` appear step by step, and so does anything above
+`<!--style class="fragment"-->`.
+
 ## Continued titles
 
 A slide without a heading continues the one before. Templates show its title as
@@ -48,6 +61,7 @@ citations:
                       # number: [1], counted through the deck
                       # footnote: a footnote about the paper
                       # both: Zang (2024) and a footnote
+  authors: all        # in lists. short: Zang et al. (2024). Title
 ```
 
 Set this in the plugin's settings, the defaults file, a theme or a deck. The
@@ -57,9 +71,12 @@ footnotes can be on any slide, or after the last `---`.
 
 | Command | Shows |
 | --- | --- |
-| `<!--references-->` | Cited papers. Takes `slides=true` and `columns=2` |
+| `<!--references-->` | Cited papers. Takes `authors=short`, `slides=true` and `columns=2` |
 | `<!--footnotes-->` | Footnotes of this slide, for templates |
 | `<!--footnotes all=true-->` | Footnotes of the whole deck |
+
+`[@key, p. 3; @other]` comes from the extension “Citation keys”. Without it,
+`<!--cite-->` still works.
 
 As values, `citations.slide`, `citations.all`, `footnotes.slide` and
 `footnotes.all` are lists of entries with `number`, `paper`, `locator` and
@@ -82,7 +99,7 @@ A filter applies to the value right before it, as in `<!--if vars.sites | length
 
 Filters: `default`, `present`, `join`, `split`, `first`, `last`, `length`,
 `slice`, `sort`, `reverse`, `map`, `where`, `upper`, `lower`, `capitalize`,
-`trim`, `attribute`, `replace`, `truncate`, `round`, `percent`, `json`, `obs.format`, `obs.text`.
+`unique`, `trim`, `attribute`, `replace`, `truncate`, `round`, `percent`, `json`, `obs.format`, `obs.text`.
 
 Slide values and `vars` also reach CSS, for example `var(--se-slide-number)`,
 `var(--se-h2-title)` and `var(--se-accent)`.
@@ -136,16 +153,22 @@ values before the body runs, as in `paper: props.source | obs.cite`.
 
 ## Themes
 
+`meridian` and `meridian-dark` come with the plugin. To change one, make a theme
+that extends it. Both have the templates `title`, `section`, `toc`, `default`,
+`wide`, `statement` and `references`. `vars: { sections: none }` hides the names of
+the sections at the bottom, for a deck or with `<!--slide sections=none-->` for one
+slide. `top` moves them up.
+
 A theme is a folder with `theme.yaml` in the themes folder. Use it with `theme: name`.
 
 ```yaml
 name: mine
-extends: ucph            # optional, everything not set here comes from it
+extends: meridian        # optional, everything not set here comes from it
 css: css/mine.css
 firstTemplate: title
 defaultTemplate: default
 overlay: frame           # stays in place while slides change
-options: { width: 1600, height: 900 }
+options: { width: 1600, height: 900, chartColors: ["#901a1e", "#666"] }
 vars: { accent: "#901a1e" }
 mermaid: { themeVariables: { fontSize: 20px } }
 classes:                 # offered by completion in <!--style class="…"-->
@@ -170,8 +193,25 @@ module.exports = {
     after: (markdown, api) => markdown, // before it becomes HTML
     components: [{ name: "hello", properties: {}, body: "Hello" }],
     filters: (api) => ({ shout: (value) => `${value}!` }),
+    complete: (before, api) => null, // or { from, items } while writing
+    links: (markdown, api) => [], // { start, end, path } to click in the editor
     browser({ deck, options, onKey, onSlide }) {}, // while presenting
 };
+```
+
+`api.text.replaceOutsideCode(markdown, /…/dg, (groups) => "…")` leaves code alone,
+and `api.citations` finds papers: `find(key)`, `pathOf(key)`, `all()`.
+
+“Citation keys” is such a script, in the plugin's `extensions` folder. A script with
+the same name in your folder takes its place. Another Obsidian plugin can do the
+same without a file:
+
+```js
+const connect = (slides) =>
+    this.register(slides.registerExtension({ id: "citation-keys", name: "Papers", before }));
+const slides = this.app.plugins.plugins["slides-extended"];
+if (slides) connect(slides);
+this.registerEvent(this.app.workspace.on("slides-extended:ready", connect));
 ```
 
 A deck sets options or turns one off with `extensions: { laser: { key: P } }`

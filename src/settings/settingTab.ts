@@ -8,12 +8,16 @@ import {
 import type { SlidesExtendedSettings } from "../@types";
 import { type Origin, origins } from "../core/authoring/origins";
 import type { CompiledDeck } from "../core/compile";
-import { BUILTIN_EXTENSIONS } from "../core/extensions";
+import { BUILTIN_EXTENSIONS, type DeckExtension } from "../core/extensions";
 import {
     getThemeFiles,
     ThemeInputSuggest,
 } from "../obsidian/suggesters/ThemeSuggester";
-import { extensionFiles, extensionId } from "../platform/extensionLoader";
+import {
+    builtinScripts,
+    extensionFiles,
+    extensionId,
+} from "../platform/extensionLoader";
 import type { SlidesExtendedPlugin } from "../slidesExtended-Plugin";
 import { validateAssetsDirectory } from "../slidesExtended-SettingsData";
 import { addImport, exportSettings } from "./backup";
@@ -62,10 +66,14 @@ export class SlidesExtendedSettingTab extends PluginSettingTab {
     }
 
     getControlValue(key: string): unknown {
-        const { settings } = this.slides;
-        return key.startsWith(EXTENSION)
-            ? settings.extensions[key.slice(EXTENSION.length)] === true
-            : settings[key as Key];
+        const { settings, obsidianUtils } = this.slides;
+        if (!key.startsWith(EXTENSION)) return settings[key as Key];
+        const name = key.slice(EXTENSION.length);
+        // Those of other plugins are on from the start.
+        return (
+            settings.extensions[name] ??
+            obsidianUtils.registered.some(({ id }) => id === name)
+        );
     }
 
     async setControlValue(key: string, value: unknown): Promise<void> {
@@ -171,6 +179,14 @@ export class SlidesExtendedSettingTab extends PluginSettingTab {
                                 both: "Zang (2024) and a footnote",
                             },
                             "<!--references--> lists the cited papers. Decks and themes override these settings with the properties “footnotes” and “citations”.",
+                        ),
+                        dropdown(
+                            "referenceAuthors",
+                            "Authors in reference lists",
+                            {
+                                all: "All: Li Zang, Bo Hu, Cy Ek (2024)",
+                                short: "Short: Zang et al. (2024)",
+                            },
                         ),
                     ],
                 },
@@ -305,6 +321,21 @@ export class SlidesExtendedSettingTab extends PluginSettingTab {
             obsidianUtils,
             settings.extensionsDirectory,
         );
+        const switches = (extensions: DeckExtension[]) =>
+            extensions.map(
+                ({ id, name, description }): SettingDefinition => ({
+                    name,
+                    desc: description,
+                    aliases: [id],
+                    control: { type: "toggle", key: EXTENSION + id },
+                }),
+            );
+        const { registered } = obsidianUtils;
+        const replaced = new Set(registered.map(({ id }) => id));
+        const builtin = [
+            ...builtinScripts(obsidianUtils),
+            ...BUILTIN_EXTENSIONS,
+        ].filter(({ id }) => !replaced.has(id));
         return {
             id: "extensions",
             name: "Extensions",
@@ -312,15 +343,17 @@ export class SlidesExtendedSettingTab extends PluginSettingTab {
                 {
                     type: "group",
                     heading: "Built-in",
-                    items: BUILTIN_EXTENSIONS.map(
-                        ({ id, name, description }) => ({
-                            name,
-                            desc: description,
-                            aliases: [id],
-                            control: { type: "toggle", key: EXTENSION + id },
-                        }),
-                    ),
+                    items: switches(builtin),
                 },
+                ...(registered.length > 0
+                    ? [
+                          {
+                              type: "group" as const,
+                              heading: "From other plugins",
+                              items: switches(registered),
+                          },
+                      ]
+                    : []),
                 {
                     type: "group",
                     heading: "Presentation tools",

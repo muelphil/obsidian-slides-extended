@@ -17,6 +17,7 @@ import {
     type ExtensionApi,
     type FileLink,
     selectExtensions,
+    TEXT_TOOLS,
 } from "./extensions";
 import { ReferenceIndex, referenceOptions } from "./references";
 import { CitationIndex } from "./references/citations";
@@ -146,6 +147,7 @@ class DeckCompiler {
                 library: this.library,
                 citations: this.citations,
                 report: this.report,
+                text: TEXT_TOOLS,
             },
         }));
     }

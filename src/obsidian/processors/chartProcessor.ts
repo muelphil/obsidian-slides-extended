@@ -21,6 +21,7 @@ type DataEntry = {
     data: number[];
     label: string;
     backgroundColor?: string;
+    borderColor?: string;
 };
 
 type DataObject = {
@@ -65,7 +66,8 @@ export class ChartProcessor implements Processor {
     }
 
     transformChart(chartMarkup: string, options: Options): string | null {
-        const colorMap = [...this.colorMap];
+        const colorMap = [...(options.chartColors ?? this.colorMap)];
+        let height = "";
 
         if (this.typeRegex.test(chartMarkup)) {
             const [, type] = this.typeRegex.exec(chartMarkup);
@@ -113,7 +115,11 @@ export class ChartProcessor implements Processor {
                     chart.data.datasets.push({
                         data: JSON.parse(data) as number[],
                         label: title,
-                        backgroundColor: colorMap[i],
+                        backgroundColor: colorMap[i % colorMap.length],
+                        // Without it, all lines are gray.
+                        ...(type === "line" && {
+                            borderColor: colorMap[i % colorMap.length],
+                        }),
                     });
                     i++;
                 }
@@ -195,10 +201,10 @@ export class ChartProcessor implements Processor {
                 }
                 if (this.heightRegex.test(chartMarkup)) {
                     const [, , value] = this.heightRegex.exec(chartMarkup);
-                    options.height = +value;
+                    height = `max-height:${+value}px`;
                 }
 
-                return `<canvas style="max-height:${options.height}px" data-chart="${type}" >\n<!--\n${JSON.stringify(chart)}-->\n</canvas>`;
+                return `<canvas style="${height}" data-chart="${type}" >\n<!--\n${JSON.stringify(chart)}-->\n</canvas>`;
             }
         }
         return null;

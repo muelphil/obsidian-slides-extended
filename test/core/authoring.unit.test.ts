@@ -54,7 +54,7 @@ describe("completion", () => {
     it.each([
         ["<!--slide template=|", ["default"]],
         ['<!--slide overlay="b|', ["bar"]],
-        ["<!--slide theme=|", ["base"]],
+        ["<!--slide theme=|", ["base", "meridian", "meridian-dark"]],
         ['<!--style class="compact s|', ["striped"]],
         ["<!--pair-->\n<!--slot l|", ["left"]],
         ["[@za|", ["zang2024"]],

@@ -1,3 +1,4 @@
+import { BUILTIN_EXTENSIONS } from "../../src/core/extensions";
 import type { Dict } from "../../src/core/types";
 import { bodies, compile } from "./memoryHost";
 
@@ -256,7 +257,7 @@ describe("themes", () => {
         "Themes/child/theme.yaml":
             "name: Child theme\nextends: Base theme\ncss: [child.css]\nvars: {accent: teal}",
         "Themes/child/child.css":
-            ":root { --x: 1; } a { background: url(img/a.svg) }",
+            ":root { --x: 1; } .reveal p { --y: 2; } a { background: url(img/a.svg) }",
     };
 
     it("applies templates, inheritance and overlays", () => {
@@ -286,6 +287,8 @@ describe("themes", () => {
         });
         expect(deck.css).toContain('@scope ([data-se-theme="child"])');
         expect(deck.css).toContain(":scope { --x: 1; }");
+        // `.reveal` is outside the scope.
+        expect(deck.css).toContain(".reveal:where(:not(:scope)) p { --y: 2; }");
         expect(deck.css).toContain('url("/Themes/child/img/a.svg")');
         expect(deck.markdown).toContain('data-se-theme="child"');
     });
@@ -386,7 +389,9 @@ describe("built-in extensions", () => {
 
     it("leaves links and code alone", () => {
         const source = "[@site](https://example.org) `[@zang2024]`";
-        expect(body(source, { files })).toBe(source);
+        expect(body(source, { files })).toBe(
+            "[@site](https://example.org) <code>&#91;@zang2024]</code>",
+        );
     });
 
     it("lets a theme replace the cite component", () => {
@@ -418,10 +423,20 @@ describe("built-in extensions", () => {
         ]);
         const off = compile("[@zang2024]", {
             files,
-            properties: { extensions: { laser: false, citations: false } },
+            properties: {
+                extensions: { laser: false, "citation-keys": false },
+            },
         });
         expect(off.behaviors).toEqual([]);
         expect(bodies(off)[0]).toBe("[@zang2024]");
+    });
+
+    it("has no citation keys without their extension", () => {
+        const deck = compile("[@zang2024] <!--cite zang2024-->", {
+            files,
+            extensions: BUILTIN_EXTENSIONS,
+        });
+        expect(bodies(deck)[0]).toMatch(/^\[@zang2024\] <a[^>]*>Zang et al/);
     });
 
     it("does not let a deck enable installed code", () => {
@@ -431,5 +446,40 @@ describe("built-in extensions", () => {
             properties: { extensions: { x: true } },
         });
         expect(bodies(deck)[0]).toBe("a");
+    });
+});
+
+describe("built-in themes", () => {
+    const properties = { theme: "meridian" };
+
+    it("work without a themes folder", () => {
+        const deck = compile("# A", {
+            properties,
+            settings: { themesDirectory: "" },
+        });
+        expect(deck.theme?.folders).toEqual(["builtin-themes/meridian"]);
+        expect(deck.stylesheets[0]).toMatch(/^builtin-themes\/meridian\/css/);
+        expect(deck.diagnostics).toEqual([]);
+    });
+
+    it("can be extended and replaced in the vault", () => {
+        const extended = compile("A", {
+            properties: { theme: "mine" },
+            files: { "Themes/mine/theme.yaml": "extends: meridian" },
+        });
+        expect(extended.theme?.folders).toEqual([
+            "Themes/mine",
+            "builtin-themes/meridian",
+        ]);
+        const replaced = compile("A", {
+            properties,
+            files: { "Themes/meridian/theme.yaml": "vars: {a: 1}" },
+        });
+        expect(replaced.theme?.folders).toEqual(["Themes/meridian"]);
+    });
+
+    it("do not take part in links", () => {
+        const deck = compile("![[title]]", { properties });
+        expect(messages(deck)).toEqual(['Note "title" was not found']);
     });
 });

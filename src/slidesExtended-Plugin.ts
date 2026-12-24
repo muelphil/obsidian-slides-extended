@@ -1,5 +1,6 @@
 import { addIcon, Notice, Plugin, type TAbstractFile } from "obsidian";
 import type { SlidesExtendedSettings } from "./@types";
+import type { DeckExtension } from "./core/extensions";
 import { registerAuthoring } from "./editor";
 import { EmbeddedSlideProcessor } from "./obsidian/embeddedSlideProcessor";
 import { ObsidianUtils } from "./obsidian/obsidianUtils";
@@ -22,6 +23,8 @@ import { migrateSettings } from "./slidesExtended-SettingsData";
 export class SlidesExtendedPlugin extends Plugin {
     settings: SlidesExtendedSettings;
     obsidianUtils: ObsidianUtils;
+    /** Extensions of other plugins. They outlive a change of settings. */
+    private readonly registered: DeckExtension[] = [];
 
     private revealServer: RevealServer;
     private settingTab: SlidesExtendedSettingTab;
@@ -43,7 +46,11 @@ export class SlidesExtendedPlugin extends Plugin {
         this.host = this.settings.host || "localhost";
         this.serverUrl = new URL(`http://${this.host}:${this.port}`);
 
-        this.obsidianUtils = new ObsidianUtils(this.app, this.settings);
+        this.obsidianUtils = new ObsidianUtils(
+            this.app,
+            this.settings,
+            this.registered,
+        );
 
         this.registerView(
             REVEAL_PREVIEW_VIEW,
@@ -132,6 +139,26 @@ export class SlidesExtendedPlugin extends Plugin {
         this.registerMarkdownPostProcessor(
             this.obsidianUtils.markdownProcessor.postProcess,
         );
+        // Other plugins may have loaded before this one.
+        this.app.workspace.trigger("slides-extended:ready", this);
+    }
+
+    /**
+     * For other plugins. An extension with the id of a built-in one, such as
+     * `citation-keys`, takes its place. Returns a function that removes it.
+     */
+    registerExtension(extension: DeckExtension): () => void {
+        this.registered.push(extension);
+        this.onExtensionsChange();
+        return () => {
+            this.registered.remove(extension);
+            this.onExtensionsChange();
+        };
+    }
+
+    private onExtensionsChange(): void {
+        this.obsidianUtils.decks.invalidate();
+        this.getViewInstance()?.onChange();
     }
 
     get url(): URL {
@@ -344,7 +371,11 @@ export class SlidesExtendedPlugin extends Plugin {
         this.host = this.settings.host || "localhost";
         this.serverUrl = new URL(`http://${this.host}:${this.port}`);
 
-        this.obsidianUtils = new ObsidianUtils(this.app, this.settings);
+        this.obsidianUtils = new ObsidianUtils(
+            this.app,
+            this.settings,
+            this.registered,
+        );
         this.configureServer();
         await this.initServer();
         const instance = this.getViewInstance();

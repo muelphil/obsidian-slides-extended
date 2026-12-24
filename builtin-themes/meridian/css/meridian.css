@@ -1,0 +1,819 @@
+/* Colors, fonts and sizes first, then layout, elements, templates and parts.
+   A theme with `extends: meridian` only needs the variables it changes. */
+
+@font-face {
+  font-family: "Source Sans Pro";
+  src: url("../../../dist/theme/fonts/source-sans-pro/source-sans-pro-regular.woff") format("woff");
+  font-weight: 400;
+}
+@font-face {
+  font-family: "Source Sans Pro";
+  src: url("../../../dist/theme/fonts/source-sans-pro/source-sans-pro-italic.woff") format("woff");
+  font-weight: 400;
+  font-style: italic;
+}
+@font-face {
+  font-family: "Source Sans Pro";
+  src: url("../../../dist/theme/fonts/source-sans-pro/source-sans-pro-semibold.woff") format("woff");
+  font-weight: 600;
+}
+@font-face {
+  font-family: "Source Sans Pro";
+  src: url("../../../dist/theme/fonts/source-sans-pro/source-sans-pro-semibolditalic.woff") format("woff");
+  font-weight: 600;
+  font-style: italic;
+}
+
+:root {
+  --r-background-color: #fff;
+  --r-main-font: "Source Sans Pro", "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+  --r-main-font-size: 40px;
+  --r-main-color: #1d3b44;
+  --r-heading-font: var(--r-main-font);
+  --r-heading-color: #0f2b33;
+  --r-heading-font-weight: 600;
+  --r-heading1-size: 108px;
+  --r-heading2-size: 88px;
+  --r-heading3-size: 64px;
+  --r-heading4-size: 46px;
+  --r-code-font: "Cascadia Code", "SF Mono", Menlo, Consolas, monospace;
+  --r-link-color: #0b6e75;
+
+  --mr-on-accent: #fff;    /* text on the accent color */
+  --mr-mark: #e8963a;      /* one line of the globe, progress, list numbers */
+  --mr-highlight: #fbe3c4; /* ==text== */
+  --mr-tint: var(--se-tint, #eef5f5);      /* cards, code, section slides */
+  --mr-line: #d3e0e1;
+  --mr-quiet: #587077;
+  --mr-side: 110px;        /* space left and right */
+  --mr-radius: 10px;
+}
+
+/* A slide can have values of its own. */
+:root,
+.reveal section[data-se-index],
+.reveal .se-overlay {
+  --mr-accent: var(--se-accent, #0b6e75);
+}
+
+.reveal-viewport {
+  background-color: var(--r-background-color);
+}
+
+.reveal {
+  color: var(--r-main-color);
+  font-family: var(--r-main-font);
+  font-size: var(--r-main-font-size);
+  font-weight: 400;
+}
+
+.reveal ::selection {
+  background: var(--mr-mark);
+  color: #0f2b33;
+}
+
+/* ---- Layout ---- */
+
+.reveal .slides,
+.reveal .mr-content {
+  text-align: left;
+}
+
+.reveal .mr-content {
+  position: absolute;
+  inset: 70px var(--mr-side) 96px;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  overflow: hidden auto;
+}
+
+.reveal .mr-content > :first-child {
+  margin-top: 0;
+}
+
+.reveal .mr-wide .mr-content {
+  inset: 44px 44px 80px;
+  align-items: center;
+  justify-content: center;
+}
+
+/* ---- Text ---- */
+
+.reveal :is(h1, h2, h3, h4, h5, h6),
+.reveal :is(.mr-h1, .mr-h3) {
+  margin: 0 0 0.5em;
+  color: var(--r-heading-color);
+  font-family: var(--r-heading-font);
+  font-weight: var(--r-heading-font-weight);
+  letter-spacing: -0.015em;
+  line-height: 1.12;
+  text-wrap: balance;
+}
+
+.reveal h1 {
+  font-size: var(--r-heading1-size);
+}
+
+.reveal h2 {
+  font-size: var(--r-heading2-size);
+}
+
+.reveal :is(h3, .mr-h3) {
+  font-size: var(--r-heading3-size);
+}
+
+.reveal :is(h4, h5, h6) {
+  margin: 0.7em 0 0.25em;
+  font-size: var(--r-heading4-size);
+  letter-spacing: 0;
+}
+
+.reveal h5 {
+  font-size: 1em;
+}
+
+.reveal h6 {
+  color: var(--mr-quiet);
+  font-size: 0.9em;
+}
+
+.reveal p {
+  margin: 0 0 0.6em;
+  line-height: 1.38;
+}
+
+.reveal :is(strong, b) {
+  color: var(--r-heading-color);
+  font-weight: 600;
+}
+
+.reveal a {
+  color: var(--r-link-color);
+  text-decoration: underline;
+  text-decoration-thickness: 0.05em;
+  text-underline-offset: 0.16em;
+}
+
+.reveal mark {
+  padding: 0 0.15em;
+  border-radius: 0.15em;
+  background: var(--mr-highlight);
+  color: inherit;
+}
+
+.reveal del {
+  color: var(--mr-quiet);
+}
+
+.reveal kbd {
+  padding: 0.05em 0.4em;
+  border: 2px solid var(--mr-line);
+  border-bottom-width: 4px;
+  border-radius: 8px;
+  font-family: inherit;
+  font-size: 0.85em;
+}
+
+.reveal :is(em, i:not([class])) {
+  font-style: italic;
+}
+
+.reveal :is(sup, sub) {
+  font-size: 0.65em;
+  line-height: 0;
+}
+
+.reveal hr {
+  width: 100%;
+  margin: 0.8em 0;
+  border: 0;
+  border-top: 2px solid var(--mr-line);
+}
+
+/* ---- Lists ---- */
+
+.reveal :is(ul, ol) {
+  display: block;
+  margin: 0 0 0.6em;
+  padding-left: 1.15em;
+  line-height: 1.32;
+}
+
+.reveal li + li,
+.reveal li > :is(ul, ol) {
+  margin-top: 0.28em;
+}
+
+.reveal li > :is(ul, ol) {
+  margin-bottom: 0;
+}
+
+.reveal ul ul {
+  list-style-type: "–  ";
+}
+
+.reveal li::marker {
+  color: var(--mr-accent);
+}
+
+.reveal ol > li::marker {
+  font-weight: 600;
+}
+
+.reveal li:has(input[type="checkbox"]) {
+  list-style: none;
+}
+
+.reveal li input[type="checkbox"] {
+  appearance: none;
+  font-size: 1em;
+  box-sizing: border-box;
+  width: 0.75em;
+  height: 0.75em;
+  margin: 0 0.45em 0 -1.2em;
+  border: 3px solid var(--mr-accent);
+  border-radius: 0.15em;
+  vertical-align: -0.06em;
+}
+
+.reveal li input[type="checkbox"]:checked {
+  background: var(--mr-accent)
+    linear-gradient(45deg, transparent 0, transparent 100%);
+  box-shadow: inset 0 0 0 3px var(--r-background-color);
+}
+
+/* ---- Quotes and callouts ---- */
+
+.reveal blockquote {
+  width: auto;
+  margin: 0.3em 0 0.8em;
+  padding: 0 0 0 1.2em;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  color: var(--r-heading-color);
+  font-size: 1.1em;
+  font-style: normal;
+  position: relative;
+}
+
+.reveal blockquote::before {
+  content: "“";
+  position: absolute;
+  top: 0.02em;
+  left: 0;
+  color: var(--mr-mark);
+  font-size: 2.4em;
+  font-weight: 600;
+  line-height: 1;
+}
+
+.reveal blockquote p:last-child {
+  margin-bottom: 0;
+}
+
+.reveal blockquote blockquote {
+  margin: 0.4em 0 0;
+  font-size: 0.9em;
+}
+
+.reveal .callout {
+  width: auto;
+  max-width: 100%;
+  margin: 0.2em 0 0.6em;
+  overflow: hidden;
+  border: 0;
+  border-radius: var(--mr-radius);
+  background: rgb(var(--callout-color) / 0.13);
+  background: color-mix(in srgb, rgb(var(--callout-color)) 13%, transparent);
+  font-size: 0.9em;
+}
+
+.reveal .callout:has(.callout-content) {
+  border-left: 0;
+  border-radius: var(--mr-radius);
+}
+
+.reveal .callout .callout-title {
+  gap: 0.5em;
+  align-items: baseline;
+  padding: 0.6em 0.9em;
+  border: 0;
+  background: none;
+  color: var(--r-heading-color);
+}
+
+.reveal .callout .callout-icon {
+  color: color-mix(in srgb, rgb(var(--callout-color)) 70%, var(--r-heading-color));
+}
+
+.reveal .callout-title-inner {
+  font-weight: 600;
+}
+
+.reveal .callout .callout-content {
+  padding: 0 0.9em 0.7em;
+  margin-top: -0.25em;
+}
+
+.reveal .callout-content > :last-child {
+  margin-bottom: 0;
+}
+
+/* ---- Tables ---- */
+
+.reveal table {
+  margin: 0 0 0.7em;
+  align-self: flex-start;
+  border-collapse: collapse;
+  font-size: 0.9em;
+}
+
+.reveal :is(th, td) {
+  padding: 0.38em 1.1em 0.38em 0;
+  border: 0;
+  border-bottom: 1px solid var(--mr-line);
+  text-align: left;
+}
+
+.reveal th {
+  border-bottom: 3px solid var(--r-heading-color);
+  color: var(--r-heading-color);
+  font-weight: 600;
+}
+
+.reveal :is(th, td):is([align="right"], [style*="right"]) {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.reveal :is(th, td):is([align="center"], [style*="center"]) {
+  text-align: center;
+}
+
+.reveal :is(th, td):last-child {
+  padding-right: 0.3em;
+}
+
+.reveal table.compact {
+  font-size: 0.75em;
+}
+
+.reveal table.striped :is(th, td) {
+  padding-left: 0.6em;
+}
+
+.reveal table.striped tbody tr:nth-child(odd) {
+  background: var(--mr-tint);
+}
+
+.reveal table.full {
+  width: 100%;
+}
+
+/* ---- Code and math ---- */
+
+.reveal code {
+  font-family: var(--r-code-font);
+  font-feature-settings: "calt" 0;
+  font-variant-ligatures: none;
+}
+
+.reveal :not(pre) > code {
+  padding: 0.1em 0.32em;
+  border-radius: 0.25em;
+  background: var(--mr-tint);
+  color: var(--r-heading-color);
+  font-size: 0.82em;
+}
+
+.reveal pre {
+  width: 100%;
+  margin: 0 0 0.7em;
+  box-shadow: none;
+  font-size: 0.75em;
+  line-height: 1.45;
+}
+
+.reveal pre code {
+  max-height: none;
+  padding: 1em 1.3em;
+  border-radius: var(--mr-radius);
+}
+
+/* ---- Media ---- */
+
+.reveal :is(img, video, iframe) {
+  max-width: 100%;
+  margin: 0;
+}
+
+/* Large ones shrink to the space that is left. */
+.reveal .mr-content > :is(p:has(> :is(img, video)), .se-figure),
+.reveal .mr-content > .se-figure > p {
+  flex: 0 1 auto;
+  min-height: 0;
+}
+
+.reveal .mr-content > img,
+.reveal .se-figure > img {
+  align-self: flex-start;
+  flex: 0 1 auto;
+  min-height: 0;
+}
+
+.reveal .mr-content > p > :is(img, video),
+.reveal .se-figure > p > img {
+  max-height: 100%;
+}
+
+.reveal .se-figure {
+  align-items: flex-start;
+}
+
+.reveal .se-figure > p {
+  display: flex;
+  min-height: 0;
+  margin: 0;
+}
+
+.reveal .se-figure img {
+  border-radius: var(--mr-radius);
+}
+
+.reveal .se-figure figcaption p {
+  text-align: left;
+  margin-top: 0.6em;
+  color: var(--mr-quiet);
+  font-size: 0.75em;
+}
+
+.reveal .framed {
+  border: 1px solid var(--mr-line);
+  border-radius: var(--mr-radius);
+}
+
+/* Space below components, like below paragraphs. */
+.reveal .mr-content > :is(.se-columns, .se-quadrants, .se-figure, .block, [class*="flex"], canvas, .se-pele) {
+  margin-bottom: 0.7em;
+}
+
+.reveal .mr-content .mermaid,
+.reveal .mr-content .se-pele {
+  text-align: left;
+}
+
+/* A figure on a wide slide fills the space. */
+.reveal .mr-wide .mr-content > p:has(> img:only-child),
+.reveal .mr-wide .mr-content > img {
+  flex: 1 1 0;
+  width: 100%;
+  min-height: 0;
+  margin: 0;
+}
+
+.reveal .mr-wide .mr-content > p > img:only-child {
+  width: 100%;
+  height: 100%;
+}
+
+.reveal .mr-wide .mr-content img {
+  object-fit: contain !important; /* embeds set it inline */
+}
+
+/* ---- Classes for <!--style class="…"--> and slots ---- */
+
+.reveal .muted {
+  color: var(--mr-quiet);
+  font-size: 0.8em;
+}
+
+.reveal .accent {
+  color: var(--mr-accent);
+}
+
+.reveal .lead {
+  color: var(--r-heading-color);
+  font-size: 1.25em;
+}
+
+.reveal :is(.card, .accent-box) > .se-slot,
+.reveal .se-slot:is(.card, .accent-box),
+.reveal .block:is(.card, .accent-box) {
+  padding: 0.7em 0.9em;
+  border-radius: var(--mr-radius);
+  background: var(--mr-tint);
+}
+
+.reveal .card > .se-slot.accent-box,
+.reveal .se-slot.accent-box,
+.reveal .block.accent-box {
+  background: var(--mr-accent);
+}
+
+.reveal .accent-box,
+.reveal .accent-box :is(h3, h4, strong, a, li) {
+  color: var(--mr-on-accent);
+}
+
+.reveal .block.center {
+  text-align: center;
+}
+
+.reveal .se-slot > :last-child {
+  margin-bottom: 0;
+}
+
+/* ---- Title ---- */
+
+.mr-globe {
+  position: absolute;
+  overflow: visible;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.2;
+}
+
+.mr-globe-line {
+  stroke: var(--mr-mark, #e8963a);
+  stroke-width: 5;
+}
+
+.reveal .mr-title .mr-globe {
+  top: 40px;
+  right: -190px;
+  width: 1000px;
+  height: 1000px;
+  color: rgb(255 255 255 / 0.28);
+}
+
+.reveal .mr-title-text {
+  position: absolute;
+  inset: 90px 40% 90px var(--mr-side);
+  display: flex;
+  flex-direction: column;
+}
+
+.reveal .mr-title .mr-h1 {
+  margin: auto 0 0.35em;
+  color: #fff;
+  font-size: var(--r-heading1-size);
+  letter-spacing: -0.025em;
+  line-height: 1.02;
+}
+
+.reveal .mr-subtitle {
+  margin-bottom: auto;
+  color: rgb(255 255 255 / 0.85);
+  font-size: 1.15em;
+  line-height: 1.3;
+  text-wrap: balance;
+}
+
+.reveal .mr-byline {
+  color: rgb(255 255 255 / 0.7);
+  font-size: 0.75em;
+}
+
+/* The title is on the left already. */
+.reveal .mr-title-extra > :is(h1, h2, h3) {
+  display: none;
+}
+
+/* Anything else on the first slide goes over the globe. */
+.reveal .mr-title-extra {
+  position: absolute;
+  inset: 90px 90px 90px 64%;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  color: #fff;
+}
+
+/* ---- Section ---- */
+
+.reveal .mr-section .mr-globe {
+  right: 90px;
+  bottom: -330px;
+  width: 760px;
+  height: 760px;
+  color: color-mix(in srgb, var(--mr-accent) 45%, transparent);
+}
+
+.reveal .mr-section .mr-globe-line {
+  stroke-width: 6;
+}
+
+.reveal .mr-section-text {
+  position: absolute;
+  inset: 90px 20% 90px var(--mr-side);
+  display: flex;
+  flex-direction: column;
+}
+
+.reveal .mr-section h2 {
+  max-width: 62%;
+  margin: 0;
+  font-size: var(--r-heading1-size);
+  letter-spacing: -0.025em;
+  line-height: 1.04;
+}
+
+.reveal .mr-kicker {
+  margin-bottom: 0.7em;
+  color: var(--mr-quiet);
+  font-size: 0.85em;
+  font-variant-numeric: tabular-nums;
+}
+
+.reveal .mr-agenda {
+  margin: auto 0 0;
+  padding: 0;
+  columns: 2;
+  column-gap: 60px;
+  width: 58%;
+  font-size: 0.78em;
+  line-height: 1.55;
+  list-style: none;
+}
+
+.reveal .mr-agenda li {
+  margin: 0;
+  break-inside: avoid;
+}
+
+.reveal .mr-agenda a {
+  color: var(--r-main-color);
+  text-decoration: none;
+}
+
+/* ---- Statement ---- */
+
+.reveal .mr-statement .mr-content {
+  inset: 90px 16% 110px var(--mr-side);
+  justify-content: center;
+}
+
+.reveal .mr-statement .mr-content > p {
+  margin: 0;
+  color: var(--r-heading-color);
+  font-size: 2em;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  line-height: 1.16;
+  text-wrap: balance;
+}
+
+.reveal .mr-statement strong {
+  color: var(--mr-accent);
+}
+
+.reveal .mr-source {
+  margin-top: 1.2em;
+  color: var(--mr-quiet);
+  font-size: 0.85em;
+}
+
+/* ---- Table of contents ---- */
+
+.reveal .se-toc {
+  display: block;
+  column-gap: 90px;
+}
+
+.reveal .se-toc-item {
+  display: flex;
+  gap: 0.7em;
+  align-items: baseline;
+  break-inside: avoid;
+}
+
+.reveal .se-toc-2 {
+  padding: 0.42em 0;
+  border-bottom: 1px solid var(--mr-line);
+  color: var(--r-heading-color);
+  font-weight: 600;
+  break-after: avoid;
+}
+
+.reveal .se-toc-2 .se-toc-index {
+  min-width: 1.1em;
+  color: var(--mr-accent);
+  font-variant-numeric: tabular-nums;
+}
+
+.reveal .mr-toc-slide .se-toc:has(.se-toc-3) {
+  columns: 2;
+  font-size: 0.8em;
+}
+
+.reveal .se-toc .se-toc-3 {
+  margin-left: 1.8em;
+  padding: 0.12em 0;
+  font-size: 1em;
+}
+
+.reveal .se-toc .se-toc-3 .se-toc-index {
+  display: none;
+}
+
+/* ---- Header and footer ---- */
+
+.mr-header,
+.mr-footer {
+  position: absolute;
+  right: 0;
+  left: 0;
+  display: flex;
+  align-items: center;
+  box-sizing: border-box;
+  height: 64px;
+  padding: 0 60px 0 var(--mr-side);
+  color: var(--mr-quiet);
+  font-size: 24px;
+  line-height: 1;
+}
+
+.mr-header {
+  top: 0;
+}
+
+.mr-footer {
+  bottom: 0;
+}
+
+.mr-page {
+  margin-left: auto;
+  font-variant-numeric: tabular-nums;
+}
+
+.mr-progress {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  height: 5px;
+  background: var(--mr-mark);
+}
+
+.reveal .se-sections {
+  display: flex;
+  gap: 36px;
+  min-width: 0;
+}
+
+.reveal .se-sections a {
+  overflow: hidden;
+  color: inherit;
+  text-decoration: none;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  line-height: 1.4;
+}
+
+.reveal .se-sections a.active {
+  flex: none;
+  color: var(--r-heading-color);
+  font-weight: 600;
+}
+
+/* More than five do not fit, so only the current one is shown. */
+.reveal .se-sections:has(a:nth-of-type(6)) a:not(.active) {
+  display: none;
+}
+
+/* The buttons of the chalkboard go next to the slide number. */
+body :is(#customcontrols, #customcontrols > ul) {
+  right: 104px;
+  bottom: 12px;
+  left: auto;
+}
+
+/* ---- References ---- */
+
+.reveal .se-cite {
+  color: inherit;
+  font-size: inherit;
+  opacity: 1;
+  text-decoration-color: var(--mr-mark);
+}
+
+.reveal .se-ref {
+  margin-left: 0.1em;
+  color: var(--mr-accent);
+  font-weight: 600;
+}
+
+.reveal .se-footnotes {
+  color: var(--mr-quiet);
+  font-size: 0.65em;
+}
+
+.reveal .se-references {
+  font-size: 0.75em;
+}
+
+.reveal .se-reference p {
+  margin-bottom: 0.7em;
+}

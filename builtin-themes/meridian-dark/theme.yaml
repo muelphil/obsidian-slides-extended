@@ -1,0 +1,15 @@
+name: meridian-dark
+extends: meridian
+description: Dark variant of Meridian
+css: css/dark.css
+options:
+  chartColors: ["#79cfd0", "#f0b264", "#4f9aa0", "#c39bbd", "#cfd98a", "#a9c0c4"]
+vars:
+  accent: "#79cfd0"
+  tint: "#1a3d47"
+mermaid:
+  themeVariables:
+    primaryColor: "#1a3d47"
+    primaryTextColor: "#e9f2f2"
+    primaryBorderColor: "#79cfd0"
+    lineColor: "#e9f2f2"

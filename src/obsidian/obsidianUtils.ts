@@ -10,6 +10,7 @@ import {
     requestUrl,
 } from "obsidian";
 import type { SlidesExtendedSettings } from "../@types";
+import type { DeckExtension } from "../core/extensions";
 import { formatWithMoment } from "../platform/dates";
 import { SlidesHost } from "../platform/slidesHost";
 
@@ -17,16 +18,24 @@ export class ObsidianUtils extends SlidesHost {
     private readonly app: App;
     private readonly fileSystem: FileSystemAdapter;
 
-    constructor(app: App, settings: SlidesExtendedSettings) {
+    constructor(
+        app: App,
+        settings: SlidesExtendedSettings,
+        registered: DeckExtension[] = [],
+    ) {
         const { adapter, configDir } = app.vault;
         if (!(adapter instanceof FileSystemAdapter)) {
             throw new Error("Slides Extended is only supported on the desktop");
         }
         const vault = `${adapter.getBasePath()}/`;
-        super(settings, {
-            vault,
-            plugin: path.join(vault, configDir, "plugins/slides-extended/"),
-        });
+        super(
+            settings,
+            {
+                vault,
+                plugin: path.join(vault, configDir, "plugins/slides-extended/"),
+            },
+            registered,
+        );
         this.app = app;
         this.fileSystem = adapter;
     }

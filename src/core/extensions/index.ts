@@ -3,9 +3,9 @@ import type { Filters } from "../expression/evaluate";
 import type { CitationIndex } from "../references/citations";
 import type { ComponentSource } from "../resources/components";
 import type { Library } from "../resources/library";
+import { outsideCode, replaceOutsideCode } from "../syntax/replace";
 import type { CompilerSettings, Dict, Report, ResourceHost } from "../types";
 import { captions } from "./captions";
-import { citations } from "./citations";
 import { laser } from "./laser";
 
 export interface ExtensionApi {
@@ -20,7 +20,11 @@ export interface ExtensionApi {
     /** Options from `extensions: {id: {…}}` in the deck or its defaults. */
     options: Dict;
     report: Report;
+    text: typeof TEXT_TOOLS;
 }
+
+/** For extensions that change Markdown, but should leave code alone. */
+export const TEXT_TOOLS = { outsideCode, replaceOutsideCode };
 
 /**
  * Adds behavior without touching the compiler. Every part is optional, and an
@@ -36,7 +40,10 @@ export interface DeckExtension {
     after?(markdown: string, api: ExtensionApi): string;
     components?: ComponentSource[];
     filters?(api: ExtensionApi): Filters;
-    /** Suggestions for text that ends at the cursor, outside of commands. */
+    /**
+     * Suggestions for text that ends at the cursor, outside of commands. The
+     * editor asks when there is an `@` before the cursor.
+     */
     complete?(before: string, api: ExtensionApi): Completion | null;
     /** Parts of the text that refer to a file, for the editor. */
     links?(markdown: string, api: ExtensionApi): FileLink[];
@@ -65,7 +72,7 @@ export interface BrowserContext {
     onKey(key: string, description: string, callback: () => void): void;
 }
 
-export const BUILTIN_EXTENSIONS: DeckExtension[] = [citations, captions, laser];
+export const BUILTIN_EXTENSIONS: DeckExtension[] = [captions, laser];
 
 /** Extensions that a deck uses, with the options it sets for them. */
 export function selectExtensions(
