@@ -23,6 +23,12 @@ features:
   - title: Themes in a folder
     details: One file of settings, a few templates and some CSS. Extend a built-in theme or make one from a PowerPoint file.
     link: /extend/themes
+  - title: Tools for presenting
+    details: Whiteboard, speaker view, slide menu and laser pointer are built in. Small scripts add your own.
+    link: /extend/extensions
+  - title: Skills for AI agents
+    details: Let Claude Code, Codex or another agent write a deck, or turn a PowerPoint file into a theme.
+    link: /extend/skills
   - title: With or without Obsidian
     details: Present from Obsidian, a browser or the command line. Export a folder that works offline, or a PDF.
     link: /guide/presenting

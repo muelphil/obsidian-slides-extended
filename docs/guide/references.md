@@ -13,12 +13,15 @@ A paper is a note in your vault. Its properties `title`, `authors`, `year` and `
 - In short: [@srba2024, p. 3; @leite2023]
 
 ---
-<!--slide template=references title="References"-->
+
+### References
+
+<!--references-->
 ```
 
-`<!--cite [[Paper]]-->` links to a note by its name. `[@key]` is a shorter way to write the same. It comes from the extension **Citation keys**, which you can turn off, or replace with [one of your own](/extend/extensions).
+`<!--cite [[Paper]]-->` links to a note by its name. `[@key]` is a shorter way to write the same. It comes from the built-in extension **Citation keys** and needs no other plugin: every note with a `citekey` can be cited, and `[@` suggests them. Turn it off, or replace it with [one of your own](/extend/extensions#from-another-plugin).
 
-`<!--references-->` lists all papers that the deck cites. The template `references` contains it.
+`<!--references-->` lists all papers that the deck cites. It can stand on any slide.
 
 ## Footnotes
 

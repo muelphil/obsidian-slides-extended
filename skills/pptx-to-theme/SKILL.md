@@ -174,7 +174,7 @@ description: Logo, bar and slide number
 Rules:
 
 - Keep the empty lines around `{{ slots.content }}`. Without them, Markdown stays plain text.
-- Keep the names `title`, `section`, `default`, `wide`, `statement`, `toc` and `references`, so that decks can switch themes. Other layouts worth keeping get a new template with a clear name and `description`.
+- Keep the names `title`, `section`, `default`, `wide`, `statement` and `toc`, so that decks can switch themes. Other layouts worth keeping get a new template with a clear name and `description`.
 - On dark backgrounds, add `has-dark-background` and set light colors for headings, text and links of that template.
 - A logo can vanish on a dark background. Use a light version if the file has one. If not, put a white plate behind the logo. Do not recolor it.
 - Position with `position: absolute` and the printed pixels.

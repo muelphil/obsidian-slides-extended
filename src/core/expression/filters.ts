@@ -1,5 +1,6 @@
 import { type ResourceHost, toText } from "../types";
 import { compare, type Filters, truthy } from "./evaluate";
+import type { Print } from "./print";
 
 /** Wikilinks and Markdown links reduced to what a reader sees. */
 export function linkText(value: string): string {
@@ -29,7 +30,7 @@ const property = (item: unknown, key: unknown): unknown =>
         ? (item as Record<string, unknown>)[toText(key)]
         : undefined;
 
-export function createFilters(host: ResourceHost): Filters {
+export function createFilters(host: ResourceHost, print: Print): Filters {
     return {
         default: (value, fallback) =>
             truthy(value) || value === 0 || value === false ? value : fallback,
@@ -57,7 +58,7 @@ export function createFilters(host: ResourceHost): Filters {
         },
         split: (value, separator) => toText(value).split(toText(separator)),
         join: (value, separator = ", ") =>
-            list(value).map(toText).join(toText(separator)),
+            list(value).map(print).join(toText(separator)),
         /** Without empty items: `[a, b] | present | join(", ")`. */
         present: (value) => list(value).filter(truthy),
         /** `unique("title")` keeps the first item with each title. */
@@ -100,8 +101,10 @@ export function createFilters(host: ResourceHost): Filters {
             `${Math.round((Number(value) / Number(total)) * 100)}%`,
         json: (value) => JSON.stringify(value ?? null),
         /** Moment tokens, like Obsidian's own templates. */
-        "obs.format": (value, format = "YYYY-MM-DD") =>
-            host.formatDate(value, toText(format)) ?? toText(value),
+        "obs.format": (value, format) =>
+            (format === undefined
+                ? null
+                : host.formatDate(value, toText(format))) ?? print(value),
         /** `[[Note|Label]]` → `Label`. */
         "obs.text": (value) =>
             Array.isArray(value)

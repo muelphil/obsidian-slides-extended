@@ -22,6 +22,7 @@ They go to the top of a deck, or into the defaults file for all decks. A theme s
 | --- | --- |
 | `footnotes`, `citations` | [Style and numbers](/guide/references#choose-a-style) |
 | `extensions` | Options, or `false`: `extensions: { laser: { key: P }, captions: false }` |
+| `dateFormat` | For [dates without a format of their own](/guide/values#dates) |
 | `mathEngine` | `katex` or `mathjax` |
 | `enableLinks` | Links to notes open them in Obsidian |
 | `slideYaml` | [YAML blocks](/guide/slides#as-a-yaml-block) at the top of slides |
@@ -33,9 +34,8 @@ They go to the top of a deck, or into the defaults file for all decks. A theme s
 
 | Property | Meaning |
 | --- | --- |
-| `controls`, `progress` | Arrows and progress bar |
-| `slideNumber`, `showSlideNumber` | `true`, `c/t`, `h.v`. `all`, `print` or `speaker` |
-| `enableSpeakerView`, `enableChalkboard`, `enableMenu`, `enableOverview` | Tools |
-| `enableTimeBar`, `timeForPresentation` | Elapsed time, as `500`, `55m` or `1h` |
+| `timeForPresentation` | Time in the [speaker view](/guide/presenting#speaker-view), as `45m` or `1h30m` |
+| `toolbar` | `false` hides the buttons in the corner |
+| `controls` | `false` hides the arrows |
 | `pdfMaxPagesPerSlide` | Pages that a long slide may fill in a PDF. The default is 1, as on the screen |
 | `autoSlide`, `loop`, `rtl`, `pdfSeparateFragments`, … | Passed on to [reveal.js](https://revealjs.com/config/) |

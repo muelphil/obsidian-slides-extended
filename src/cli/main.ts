@@ -1,8 +1,9 @@
 import { spawn } from "node:child_process";
-import { watch } from "node:fs";
+import { statSync, watch } from "node:fs";
 import { createServer } from "node:net";
 import path from "node:path";
 import type { Diagnostic } from "../core/types";
+import { isDataFile } from "../platform/deckData";
 import { RevealRenderer } from "../reveal/revealRenderer";
 import { RevealServer } from "../reveal/revealServer";
 import { NodeHost } from "./nodeHost";
@@ -93,6 +94,8 @@ async function serve(
     let timer: NodeJS.Timeout | undefined;
     watch(root, { recursive: true }, (_event, file) => {
         if (!file || /(^|[\\/])\.|node_modules/.test(file)) return;
+        // The page itself has saved these. Windows also reports their folder.
+        if (isDataFile(file) || isFolder(path.join(root, file))) return;
         clearTimeout(timer);
         timer = setTimeout(() => {
             host.refresh();
@@ -100,6 +103,10 @@ async function serve(
             server.reloadBrowsers();
         }, 80);
     });
+}
+
+function isFolder(file: string): boolean {
+    return statSync(file, { throwIfNoEntry: false })?.isDirectory() ?? false;
 }
 
 async function pictures(

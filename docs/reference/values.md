@@ -12,7 +12,7 @@
 | `deck` | Properties of the deck. `author` is short for `deck.author` |
 | `vars` | [Your own values](/guide/values) |
 | `theme.path` | Folder of the theme, for images |
-| `calendar.date` | Today |
+| `calendar.date` | Today, in your [date format](/guide/values#dates) |
 | `citations.slide`, `citations.all` | Cited papers, with `number`, `paper`, `locator`, `slides` |
 | `footnotes.slide`, `footnotes.all` | Footnotes, with `number`, `text`, `slides` |
 | `props`, `slots`, `slotAttributes` | In [components](/extend/components) and templates |

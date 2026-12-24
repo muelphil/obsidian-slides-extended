@@ -19,21 +19,32 @@ The preview stays on its deck while you open other notes. **Rebind view to curre
 | <kbd>S</kbd> | Speaker view |
 | <kbd>O</kbd> | Overview of all slides |
 | <kbd>F</kbd> | Full screen |
-| <kbd>B</kbd> or <kbd>.</kbd> | Black screen, or the chalkboard when it is on |
-| <kbd>C</kbd> | Draw on the slide, with the chalkboard |
+| <kbd>M</kbd> | [Slide menu](#slide-menu) |
+| <kbd>W</kbd> | [Whiteboard](#whiteboard) |
+| <kbd>D</kbd> | Draw on the slide |
 | <kbd>Q</kbd> | Laser pointer |
+| <kbd>B</kbd> or <kbd>.</kbd> | Black screen |
 | <kbd>?</kbd> | All other keys |
 
-## Tools
+Most of them are buttons, too. They appear in the corner when you move the mouse. **Settings → Preview → Buttons in presentations** hides them.
 
-Turn these on in **Settings → Extensions → Presentation tools**, or for one deck with a property:
+## Speaker view
 
-| Tool | Property |
-| --- | --- |
-| Chalkboard | `enableChalkboard: true` |
-| Menu with all slides | `enableMenu: true` |
-| Elapsed time | `enableTimeBar: true` and `timeForPresentation: 45m` |
-| Slide numbers | `slideNumber: c/t` |
+It has the current and the next slide, your notes, a clock and a timer. The button in the preview opens the slides and the speaker view as two windows in your browser. Move the slides to the projector. The windows follow each other, no matter where you press a key.
+
+`timeForPresentation: 45m` in the deck shows the time you have, and warns you before it is over.
+
+## Slide menu
+
+Type a part of a heading or the number of a slide, and press <kbd>Enter</kbd>. Slides with the same title share a row, with a number for each of them.
+
+## Whiteboard
+
+<kbd>W</kbd> opens a blank page, and <kbd>D</kbd> draws on the slide itself. There is a pen, a marker, an eraser that removes whole lines, <kbd>Ctrl</kbd>+<kbd>Z</kbd>, a button that clears the page and one that adds a page. Hold <kbd>Shift</kbd> for a straight line.
+
+Drawings belong to their slide and are still there the next time. They are in a file next to the deck, `Talk.slides.json`. An export contains them, and in a PDF each whiteboard is a page after its slide. If you present on another device, they last until the window closes.
+
+**Settings → Extensions → Whiteboard** changes the background, the pattern, and whether drawings are kept.
 
 ## PDF
 

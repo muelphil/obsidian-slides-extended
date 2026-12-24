@@ -8,7 +8,11 @@ The first version of Slides++, based on Slides Extended 2.5.4. [Coming from Slid
 - Components as notes, built in and your own
 - Theme folders with templates, overlays, values and inheritance. Built in: Meridian and Meridian Dark
 - Footnotes and citations with their own numbers, styles and lists
-- Extensions: citation keys, captions, laser pointer, and your own
+- Extensions with their own options: citation keys, captions, whiteboard, slide menu, laser pointer, and your own
+- Whiteboard and drawings on slides that are saved, exported and printed. It takes the place of the chalkboard
+- A new speaker view, and buttons for all tools in the corner of a presentation
+- One date format for all decks
+- Removed: progress bar, time bar and slide numbers of reveal.js. Themes and the speaker view show them
 - Diagrams drawn by Pele, in the colors of the theme
 - Editor: suggestions, previews of values, links to templates and components
 - Draw grids on a slide, and settings for a slide in YAML

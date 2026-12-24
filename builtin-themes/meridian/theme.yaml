@@ -23,6 +23,8 @@ options:
 vars:
   accent: "#0b6e75"
   tint: "#eef5f5"
+  # Background of the title slide, with a glow in the accent color
+  cover: "#0f2b33"
   # Section names (H2): bottom, top or none
   sections: bottom
 

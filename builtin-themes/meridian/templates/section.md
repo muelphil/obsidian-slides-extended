@@ -4,8 +4,7 @@ props:
   kicker: ""
   agenda: false
 ---
-<!--slide class="mr-section" bg="{{ vars.tint }}" overlay=none-->
-<!--globe at={headings.h2.items.length > 1 ? (headings.h2.current.index - 1) / (headings.h2.items.length - 1) : 0.8}-->
+<!--slide class="mr-section" background-gradient="radial-gradient(85% 130% at 100% 100%, color-mix(in srgb, {{ vars.accent }} 30%, {{ vars.tint }}), {{ vars.tint }} 75%)" overlay=none-->
 <div class="mr-section-text">
 <div class="mr-kicker">{{ props.kicker | default(headings.h2.current.index ~ ' / ' ~ headings.h2.items.length) }}</div>
 

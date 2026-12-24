@@ -40,7 +40,7 @@
   --r-link-color: #0b6e75;
 
   --mr-on-accent: #fff;    /* text on the accent color */
-  --mr-mark: #e8963a;      /* one line of the globe, progress, list numbers */
+  --mr-mark: #e8963a;      /* progress, quotes, list numbers */
   --mr-highlight: #fbe3c4; /* ==text== */
   --mr-line: #d3e0e1;
   --mr-quiet: #587077;
@@ -552,27 +552,6 @@
 
 /* ---- Title ---- */
 
-.mr-globe {
-  position: absolute;
-  overflow: visible;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 1.2;
-}
-
-.mr-globe-line {
-  stroke: var(--mr-mark, #e8963a);
-  stroke-width: 5;
-}
-
-.reveal .mr-title .mr-globe {
-  top: 40px;
-  right: -190px;
-  width: 1000px;
-  height: 1000px;
-  color: rgb(255 255 255 / 0.28);
-}
-
 .reveal .mr-title-text {
   position: absolute;
   inset: 90px 40% 90px var(--mr-side);
@@ -606,7 +585,7 @@
   display: none;
 }
 
-/* Anything else on the first slide goes over the globe. */
+/* Anything else on the first slide goes on the right. */
 .reveal .mr-title-extra {
   position: absolute;
   inset: 90px 90px 90px 64%;
@@ -617,18 +596,6 @@
 }
 
 /* ---- Section ---- */
-
-.reveal .mr-section .mr-globe {
-  right: 90px;
-  bottom: -330px;
-  width: 760px;
-  height: 760px;
-  color: color-mix(in srgb, var(--mr-accent) 45%, transparent);
-}
-
-.reveal .mr-section .mr-globe-line {
-  stroke-width: 6;
-}
 
 .reveal .mr-section-text {
   position: absolute;
@@ -813,13 +780,6 @@
 /* More than five do not fit, so only the current one is shown. */
 .reveal .se-sections:has(a:nth-of-type(6)) a:not(.active) {
   display: none;
-}
-
-/* The buttons of the chalkboard go next to the slide number. */
-body :is(#customcontrols, #customcontrols > ul) {
-  right: 104px;
-  bottom: 12px;
-  left: auto;
 }
 
 /* ---- References ---- */

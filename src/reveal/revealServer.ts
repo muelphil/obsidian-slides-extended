@@ -4,8 +4,9 @@ import path from "node:path";
 import { fastifyStatic, type ListDir, type ListFile } from "@fastify/static";
 import Fastify, { type FastifyInstance } from "fastify";
 import type { QueryString } from "../@types";
+import { writeDeckData } from "../platform/deckData";
 import { BUILTIN_THEMES, type SlidesHost } from "../platform/slidesHost";
-import { LIVE_RELOAD, RevealRenderer } from "./revealRenderer";
+import { DECK_DATA, LIVE_RELOAD, RevealRenderer } from "./revealRenderer";
 
 export class RevealServer {
     private _server: FastifyInstance;
@@ -63,6 +64,23 @@ export class RevealServer {
             this.listeners.add(response);
             response.on("close", () => this.listeners.delete(response));
         });
+
+        // Only this computer may save, and only as JSON, which browsers do not
+        // let other websites send.
+        this._server.put<{ Params: { id: string; "*": string } }>(
+            `${DECK_DATA}/:id/*`,
+            { bodyLimit: 32 * 1024 * 1024 },
+            async (request, reply) => {
+                const { id, "*": deck } = request.params;
+                const file = this.deckFile(deck);
+                const isLocal = ["127.0.0.1", "::1", "::ffff:127.0.0.1"];
+                if (!file || !isLocal.includes(request.ip)) {
+                    return reply.status(403).send();
+                }
+                writeDeckData(file, id, request.body);
+                return reply.status(204).send();
+            },
+        );
 
         for (const dir of ["plugin", "dist", "css", BUILTIN_THEMES]) {
             this._server.register(fastifyStatic, {
@@ -156,6 +174,17 @@ export class RevealServer {
                 return reply;
             },
         );
+    }
+
+    /** A note in the vault, or null for anything else. */
+    private deckFile(link: string): string | null {
+        const vault = path.resolve(this._utils.vaultDirectory);
+        const file = path.resolve(vault, link);
+        const isDeck =
+            file.startsWith(vault + path.sep) &&
+            file.endsWith(".md") &&
+            existsSync(file);
+        return isDeck ? file : null;
     }
 
     /** Reload pages in browsers. The preview pane reloads itself. */

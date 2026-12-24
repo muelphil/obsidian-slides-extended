@@ -11,10 +11,11 @@ import {
 } from "./deck/split";
 import type { Filters } from "./expression/evaluate";
 import { createFilters, linkText } from "./expression/filters";
+import { createPrint, type Print } from "./expression/print";
 import {
-    BUILTIN_EXTENSIONS,
     type DeckExtension,
     type ExtensionApi,
+    type ExtensionChoices,
     type FileLink,
     selectExtensions,
     TEXT_TOOLS,
@@ -55,10 +56,20 @@ export interface DeckInput {
     settings: CompilerSettings;
     /** Separators, resolved from properties that include every default. */
     separators: (properties: Dict) => Separators;
-    /** Installed extensions. The built-in ones when left out. */
+    /** Installed extensions, and what the user has chosen for them. */
     extensions?: DeckExtension[];
-    /** Extensions that are on unless a deck turns them off. */
-    enabled?: Record<string, boolean>;
+    choices?: ExtensionChoices;
+}
+
+/** What an extension does in the presentation. */
+export interface Behavior {
+    id: string;
+    options: Dict;
+    /** The function, as text. */
+    source: string;
+    styles: string;
+    /** Data that it saves may be kept with the deck. */
+    stores: boolean;
 }
 
 interface ActiveExtension {
@@ -85,6 +96,8 @@ export interface CompiledDeck {
     /** The defaults file, when there is one. */
     defaults: { file: string; values: Dict } | null;
     filters: Filters;
+    /** How values become text, such as dates. */
+    print: Print;
     /** `{% name %}` is a command, as well as `<!--name-->`. */
     tags: boolean;
     /** Suggestions from extensions for text before the cursor. */
@@ -94,8 +107,8 @@ export interface CompiledDeck {
     citations: CitationIndex;
     /** Vault path of a link in the deck. */
     resolve: (link: string) => string | null;
-    /** Browser parts of extensions, as text. */
-    behaviors: { id: string; options: Dict; source: string }[];
+    /** Browser parts of extensions. */
+    behaviors: Behavior[];
 }
 
 export function compileDeck(input: DeckInput): CompiledDeck {
@@ -131,10 +144,10 @@ class DeckCompiler {
 
     /** Pair each extension with its own options. */
     private activate(properties: Dict): ActiveExtension[] {
-        const { host, settings, path, extensions, enabled } = this.input;
+        const { host, settings, path, extensions, choices } = this.input;
         return selectExtensions(
-            extensions ?? BUILTIN_EXTENSIONS,
-            enabled ?? {},
+            extensions ?? [],
+            choices ?? {},
             properties.extensions,
         ).map(({ extension, options }) => ({
             extension,
@@ -198,9 +211,13 @@ class DeckCompiler {
                 ({ extension }) => extension.components ?? [],
             ),
         ]);
+        const print = createPrint(
+            input.host,
+            properties.dateFormat ?? input.settings.dateFormat,
+        );
         const filters = Object.assign(
             {},
-            createFilters(input.host),
+            createFilters(input.host, print),
             this.noteFilters(),
             ...extensions.map(
                 ({ extension, api }) => extension.filters?.(api) ?? {},
@@ -239,6 +256,7 @@ class DeckCompiler {
             themes: this.themes,
             components,
             filters,
+            print,
             tags: this.tags,
             citations: this.citations,
             references: new ReferenceIndex(referenceOptions(properties)),
@@ -273,6 +291,7 @@ class DeckCompiler {
                 ? { file: this.defaultsPath, values: defaults }
                 : null,
             filters,
+            print,
             tags: this.tags,
             completers: extensions.map(
                 ({ extension, api }) =>
@@ -288,10 +307,12 @@ class DeckCompiler {
             resolve: (link) => this.library.resolve(link, input.path),
             behaviors: extensions
                 .filter(({ extension }) => extension.browser)
-                .map(({ extension, api }) => ({
+                .map(({ extension, api: { options } }) => ({
                     id: extension.id,
-                    options: api.options,
+                    options,
                     source: String(extension.browser),
+                    styles: extension.styles ?? "",
+                    stores: extension.stores?.(options) ?? false,
                 })),
         };
     }

@@ -20,7 +20,7 @@ Create a note. Three dashes on a line of their own start the next slide:
 ---
 theme: meridian
 title: Field report
-author: Ada Example
+author: John Doe
 ---
 
 ---

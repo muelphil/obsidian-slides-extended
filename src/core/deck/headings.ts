@@ -147,6 +147,15 @@ export class HeadingIndex {
         });
     }
 
+    /** Headings that apply on a 0-based slide, the highest level first. */
+    path(slide: number): SourceHeading[] {
+        return this.active[slide].flatMap((entry) =>
+            entry
+                ? [{ level: entry.heading.level, title: entry.heading.title }]
+                : [],
+        );
+    }
+
     /** The heading that applies at a level on a 0-based slide. */
     at(slide: number, level: number): ActiveHeading | null {
         const entry = this.active[slide]?.[level - 1];

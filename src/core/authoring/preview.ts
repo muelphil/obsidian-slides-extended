@@ -2,7 +2,6 @@ import type { CompiledDeck } from "../compile";
 import type { SlideInfo } from "../deck/renderer";
 import { evaluate } from "../expression/evaluate";
 import { MarkdownRenderer } from "../render/renderer";
-import { toText } from "../types";
 
 export interface Preview {
     text: string;
@@ -22,7 +21,14 @@ export class SlidePreview {
     /** Result of the expression between `{{` and `}}`. */
     value(source: string): Preview {
         return this.remember(`{{${source}`, () =>
-            toText(evaluate(source, this.slide.scope, this.deck.filters)),
+            this.deck.print(
+                evaluate(
+                    source,
+                    this.slide.scope,
+                    this.deck.filters,
+                    this.deck.print,
+                ),
+            ),
         );
     }
 
@@ -30,10 +36,11 @@ export class SlidePreview {
     markdown(source: string): Preview {
         return this.remember(source, () => {
             const errors: string[] = [];
-            const { components, filters, tags, themes } = this.deck;
+            const { components, filters, print, tags, themes } = this.deck;
             const renderer = new MarkdownRenderer({
                 components,
                 filters,
+                print,
                 tags,
                 theme: themes.get(this.slide.theme),
                 base: "",

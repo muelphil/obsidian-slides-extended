@@ -1,4 +1,3 @@
-import { BUILTIN_EXTENSIONS } from "../../src/core/extensions";
 import type { Dict } from "../../src/core/types";
 import { bodies, compile } from "./memoryHost";
 
@@ -459,24 +458,33 @@ describe("built-in extensions", () => {
     it("can be configured and turned off by a deck", () => {
         const on = compile("a", {
             properties: { extensions: { laser: { color: "lime" } } },
+            choices: {
+                enabled: { laser: true },
+                options: { laser: { color: "red", key: "P" } },
+            },
         });
         expect(on.behaviors).toMatchObject([
-            { id: "laser", options: { color: "lime" } },
+            { id: "laser", options: { color: "lime", key: "P" } },
         ]);
+        const plain = compile("a", { choices: { enabled: { laser: true } } });
+        expect(plain.behaviors[0].options).toEqual({
+            color: "#ff2d2d",
+            key: "Q",
+        });
         const off = compile("[@zang2024]", {
             files,
             properties: {
                 extensions: { laser: false, "citation-keys": false },
             },
         });
-        expect(off.behaviors).toEqual([]);
+        expect(off.behaviors.map(({ id }) => id)).not.toContain("laser");
         expect(bodies(off)[0]).toBe("[@zang2024]");
     });
 
     it("has no citation keys without their extension", () => {
         const deck = compile("[@zang2024] <!--cite zang2024-->", {
             files,
-            extensions: BUILTIN_EXTENSIONS,
+            choices: {},
         });
         expect(bodies(deck)[0]).toMatch(/^\[@zang2024\] <a[^>]*>Zang et al/);
     });
@@ -484,10 +492,18 @@ describe("built-in extensions", () => {
     it("does not let a deck enable installed code", () => {
         const deck = compile("a", {
             extensions: [{ id: "x", name: "X", before: () => "changed" }],
-            enabled: {},
+            choices: {},
             properties: { extensions: { x: true } },
         });
         expect(bodies(deck)[0]).toBe("a");
+    });
+
+    it("lets a deck turn on what comes with the plugin", () => {
+        const deck = compile("a", {
+            choices: { trusted: ["laser"] },
+            properties: { extensions: { laser: true } },
+        });
+        expect(deck.behaviors.map(({ id }) => id)).toEqual(["laser"]);
     });
 });
 
@@ -532,6 +548,37 @@ describe("built-in themes", () => {
     it("do not take part in links", () => {
         const deck = compile("![[title]]", { properties });
         expect(messages(deck)).toEqual(['Note "title" was not found']);
+    });
+});
+
+describe("dates", () => {
+    const properties = { date: "2026-10-05", author: "John Doe" };
+    const text = `{{ deck.date }}, {{ [deck.author, deck.date] | join(" · ") }}, {{ "on " ~ deck.date }}, {{ deck.date | obs.format("MM/YYYY") }}, {{ deck.date | obs.format }}, <!--cite {{ deck.date }}-->`;
+
+    it("use the format of the settings, unless they have their own", () => {
+        const deck = compile(text, {
+            properties,
+            settings: { dateFormat: "DD.MM.YYYY" },
+        });
+        expect(bodies(deck)[0]).toMatch(
+            /^05\.10\.2026, John Doe · 05\.10\.2026, on 05\.10\.2026, 10\/2026, 05\.10\.2026,/,
+        );
+    });
+
+    it("can have a format for one deck", () => {
+        const deck = compile("{{ deck.date }}", {
+            properties: { ...properties, dateFormat: "MM/DD" },
+            settings: { dateFormat: "DD.MM.YYYY" },
+        });
+        expect(bodies(deck)[0]).toBe("10/05");
+    });
+
+    it("are left alone in text, and in comparisons", () => {
+        const deck = compile(
+            "2026-10-05 {{ deck.date == '2026-10-05' ? 'same' : 'other' }}",
+            { properties, settings: { dateFormat: "DD.MM.YYYY" } },
+        );
+        expect(bodies(deck)[0]).toBe("2026-10-05 same");
     });
 });
 

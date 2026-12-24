@@ -1,4 +1,5 @@
 import { evaluate, type Filters, truthy } from "../expression/evaluate";
+import type { Print } from "../expression/print";
 import type {
     ComponentDefinition,
     ComponentLibrary,
@@ -23,6 +24,7 @@ const MAX_NODES = 100_000;
 export interface RenderContext {
     components: ComponentLibrary;
     filters: Filters;
+    print: Print;
     theme: Theme | null;
     /** Read `{% name %}` as well as `<!--name-->`. */
     tags: boolean;
@@ -122,13 +124,18 @@ export class MarkdownRenderer {
             return this.evaluate(whole[1], scope);
         }
         return arg.source.replace(/\{\{([\s\S]*?)\}\}/g, (_, source: string) =>
-            toText(this.evaluate(source, scope)),
+            this.context.print(this.evaluate(source, scope)),
         );
+    }
+
+    private compute(source: string, scope: LayeredScope): unknown {
+        const { filters, print } = this.context;
+        return evaluate(source, scope, filters, print);
     }
 
     evaluate(source: string, scope: LayeredScope): unknown {
         try {
-            return evaluate(source, scope, this.context.filters);
+            return this.compute(source, scope);
         } catch (error) {
             this.reportExpression(source, error);
             return undefined;
@@ -180,7 +187,7 @@ export class MarkdownRenderer {
         scope: LayeredScope,
     ): string {
         try {
-            return toText(evaluate(source, scope, this.context.filters));
+            return this.context.print(this.compute(source, scope));
         } catch (error) {
             this.reportExpression(source, error);
             return raw;
@@ -190,7 +197,7 @@ export class MarkdownRenderer {
     /** A name that does not exist is simply false in a condition. */
     private evaluateCondition(source: string, scope: LayeredScope): unknown {
         try {
-            return evaluate(source, scope, this.context.filters);
+            return this.compute(source, scope);
         } catch (error) {
             if (!/^Unknown value/.test((error as Error).message)) {
                 this.reportExpression(source, error);

@@ -1,6 +1,6 @@
 import { Notice, type Setting } from "obsidian";
 import type { SlidesPlusSettings } from "../@types";
-import { DEFAULT_SETTINGS } from "../slidesPlus-constants";
+import { migrateSettings } from "../slidesPlus-SettingsData";
 
 export function exportSettings(settings: SlidesPlusSettings): void {
     const blob = new Blob([JSON.stringify(settings, null, 2)], {
@@ -32,7 +32,7 @@ export function addImport(
             const saved = JSON.parse(
                 await file.text(),
             ) as Partial<SlidesPlusSettings>;
-            await apply({ ...DEFAULT_SETTINGS, ...saved });
+            await apply(migrateSettings(saved).settings);
             new Notice("Slides++: settings imported.");
         } catch (error) {
             console.error("Slides++: cannot import settings", error);

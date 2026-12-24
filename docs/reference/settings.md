@@ -5,6 +5,7 @@
 | **Authoring** | Show results while writing | Values and citations show their result, except at the cursor |
 | | Color commands by kind | Gray when off |
 | | Liquid tags | Understand `{% … %}` |
+| | Date format | For dates [without a format of their own](/guide/values#dates) |
 | | Auto complete | Suggest commands, arguments, classes and HTML |
 | | Components folder | [Your components](/extend/components), for all themes |
 | | Papers folder | Where citations are looked up. Empty means everywhere |
@@ -16,10 +17,11 @@
 | | Assets directory | `css/`, `js/` and `html/` for decks without a theme folder |
 | | Slides | Transition, centering, math engine |
 | **Diagrams** | Renderer | Pele or Mermaid |
-| **Extensions** | Built-in, From other plugins, Your scripts | Turn [extensions](/extend/extensions) on and off |
-| | Presentation tools | Arrows, progress bar, menu, speaker view, chalkboard, overview, time, slide numbers |
+| **Extensions** | Whiteboard, Laser pointer, More extensions | Turn the [built-in extensions](/extend/extensions#built-in) on and off, and change their options |
+| | Your scripts | [Your extensions](/extend/extensions#write-one) |
 | | Page scripts, Remote page scripts | JavaScript to load in every deck |
 | **Preview** | Slide preview mode | Tab, split or sidebar |
+| | Buttons in presentations | Appear in the corner when the mouse moves |
 | | Auto reload | Follow changes |
 | | Server | Port and [host](/guide/presenting#other-devices) |
 | **Export** | Export directory | Folder in the vault |

@@ -1,50 +1,109 @@
 # Extensions
 
-An extension is a script that adds notations, components, filters or keys. Built in are **Citation keys** (`[@key]`), **Captions** (`![[image]] — Caption`) and **Laser pointer**.
+An extension adds something that Slides++ cannot do by itself: a notation, a component, a filter, or a tool for presenting.
+
+## Built in
+
+All of them are on. **Settings → Extensions** turns them off and has their options, and a [deck can do both](#options), too.
+
+| Extension | Effect | Id |
+| --- | --- | --- |
+| Citation keys | `[@srba2024]` [cites a paper](/guide/references), and `[@` suggests your papers | `citation-keys` |
+| Captions | `![[plot.png]] — North plot` becomes a figure with a caption | `captions` |
+| Whiteboard | <kbd>W</kbd> opens a [whiteboard](/guide/presenting#whiteboard), <kbd>D</kbd> draws on the slide | `whiteboard` |
+| Slide menu | <kbd>M</kbd> searches all slides | `slide-menu` |
+| Laser pointer | <kbd>Q</kbd> shows a dot that follows the mouse | `laser` |
+
+## What an extension can do
+
+| You want to | Part |
+| --- | --- |
+| Write something shorter, such as `TODO: …` | [`before`](#change-the-markdown) |
+| Change the finished Markdown of all slides | [`after`](#change-the-markdown) |
+| Add a command such as `<!--stat-->` | [`components`](#components-and-filters), or without a script, [a note](/extend/components) |
+| Add a filter such as `{{ x \| shout }}` | [`filters`](#components-and-filters) |
+| Add a key, a button or a tool for presenting | [`browser` and `styles`](#in-the-presentation) |
+| Let people change something in the settings | [`settings`](#options) |
+| Suggest text while writing, or make it a link | [`complete` and `links`](#in-the-editor) |
+
+For another look, make a [theme](/extend/themes). It needs no script.
 
 ## Write one
 
-Put a `.js` file into your extensions folder (**Settings → Extensions → Extensions folder**) and turn it on there.
+Choose a folder in **Settings → Extensions → Extensions folder**. Each `.js` file in it is an extension, and the file name is its id. Turn it on in the same place.
 
 ::: warning
 Scripts run with full access to your computer, like a plugin. Slides++ never runs one before you turn it on. Only do that with scripts you trust.
 :::
 
-All parts are optional:
+This one turns `TODO: check this` into a badge, and <kbd>T</kbd> hides all badges:
 
-```js
-module.exports = {
-    name: "Example",
-    description: "Shown in the settings",
-    before: (markdown, api) => markdown, // before commands are read
-    after: (markdown, api) => markdown, // before Markdown becomes HTML
-    components: [{ name: "hello", properties: {}, body: "Hello" }],
-    filters: (api) => ({ shout: (value) => `${value}!` }),
-    complete: (before, api) => null, // suggestions: { from, items }
-    links: (markdown, api) => [], // { start, end, path }, to click in the editor
-    browser({ deck, options, onKey, onSlide }) {}, // in the presentation
-};
-```
+<<< ../../examples/Extensions/todo.js
+
+It is not part of the plugin. [Download it](https://github.com/muelphil/obsidian-slides-plus/blob/main/examples/Extensions/todo.js) to try it. The built-in extensions are [scripts like this one](https://github.com/muelphil/obsidian-slides-plus/tree/main/extensions), so you can start from them, too. One with the same file name in your folder takes the place of the built-in one.
+
+## Change the Markdown
+
+`before(markdown, api)` gets the deck before commands are read, `after(markdown, api)` when everything is resolved. Both return the new text.
 
 | Part of `api` | Use |
 | --- | --- |
-| `api.text.replaceOutsideCode(markdown, /…/dg, (groups) => "…")` | Replace text, but not in code |
-| `api.citations.find(key)`, `.pathOf(key)`, `.all()` | Papers in the vault |
-| `api.options` | What the deck sets below `extensions` |
+| `text.replaceOutsideCode(markdown, /…/dg, (groups) => "…")` | Replace text, but not in code |
+| `options` | Values of the [options](#options) |
+| `citations.find(key)`, `.pathOf(key)`, `.all()` | Papers in the vault |
+| `properties`, `path` | Properties and path of the deck |
+| `report(message)` | Show a problem in the preview |
 
-`browser` is sent to the presentation as text, so it can only use its argument and the browser. Return a function there to clean up.
+## Components and filters
 
-A deck sets options, or turns an extension off:
+```js
+components: [{ name: "hello", properties: {}, body: "Hello **{{ slots.default }}**" }],
+filters: (api) => ({ shout: (value) => `${value}!` }),
+```
+
+## In the presentation
+
+`browser(context)` runs once the slides are ready. It is sent to the page as text, so it can only use its argument and what a browser has. Return a function to clean up. `styles` is CSS for what it adds.
+
+| Part of `context` | Use |
+| --- | --- |
+| `deck` | [The API of reveal.js](https://revealjs.com/api/) |
+| `onKey("T", "What it does", callback)` | A key. It shows up in the list behind <kbd>?</kbd> |
+| `addButton({ icon, label, key, onClick })` | A button next to the others. `icon` has the paths of a 24 px SVG |
+| `onSlide((slide) => {})` | Now, and whenever the slide changes |
+| `slides` | `{ index, h, v, headings }` of all slides |
+| `save(data)`, `data` | Remember something, such as drawings |
+| `options` | Values of the [options](#options) |
+| `printing` | The page is a PDF, so nothing can be clicked |
+
+What you `save` is there until the window closes. To keep it in a file next to the deck, and in exports, add `stores: (options) => true`.
+
+## Options
+
+Each of these is a row in the settings:
+
+```js
+settings: [
+    { id: "size", name: "Size", type: "number", default: 16, min: 8, max: 64 },
+    { id: "shape", name: "Shape", type: "dropdown", default: "dot", options: { dot: "Dot", ring: "Ring" } },
+],
+```
+
+`type` is `toggle`, `text`, `number`, `color` or `dropdown`, and `description` is optional. A deck sets other values, or turns the extension off:
 
 ```yaml
 extensions:
-  laser: { key: P }
+  laser: { key: P, color: "#00c853" }
   captions: false
 ```
 
-The script of [Citation keys](https://github.com/muelphil/obsidian-slides-plus/blob/main/extensions/citation-keys.js) is a good example. A file with the same name in your folder takes its place.
+## In the editor
+
+`complete(before, api)` gets the text before the cursor when it has an `@`, and returns `null` or `{ from, items: [{ label, detail, insert }] }`. `links(markdown, api)` returns `[{ start, end, path }]` for parts that open a file. [Citation keys](https://github.com/muelphil/obsidian-slides-plus/blob/main/extensions/citation-keys.js) has both.
 
 ## From another plugin
+
+A plugin for Obsidian can add an extension while it is on:
 
 ```js
 const connect = (slides) =>
@@ -56,4 +115,4 @@ if (slides) connect(slides);
 this.registerEvent(this.app.workspace.on("slides-plus:ready", connect));
 ```
 
-An extension with the `id` of a built-in one takes its place.
+With the `id` of a built-in extension, it takes its place. A plugin that manages papers can bring better suggestions for `[@…]` this way. Without one, the built-in extension finds every note with a `citekey`.

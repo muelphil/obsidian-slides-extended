@@ -48,7 +48,7 @@ If the user has not run the plugin yet, `cli.js` is missing. Say so instead of g
 theme: meridian
 title: Field report
 subtitle: What a dry spring did to the yields
-author: Ada Example
+author: John Doe
 date: 2026-03-01
 ---
 
@@ -94,7 +94,7 @@ Plant **earlier**, not more.
 - A slide without a heading continues the one before, and repeats its title with “(2)”. `<!--slide clear=h3-->` prevents that.
 - `<!--slide …-->` goes to the top of its slide.
 
-Templates of the built-in themes `meridian` and `meridian-dark`: `title`, `default`, `section` (`agenda=true` lists its slides), `toc` (`depth=3`), `statement` (slot `source` for a line below), `wide` (large figure), `references`. Templates take slots like components do: `<!--slot source-->Ada, 2026<!--slotend-->`.
+Templates of the built-in themes `meridian` and `meridian-dark`: `title`, `default`, `section` (`agenda=true` lists its slides), `toc` (`depth=3`), `statement` (slot `source` for a line below), `wide` (large figure). Templates take slots like components do: `<!--slot source-->Doe, 2026<!--slotend-->`.
 
 ## Commands
 
@@ -109,7 +109,7 @@ Templates of the built-in themes `meridian` and `meridian-dark`: `title`, `defau
 | `<!--figure caption="…"-->` … `<!--figure-end-->` | Caption for a chart or diagram |
 | `<!--grid drag="40 30" drop="5 60" bg="#0b6e75" pad="20px"-->` … `<!--grid-end-->` | Free place: width and height, then left and top, in percent. Negative counts from the right or bottom |
 | `<!--cite key-->`, `[@key, p. 3; @other]` | Citation of a paper note by its `citekey` or `[[link]]` |
-| `<!--slide template=references-->` | Slide with all cited papers |
+| `<!--references-->` | All cited papers, on a slide with `### References` |
 | `<!--if x-->` `<!--else-->` `<!--ifend-->`, `<!--for x in list-->` `<!--forend-->` | Logic |
 
 Slots: `<!--columns-->`, `<!--slot left-->`, content, `<!--slot right-->`, content, `<!--slotend-->`, `<!--columns-end-->`. A slot takes `class`, `bg`, `color` and other CSS.
@@ -137,7 +137,7 @@ Classes of the built-in themes: `muted`, `accent`, `lead` for text, `striped`, `
     ```
     ````
 
-- Values: `{{ calendar.date | obs.format('D MMMM YYYY') }}`, `{{ slide.number }}`, and `{{ vars.name }}` for values below `vars:` in the properties.
+- Values: `{{ calendar.date }}` (in the format from the settings, or `| obs.format('D MMMM YYYY')`), `{{ slide.number }}`, and `{{ vars.name }}` for values below `vars:` in the properties.
 - Motion: `<!--slide transition=zoom-->`, or `<!--slide auto-animate=true-->` on two slides in a row.
 
 ## Mistakes to avoid

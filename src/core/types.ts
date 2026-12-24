@@ -32,6 +32,8 @@ export interface CompilerSettings {
     deckDefaults?: Dict;
     /** Understand `{% if %}` as well as `<!--if-->`. */
     liquidTags?: boolean;
+    /** Moment format of dates that are printed without one. */
+    dateFormat?: string;
 }
 
 export type Severity = "error" | "warning";

@@ -14,20 +14,10 @@ export interface SlidesPlusSettings {
     autoReload: boolean;
     autoStart: boolean;
     exportDirectory: string;
-    enableOverview: boolean;
-    enableChalkboard: boolean;
-    enableMenu: boolean;
-    enablePointer: boolean;
-    enableSpeakerView: boolean;
-    enableTimeBar: boolean;
     theme: string;
     highlightTheme: string;
     transition: string;
     transitionSpeed: string;
-    controls: boolean;
-    progress: boolean;
-    slideNumber: string;
-    showSlideNumber: string;
     enableDrop?: boolean;
     showGrid: boolean;
     editMode: boolean;
@@ -52,11 +42,17 @@ export interface SlidesPlusSettings {
     extensionsDirectory: string;
     /** Extensions that are on unless a deck turns them off, by id. */
     extensions: Record<string, boolean>;
+    /** Options of extensions, by id. */
+    extensionOptions: Record<string, Record<string, unknown>>;
+    /** Buttons that appear in a presentation when the mouse moves. */
+    toolbar: boolean;
     diagramRenderer: "pele" | "mermaid";
     /** Show results of values and citations while writing. */
     editorPreviews: boolean;
     /** Color commands in the editor by what they do. Gray when off. */
     editorColors: boolean;
+    /** Moment format of dates that are printed without one. */
+    dateFormat: string;
     /** Understand `{% if %}` as well as `<!--if-->`. */
     liquidTags: boolean;
     /** Defaults for the deck property `footnotes`. */
@@ -100,11 +96,12 @@ export type Options = {
     editMode: boolean;
     template: string;
     theme: string;
-    timeForPresentation: number;
+    /** Length of the talk: seconds (500), minutes (45m) or hours (1h30m). */
+    timeForPresentation?: string | number;
     title: string;
     verticalSeparator: string;
     width: number;
-    enableCustomControls: boolean;
+    toolbar?: boolean;
     transition: string;
     mathEngine: "katex" | "mathjax";
     slideNumberFormat?: string;

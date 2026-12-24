@@ -2,7 +2,7 @@
 theme: meridian
 title: Slides++
 subtitle: Everything a deck can do, in one deck
-author: Ada Example
+author: John Doe
 date: 2026-12-24
 timeForPresentation: 45m
 enableLinks: true
@@ -621,10 +621,16 @@ Ordinary footnotes work like in Obsidian[^plots], or inline^[This one was writte
 <!--footnotes all=true-->
 
 ---
-<!--slide template=references authors=short title="References, short" clear=h3-->
+
+### References
+
+<!--references slides=true-->
 
 ---
-<!--slide template=references title="References, with all authors" clear=h3-->
+
+### References, short
+
+<!--references authors=short-->
 
 ---
 <!--slide template=section agenda=true-->
@@ -652,8 +658,9 @@ flowchart LR
 | <kbd>S</kbd> | Speaker view with notes and a timer |
 | <kbd>O</kbd> | Overview of all slides |
 | <kbd>F</kbd> | Full screen |
-| <kbd>B</kbd> or <kbd>.</kbd> | Black screen, or the chalkboard when it is on |
-| <kbd>C</kbd> | Draw on the slide, with the chalkboard |
+| <kbd>M</kbd> | Menu with a search |
+| <kbd>W</kbd> | Whiteboard |
+| <kbd>D</kbd> | Draw on the slide |
 | <kbd>Q</kbd> | Laser pointer |
 | <kbd>?</kbd> | All other keys |
 <!--style class="compact full"-->
@@ -691,7 +698,7 @@ The same properties in the defaults file apply to all decks. A theme overrides t
 
 This slide has no section names, with `<!--slide sections=none-->`.
 
-- **Built in**: citation keys, captions, laser pointer
+- **Built in**: citation keys, captions, whiteboard, slide menu, laser pointer
 - **Your own**: a script in the extensions folder can change Markdown, add components and filters, or react to keys
 - **Other plugins** can add theirs
 
@@ -725,4 +732,4 @@ This slide is left out, with `<!--slide skip=true-->`.
 ---
 <!--slide template=statement clear=h2-->
 
-Press **S**, **O** or **Q** and try it.
+Press **M**, **W** or **S** and try it.

@@ -2,9 +2,9 @@ import { readdirSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { parse } from "yaml";
 import { type CompiledDeck, compileDeck } from "../../src/core/compile";
-import {
-    BUILTIN_EXTENSIONS,
-    type DeckExtension,
+import type {
+    DeckExtension,
+    ExtensionChoices,
 } from "../../src/core/extensions";
 import type { CompilerSettings, ResourceHost } from "../../src/core/types";
 import { builtinScripts } from "../../src/platform/extensionLoader";
@@ -21,13 +21,10 @@ const THEMES = readdirSync("builtin-themes", {
     encoding: "utf-8",
 }).map((name) => `builtin-themes/${name.replaceAll("\\", "/")}`);
 /** Everything that a new installation has. */
-export const EXTENSIONS: DeckExtension[] = [
-    ...builtinScripts({
-        builtinScripts: () => readdirSync("extensions"),
-        loadScript: (name) => loadModule(resolve("extensions", name)),
-    }),
-    ...BUILTIN_EXTENSIONS,
-];
+export const EXTENSIONS: DeckExtension[] = builtinScripts({
+    builtinScripts: () => readdirSync("extensions"),
+    loadScript: (name) => loadModule(resolve("extensions", name)),
+});
 
 export class MemoryHost implements ResourceHost {
     constructor(private readonly contents: Record<string, string>) {}
@@ -65,7 +62,7 @@ export function compile(
         files?: Record<string, string>;
         settings?: Partial<CompilerSettings>;
         extensions?: DeckExtension[];
-        enabled?: Record<string, boolean>;
+        choices?: ExtensionChoices;
     } = {},
 ): CompiledDeck {
     return compileDeck({
@@ -80,11 +77,11 @@ export function compile(
             verticalSeparator: "\r?\n--\r?\n",
         }),
         extensions: options.extensions ?? EXTENSIONS,
-        enabled:
-            options.enabled ??
-            Object.fromEntries(
+        choices: options.choices ?? {
+            enabled: Object.fromEntries(
                 (options.extensions ?? EXTENSIONS).map(({ id }) => [id, true]),
             ),
+        },
     });
 }
 

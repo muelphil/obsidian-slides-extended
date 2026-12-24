@@ -1,7 +1,7 @@
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import { loadExtensions } from "../src/platform/extensionLoader";
+import { describeScript, loadExtensions } from "../src/platform/extensionLoader";
 import { loadModule } from "../src/platform/modules";
 import { MemoryHost } from "./core/memoryHost";
 
@@ -32,6 +32,18 @@ describe("scripts in the extensions folder", () => {
         const { extensions, errors } = load(files, { on: true });
         expect(errors).toEqual([]);
         expect(extensions).toEqual([{ id: "on", name: "On", path: "Ext/on.js" }]);
+    });
+
+    test("are described by their first comment, without running them", () => {
+        const host = new MemoryHost({
+            "Ext/a.js": "// Shows badges.\n// Press T.\n\nthrow 1;",
+            "Ext/b.js": "/**\n * Shows badges.\n * Press T.\n */\nthrow 1;",
+            "Ext/c.js": "throw 1; // no",
+        });
+        const describe = (id: string) => describeScript(host, `Ext/${id}.js`).description;
+        expect(describe("a")).toBe("Shows badges. Press T.");
+        expect(describe("b")).toBe("Shows badges. Press T.");
+        expect(describe("c")).toBe("");
     });
 
     test("report what is wrong with them", () => {

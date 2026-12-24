@@ -67,7 +67,12 @@ export class SlidesPlusPlugin extends Plugin {
         const invalidate = () => this.obsidianUtils.decks.invalidate();
         this.registerEvent(vault.on("create", invalidate));
         this.registerEvent(vault.on("delete", invalidate));
-        this.registerEvent(vault.on("rename", invalidate));
+        this.registerEvent(
+            vault.on("rename", (file, oldPath) => {
+                invalidate();
+                this.obsidianUtils.moveData(oldPath, file.path);
+            }),
+        );
         this.registerEditorSuggest(new LineSelectionListener(this.app, this));
         registerAuthoring(this);
         this.applyEditorColors();

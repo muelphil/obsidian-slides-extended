@@ -10,6 +10,7 @@ Write presentations in Markdown and see them next to your note in [Obsidian](htt
 - **Layouts without HTML**: columns, quadrants, and boxes that you draw on the slide
 - **Values and logic**: the date, the current section, your own data, loops and conditions
 - **Citations and footnotes** from the paper notes in your vault
+- **Tools for presenting**: speaker view, whiteboard, slide menu, laser pointer, and [extensions](https://muelphil.github.io/obsidian-slides-plus/extend/extensions) of your own
 - **Themes in a folder**, with two built in, and components of your own
 - **Export** to a folder that works offline, or to PDF
 - **Command line** to present, check and build decks without Obsidian
@@ -30,7 +31,7 @@ It takes over the settings of Slides Extended, and [opens its decks](https://mue
 ---
 theme: meridian
 title: Field report
-author: Ada Example
+author: John Doe
 ---
 
 ---

@@ -6,6 +6,7 @@ import { extractSection } from "../core/resources/sections";
 import type { ResourceHost, SourceFile } from "../core/types";
 import { MarkdownProcessor } from "../obsidian/markdownProcessor";
 import { YamlParser } from "../yaml/yamlParser";
+import { moveDeckData } from "./deckData";
 import { DeckService } from "./deckService";
 import { getMediaCollector, setMediaCollector } from "./mediaCollector";
 import { loadModule } from "./modules";
@@ -112,6 +113,12 @@ export abstract class SlidesHost implements MediaCollector, ResourceHost {
             isBuiltin ? this.pluginDir : this.vaultDir,
             relativePath,
         );
+    }
+
+    /** A deck has another path, so what extensions saved goes there too. */
+    moveData(from: string, to: string): void {
+        if (from.endsWith(".md"))
+            moveDeckData(this.locate(from), this.locate(to));
     }
 
     builtins(): SourceFile[] {

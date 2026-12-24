@@ -14,6 +14,20 @@ export function validateAssetsDirectory(value: string): string | null {
     return null;
 }
 
+/** Settings of plugins for reveal.js that extensions have replaced. */
+const RETIRED = [
+    "controls",
+    "progress",
+    "slideNumber",
+    "showSlideNumber",
+    "enableChalkboard",
+    "enableMenu",
+    "enableOverview",
+    "enablePointer",
+    "enableSpeakerView",
+    "enableTimeBar",
+];
+
 /** Settings as an earlier version may have written them. */
 export type SavedSettings = Partial<
     SlidesPlusSettings & { themeDirectory?: string }
@@ -35,6 +49,7 @@ export function migrateSettings(data: SavedSettings | null): MigrationResult {
         DEFAULT_SETTINGS,
         data,
     ) as SlidesPlusSettings;
+    for (const key of RETIRED) Reflect.deleteProperty(settings, key);
     // New extensions keep their default when others were changed before.
     settings.extensions = {
         ...DEFAULT_SETTINGS.extensions,

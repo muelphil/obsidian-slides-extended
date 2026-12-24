@@ -35,6 +35,26 @@ export function extensionFiles(host: ResourceHost, folder: string): string[] {
         .sort();
 }
 
+/** Name and first comment of a script, read without running it. */
+export function describeScript(
+    host: ResourceHost,
+    path: string,
+): InstalledExtension {
+    const text = host.readFile(path) ?? "";
+    const comment = /^\s*(?:\/\*\*?([\s\S]*?)\*\/|((?:[ \t]*\/\/.*\r?\n?)+))/;
+    const [, block, lines] = comment.exec(text) ?? [];
+    const description = (block ?? lines ?? "")
+        .replace(/^\s*(?:\/\/|\*)\s?/gm, "")
+        .replace(/\s+/g, " ")
+        .trim();
+    return {
+        id: extensionId(path),
+        name: extensionId(path),
+        description,
+        path,
+    };
+}
+
 /** The id under which a script is enabled, known without running it. */
 export function extensionId(path: string): string {
     return path.slice(path.lastIndexOf("/") + 1).replace(/\.js$/, "");

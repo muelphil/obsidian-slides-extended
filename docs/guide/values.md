@@ -6,7 +6,7 @@ Double braces print a value. A filter after `|` changes it:
 
 ```slides
 ---
-author: Ada Example
+author: John Doe
 vars:
   sites: [North, South, West]
 ---
@@ -24,7 +24,13 @@ vars:
 This is slide {{ slide.number }} of {{ slide.total }}.
 ```
 
-Your own values are below `vars`. They come from these places, and a later one wins:
+### Dates
+
+`{{ calendar.date }}` and dates in the properties, such as `date: 2026-05-13`, are printed in the format from **Settings → Authoring → Date format**. A deck can set its own with `dateFormat: D MMMM YYYY`, and `obs.format('MMMM')` changes a single one. [All letters](https://momentjs.com/docs/#/displaying/format/)
+
+### Your own
+
+They are below `vars`. They come from these places, and a later one wins:
 
 1. The defaults file
 2. The theme

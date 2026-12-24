@@ -3,7 +3,9 @@ import { dirname, join } from "node:path";
 import Mustache from "mustache";
 import type { Options, QueryString } from "../@types";
 import type { CompiledDeck } from "../core/compile";
+import { toText } from "../core/types";
 import type { MarkdownProcessor } from "../obsidian/markdownProcessor";
+import { readDeckData } from "../platform/deckData";
 import { getMediaCollector } from "../platform/mediaCollector";
 import type { SlidesHost } from "../platform/slidesHost";
 import { DEFAULTS } from "../slidesPlus-constants";
@@ -16,11 +18,12 @@ import {
     withCssExtension,
 } from "./assetResolver";
 import { md } from "./markdown";
-import { presentationPlugins } from "./presentationPlugins";
 import { RevealExporter } from "./revealExporter";
 
 /** Address of the event stream that asks browsers to reload. */
 export const LIVE_RELOAD = "/slides-plus/live";
+/** Address that extensions save their data to. */
+export const DECK_DATA = "/slides-plus/data";
 
 export class RevealRenderer {
     private processor: MarkdownProcessor;
@@ -167,13 +170,8 @@ export class RevealRenderer {
             deckDirectory,
         );
 
-        const settings = this.yaml.getTemplateSettings(options);
-
-        const { mathEngine } = settings;
-        const { pluginConfig, ...plugins } = presentationPlugins({
-            ...options,
-            ...settings,
-        });
+        const { mathEngine } = options;
+        const stored = readDeckData(filePath);
 
         const context: object = Object.assign(options, {
             title,
@@ -186,15 +184,20 @@ export class RevealRenderer {
             scriptPaths,
             remoteScriptPaths,
             base,
-            ...plugins,
             isKaTeX: mathEngine === "katex",
             isMathJax: mathEngine === "mathjax",
-            pluginConfigStr: toScriptJson(pluginConfig),
-            runtimeStr: toScriptJson(this.runtimeConfig(deck, options)),
-            behaviors: deck.behaviors.map(({ id, options, source }) => ({
-                id: JSON.stringify(id),
-                options: toScriptJson(options),
-                source: toExpression(source),
+            runtimeStr: toScriptJson(
+                this.runtimeConfig(deck, options, filePath),
+            ),
+            behaviors: deck.behaviors.map((behavior) => ({
+                source: toExpression(behavior.source),
+                rest: toScriptJson({
+                    id: behavior.id,
+                    options: behavior.options,
+                    styles: behavior.styles,
+                    stores: behavior.stores,
+                    data: behavior.stores ? stored[behavior.id] : null,
+                }),
             })),
             revealOptionsStr: toScriptJson(revealOptions),
         });
@@ -216,16 +219,30 @@ export class RevealRenderer {
     }
 
     /** Data for reveal-dist/plugin/runtime. */
-    private runtimeConfig(deck: CompiledDeck, options: Options) {
+    private runtimeConfig(
+        deck: CompiledDeck,
+        options: Options,
+        filePath: string,
+    ) {
         return {
             theme: deck.theme?.id ?? null,
             diagrams: options.diagramRenderer,
+            toolbar: options.toolbar !== false,
+            duration: seconds(options.timeForPresentation),
             // Exported decks have no server and should not show problems.
             ...(getMediaCollector().shouldCollect()
                 ? {}
-                : { live: LIVE_RELOAD, diagnostics: deck.diagnostics }),
-            slides: deck.slides.map(({ index, overlay, theme }) => ({
-                index,
+                : {
+                      live: LIVE_RELOAD,
+                      data: DECK_DATA,
+                      path: this.toExternalPath(filePath),
+                      diagnostics: deck.diagnostics,
+                  }),
+            slides: deck.slides.map(({ overlay, theme, ...slide }) => ({
+                index: slide.index,
+                h: slide.h,
+                v: slide.v,
+                headings: slide.headings,
                 overlay: this.processOverlay(overlay, options),
                 theme,
             })),
@@ -363,6 +380,15 @@ export class RevealRenderer {
             return this.findAsset(asset, searchPath, deckDirectory);
         });
     }
+}
+
+/** `500`, `45m` or `1h30m` in seconds. Null when it is something else. */
+export function seconds(value: unknown): number | null {
+    const text = toText(value).replace(/\s/g, "").toLowerCase();
+    const match = /^(?:(\d+)h)?(?:(\d+)m)?(?:(\d+)s?)?$/.exec(text);
+    if (!match) return null;
+    const [hours, minutes, rest] = match.slice(1).map((n) => Number(n ?? 0));
+    return hours * 3600 + minutes * 60 + rest || null;
 }
 
 /** JSON that cannot end the surrounding script element. */

@@ -50,11 +50,9 @@ export class RevealPreviewView extends ItemView {
             this.openInBrowser();
         });
 
-        if (settings.enableSpeakerView) {
-            this.addAction("speech", "Open speaker view", () => {
-                this.openSpeakerView();
-            });
-        }
+        this.addAction("speech", "Open speaker view", () => {
+            this.openSpeakerView();
+        });
 
         this.gridAction = this.addAction("grid", "Show grid", () => {
             settings.showGrid = !settings.showGrid;
@@ -102,13 +100,26 @@ export class RevealPreviewView extends ItemView {
     }
 
     openInBrowser() {
-        window.open(this.home);
+        window.open(this.deckUrl());
     }
 
+    /**
+     * Opens the slides and the speaker view as two windows, which follow each
+     * other. A page that opens the second one itself would be a blocked popup.
+     */
     openSpeakerView() {
+        window.open(this.deckUrl());
+        window.open(this.deckUrl("speaker"));
+    }
+
+    /** Address of the deck, at the slide that the preview shows. */
+    private deckUrl(parameter = ""): URL {
         const url = new URL(this.home);
-        url.searchParams.set("notes", "true");
-        window.open(url);
+        url.search = parameter;
+        url.hash = this.url.includes("#")
+            ? this.url.slice(this.url.indexOf("#"))
+            : "";
+        return url;
     }
 
     async toggleEditMode() {
@@ -148,8 +159,8 @@ export class RevealPreviewView extends ItemView {
 
     onMessage(msg: MessageEvent) {
         if (
-            this.isGridDrawMessage(msg.data) ||
-            this.isFocusFrameMessage(msg.data)
+            isMessage(msg.data, "slides-plus-grid-draw") ||
+            isMessage(msg.data, "slides-plus-focus-frame")
         ) {
             const frame = this.containerEl.querySelector("iframe");
             if (
@@ -159,7 +170,7 @@ export class RevealPreviewView extends ItemView {
             ) {
                 return;
             }
-            if (this.isFocusFrameMessage(msg.data)) {
+            if (isMessage(msg.data, "slides-plus-focus-frame")) {
                 frame.focus();
                 return;
             }
@@ -187,7 +198,14 @@ export class RevealPreviewView extends ItemView {
             return;
         }
 
-        const data = String(msg.data);
+        if (isMessage(msg.data, "slides-plus-speaker")) {
+            this.openSpeakerView();
+            return;
+        }
+        // Pages also send objects, for example to a speaker view.
+        if (typeof msg.data !== "string") return;
+        const data = msg.data;
+        if (!URL.canParse(data)) return;
         if (data.includes("?export")) {
             this.setUrl(data.split("?")[0]);
             return;
@@ -212,22 +230,6 @@ export class RevealPreviewView extends ItemView {
                 view.editor.setCursor({ line: line, ch: 0 });
             }
         }
-    }
-
-    isGridDrawMessage(data: unknown): boolean {
-        return (
-            typeof data === "object" &&
-            data !== null &&
-            (data as { type?: string }).type === "slides-plus-grid-draw"
-        );
-    }
-
-    isFocusFrameMessage(data: unknown): boolean {
-        return (
-            typeof data === "object" &&
-            data !== null &&
-            (data as { type?: string }).type === "slides-plus-focus-frame"
-        );
     }
 
     /** Adds the drawn area to the slide it was drawn on. */
@@ -346,6 +348,15 @@ export class RevealPreviewView extends ItemView {
             },
         });
     }
+}
+
+/** Whether a page of a deck has sent a message of this type. */
+function isMessage(data: unknown, type: string): boolean {
+    return (
+        typeof data === "object" &&
+        data !== null &&
+        (data as { type?: string }).type === type
+    );
 }
 
 /** Reveal's position of a slide, `"h,v"`. */

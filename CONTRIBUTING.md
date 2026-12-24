@@ -59,7 +59,7 @@ The order of the processors matters. For example, `LatexProcessor` runs before `
 Try them in this order:
 
 1. **A component**: a note in `components`. No code needed.
-2. **An extension** in `src/core/extensions`, for behavior that users may turn off
+2. **An extension** in `extensions/`, for behavior that users may turn off
 3. **The compiler**, for new commands and values
 4. **A processor**, for Markdown that Obsidian has and slides do not. Implement `Processor`, and add it to `MarkdownProcessor` at the right place.
 5. **The browser part**, for what happens during a presentation. New files must be listed in `reveal-dist/esbuild.config.mjs`.

@@ -1,5 +1,6 @@
 import { toText } from "../types";
 import { type Expression, ExpressionError, parseExpression } from "./parser";
+import type { Print } from "./print";
 
 export type Filter = (input: unknown, ...args: unknown[]) => unknown;
 export type Filters = Record<string, Filter>;
@@ -15,8 +16,9 @@ export function evaluate(
     source: string,
     scope: Scope,
     filters: Filters,
+    print: Print = toText,
 ): unknown {
-    return run(parseExpression(source), scope, filters);
+    return run(parseExpression(source), scope, filters, print);
 }
 
 /** Empty lists and blank text are false, so `<!--if slots.aside-->` works. */
@@ -26,8 +28,13 @@ export function truthy(value: unknown): boolean {
     return Boolean(value);
 }
 
-function run(node: Expression, scope: Scope, filters: Filters): unknown {
-    const visit = (child: Expression) => run(child, scope, filters);
+function run(
+    node: Expression,
+    scope: Scope,
+    filters: Filters,
+    print: Print,
+): unknown {
+    const visit = (child: Expression) => run(child, scope, filters, print);
     switch (node.type) {
         case "literal":
             return node.value;
@@ -49,7 +56,7 @@ function run(node: Expression, scope: Scope, filters: Filters): unknown {
         case "choice":
             return visit(truthy(visit(node.test)) ? node.yes : node.no);
         case "binary":
-            return binary(node.operator, node.left, node.right, visit);
+            return binary(node.operator, node.left, node.right, visit, print);
         case "filter":
             return applyFilter(node, visit, filters);
     }
@@ -93,6 +100,7 @@ function binary(
     left: Expression,
     right: Expression,
     visit: (child: Expression) => unknown,
+    print: Print,
 ): unknown {
     const a = visit(left);
     if (operator === "and") return truthy(a) ? visit(right) : a;
@@ -116,10 +124,10 @@ function binary(
                 ? b.some((item) => same(item, a))
                 : toText(b).includes(toText(a));
         case "~":
-            return toText(a) + toText(b);
+            return print(a) + print(b);
         case "+":
             return typeof a === "string" || typeof b === "string"
-                ? toText(a) + toText(b)
+                ? print(a) + print(b)
                 : Number(a) + Number(b);
         case "-":
             return Number(a) - Number(b);

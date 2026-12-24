@@ -25,4 +25,6 @@ The old notation still works, and both can be in one deck. Other apps show `<gri
 ## What changed
 
 - The plugin no longer downloads files when it starts. Everything is in `main.js`.
+- The chalkboard is now a [whiteboard](/guide/presenting#whiteboard), with new keys. It does not open old drawings.
+- The progress bar, the time bar and the setting for slide numbers are gone. Themes show progress and numbers, and the [speaker view](/guide/presenting#speaker-view) shows the time.
 - Exported folders contain only the libraries that slides need, about a third of the size.

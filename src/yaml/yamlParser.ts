@@ -83,12 +83,6 @@ export class YamlParser {
 
     private getPrintOptions() {
         return {
-            enableOverview: false,
-            enableChalkboard: false,
-            enableMenu: false,
-            enablePointer: false,
-            enableCustomControls: false,
-            enableTimeBar: false,
             controls: false,
         };
     }
@@ -174,24 +168,5 @@ export class YamlParser {
         const slideSettings = pick(options, revealProps);
         const merged = Object.assign({}, globalSettings, slideSettings);
         return coerceSlideNumberOption(coerceNumericRevealOptions(merged));
-    }
-
-    getTemplateSettings(options: Partial<Options>) {
-        const properties = [
-            "enableOverview",
-            "enableChalkboard",
-            "enableAudioSlideshow",
-            "enableMenu",
-            "enableCustomControls",
-            "enableTimeBar",
-            "enablePointer",
-            "enableSpeakerView",
-            "mathEngine",
-        ];
-
-        const globalSettings = pick(this.settings, properties);
-        const slideSettings = pick(options, properties);
-
-        return Object.assign({}, globalSettings, slideSettings);
     }
 }

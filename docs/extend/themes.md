@@ -9,7 +9,7 @@ A theme is a folder. It holds one file with settings, and next to it the templat
 theme: meridian
 title: Meridian
 subtitle: Clean and calm, in petrol and amber
-author: Ada Example
+author: John Doe
 ---
 
 ---
@@ -173,7 +173,6 @@ Decks can switch between themes that have the same templates. The built-in ones 
 | `wide` | A large figure |
 | `statement` | One sentence |
 | `toc` | Table of contents |
-| `references` | Cited papers |
 
 ## The overlay
 
@@ -221,7 +220,7 @@ With `extends: meridian`, these are enough to change the look:
 | `vars.accent` | Links to sections, list markers, boxes with `accent-box` |
 | `vars.tint` | Cards, code, section slides |
 | `--r-background-color`, `--r-main-color`, `--r-heading-color`, `--r-link-color` | Slide, text, headings, links |
-| `--mr-mark` | Second color: progress, quotes, line of the globe |
+| `--mr-mark` | Second color: progress, quotes |
 | `--mr-highlight` | `==highlighted==` text |
 | `--mr-line`, `--mr-quiet` | Lines of tables, gray text |
 | `--mr-on-accent` | Text on the accent color |

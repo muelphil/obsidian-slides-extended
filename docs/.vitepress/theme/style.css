@@ -45,6 +45,7 @@
 }
 
 .home-deck {
-    max-width: 1152px;
+    /* The slides are 16:9 and should fit on the screen. */
+    max-width: min(1152px, calc(90vh * 16 / 9));
     margin: 56px auto 0;
 }

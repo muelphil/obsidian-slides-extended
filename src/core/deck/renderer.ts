@@ -1,4 +1,5 @@
 import type { Filters } from "../expression/evaluate";
+import type { Print } from "../expression/print";
 import type { ReferenceIndex } from "../references";
 import { SlideReferences } from "../references";
 import type { CitationIndex } from "../references/citations";
@@ -39,7 +40,12 @@ import {
     type ResourceHost,
     toText,
 } from "../types";
-import { findHeadings, HeadingIndex, LEVELS } from "./headings";
+import {
+    findHeadings,
+    HeadingIndex,
+    LEVELS,
+    type SourceHeading,
+} from "./headings";
 import { findMistakes } from "./mistakes";
 import type { RawSlide } from "./split";
 
@@ -64,6 +70,8 @@ export interface SlideInfo {
     v: number;
     line: number;
     title: string;
+    /** Headings that apply to the slide, the highest level first. */
+    headings: SourceHeading[];
     theme: string | null;
     /** Drawn above the slide. Equal text stays mounted between slides. */
     overlay: string;
@@ -88,6 +96,7 @@ export interface DeckContext {
     themes: ThemeLibrary;
     components: ComponentLibrary;
     filters: Filters;
+    print: Print;
     /** Read `{% name %}` as well as `<!--name-->`. */
     tags: boolean;
     citations: CitationIndex;
@@ -218,6 +227,7 @@ export class DeckRenderer {
         const renderer = new MarkdownRenderer({
             components: context.components,
             filters: context.filters,
+            print: context.print,
             tags: context.tags,
             theme: draft.theme,
             base: context.base,
@@ -337,6 +347,7 @@ export class DeckRenderer {
                 v: raw.v,
                 line: draft.line,
                 title: toText(this.slideList[index].title),
+                headings: this.headings.path(index),
                 theme: theme?.id ?? null,
                 overlay,
                 vars: { ...state.vars },
@@ -463,7 +474,7 @@ export class DeckRenderer {
                     title: cssText(title),
                     subtitle: cssText(subtitle),
                     author: cssText(author),
-                    date: cssText(date),
+                    date: cssText(date && this.context.print(date)),
                 },
                 slides: { total },
             }),

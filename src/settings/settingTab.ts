@@ -8,7 +8,9 @@ import {
 import type { SlidesPlusSettings } from "../@types";
 import { type Origin, origins } from "../core/authoring/origins";
 import type { CompiledDeck } from "../core/compile";
-import { BUILTIN_EXTENSIONS, type DeckExtension } from "../core/extensions";
+import { DEFAULT_DATE_FORMAT } from "../core/expression/print";
+import type { DeckExtension, ExtensionSetting } from "../core/extensions";
+
 import { toText } from "../core/types";
 import {
     getThemeFiles,
@@ -16,8 +18,10 @@ import {
 } from "../obsidian/suggesters/ThemeSuggester";
 import {
     builtinScripts,
+    describeScript,
     extensionFiles,
-    extensionId,
+    type InstalledExtension,
+    loadExtensions,
 } from "../platform/extensionLoader";
 import type { SlidesPlusPlugin } from "../slidesPlus-Plugin";
 import { validateAssetsDirectory } from "../slidesPlus-SettingsData";
@@ -28,6 +32,8 @@ type Key = keyof SlidesPlusSettings;
 
 /** Settings in `extensions` have keys such as `extensions.laser`. */
 const EXTENSION = "extensions.";
+/** Options of extensions have keys such as `options.laser.color`. */
+const OPTION = "options.";
 
 /** Changing these changes which rows there are. */
 const STRUCTURAL = new Set<string>([
@@ -35,7 +41,6 @@ const STRUCTURAL = new Set<string>([
     "themesDirectory",
     "defaultsFile",
     "extensionsDirectory",
-    "slideNumber",
 ]);
 
 /** Names for diagram options that are always listed. */
@@ -68,6 +73,10 @@ export class SlidesPlusSettingTab extends PluginSettingTab {
 
     getControlValue(key: string): unknown {
         const { settings, obsidianUtils } = this.slides;
+        if (key.startsWith(OPTION)) {
+            const [id, name] = splitOption(key);
+            return settings.extensionOptions[id]?.[name];
+        }
         if (!key.startsWith(EXTENSION)) return settings[key as Key];
         const name = key.slice(EXTENSION.length);
         // Those of other plugins are on from the start.
@@ -78,19 +87,23 @@ export class SlidesPlusSettingTab extends PluginSettingTab {
     }
 
     async setControlValue(key: string, value: unknown): Promise<void> {
-        const { settings } = this.slides;
-        await this.slides.update(
-            key.startsWith(EXTENSION)
-                ? {
-                      ...settings,
-                      extensions: {
-                          ...settings.extensions,
-                          [key.slice(EXTENSION.length)]: value === true,
-                      },
-                  }
-                : { ...settings, [key]: value },
-        );
-        if (STRUCTURAL.has(key)) this.update();
+        const settings = { ...this.slides.settings };
+        if (key.startsWith(OPTION)) {
+            const [id, name] = splitOption(key);
+            const { extensionOptions } = settings;
+            settings.extensionOptions = {
+                ...extensionOptions,
+                [id]: { ...extensionOptions[id], [name]: value },
+            };
+        } else if (key.startsWith(EXTENSION)) {
+            settings.extensions = {
+                ...settings.extensions,
+                [key.slice(EXTENSION.length)]: value === true,
+            };
+        } else Object.assign(settings, { [key]: value });
+        await this.slides.update(settings);
+        // Options are only shown for extensions that are on.
+        if (STRUCTURAL.has(key) || key.startsWith(EXTENSION)) this.update();
     }
 
     getSettingDefinitions(): SettingDefinitionItem[] {
@@ -133,6 +146,7 @@ export class SlidesPlusSettingTab extends PluginSettingTab {
                     ),
                     aliases: ["jinja", "nunjucks", "template", "syntax"],
                 },
+                this.dateFormat(),
                 {
                     name: "Auto complete",
                     desc: "Suggest commands, arguments, templates, classes and values. HTML tags are only suggested as chosen here.",
@@ -322,128 +336,116 @@ export class SlidesPlusSettingTab extends PluginSettingTab {
     }
 
     private extensions(): Tab {
-        const { settings, obsidianUtils } = this.slides;
-        const scripts = extensionFiles(
-            obsidianUtils,
-            settings.extensionsDirectory,
-        );
-        const switches = (extensions: DeckExtension[]) =>
-            extensions.map(
-                ({ id, name, description }): SettingDefinition => ({
-                    name,
-                    desc: description,
-                    aliases: [id],
-                    control: { type: "toggle", key: EXTENSION + id },
-                }),
-            );
+        const { obsidianUtils } = this.slides;
         const { registered } = obsidianUtils;
         const replaced = new Set(registered.map(({ id }) => id));
-        const builtin = [
-            ...builtinScripts(obsidianUtils),
-            ...BUILTIN_EXTENSIONS,
-        ].filter(({ id }) => !replaced.has(id));
+        const builtin = builtinScripts(obsidianUtils).filter(
+            ({ id }) => !replaced.has(id),
+        );
+        const installed: DeckExtension[] = [...builtin, ...registered];
+        const isSimple = ({ settings }: DeckExtension) => !settings?.length;
         return {
             id: "extensions",
             name: "Extensions",
             items: [
+                ...installed
+                    .filter((extension) => !isSimple(extension))
+                    .map((extension) => this.extensionGroup(extension)),
                 {
                     type: "group",
-                    heading: "Built-in",
-                    items: switches(builtin),
+                    heading: "More extensions",
+                    items: installed
+                        .filter(isSimple)
+                        .map((extension) => extensionToggle(extension)),
                 },
-                ...(registered.length > 0
-                    ? [
-                          {
-                              type: "group" as const,
-                              heading: "From other plugins",
-                              items: switches(registered),
-                          },
-                      ]
-                    : []),
-                {
-                    type: "group",
-                    heading: "Presentation tools",
-                    items: [
-                        property("controls", "Arrows", "Buttons to navigate."),
-                        property("progress", "Progress bar", "Along the edge."),
-                        property("enableMenu", "Menu", "List of slides."),
-                        property(
-                            "enableSpeakerView",
-                            "Speaker view",
-                            "Press S to open notes and a timer.",
-                        ),
-                        property(
-                            "enableChalkboard",
-                            "Chalkboard",
-                            "Draw on a board (B) or on slides (C).",
-                        ),
-                        property(
-                            "enableOverview",
-                            "Overview",
-                            "Button that shows all slides (O).",
-                        ),
-                        property(
-                            "enableTimeBar",
-                            "Elapsed time bar",
-                            "Set “timeForPresentation” in seconds (500), minutes (55m) or hours (1h).",
-                        ),
-                        dropdown("slideNumber", "Slide numbers", {
-                            false: "Off",
-                            true: "On",
-                            "h.v": "Horizontal.Vertical",
-                            "h/v": "Horizontal/Vertical",
-                            c: "Slide count",
-                            "c/t": "Count/Total",
-                        }),
-                        {
-                            ...dropdown(
-                                "showSlideNumber",
-                                "Show slide numbers in",
-                                {
-                                    all: "All slides",
-                                    print: "Print only",
-                                    speaker: "Speaker notes only",
-                                },
-                            ),
-                            visible: () =>
-                                this.slides.settings.slideNumber !== "false",
-                        },
-                    ],
-                },
-                {
-                    type: "group",
-                    heading: "Your scripts",
-                    items: [
-                        folder(
-                            "extensionsDirectory",
-                            "Extensions folder",
-                            "Scripts here can change decks and run in Obsidian with full access. Only turn on scripts you trust.",
-                        ),
-                        ...scripts.map(
-                            (path): SettingDefinition => ({
-                                name: extensionId(path),
-                                desc: path,
-                                control: {
-                                    type: "toggle",
-                                    key: EXTENSION + extensionId(path),
-                                },
-                            }),
-                        ),
-                        text(
-                            "scripts",
-                            "Page scripts",
-                            "Scripts from the assets directory to load in every deck, separated by commas.",
-                            "my-plugin.js, utils.js",
-                        ),
-                        text(
-                            "remoteScripts",
-                            "Remote page scripts",
-                            "Addresses of scripts to load in every deck, separated by commas.",
-                            "https://cdn.example.com/lib.js",
-                        ),
-                    ],
-                },
+                this.scripts(),
             ],
+        };
+    }
+
+    /** An extension with its options below it. */
+    private extensionGroup(extension: DeckExtension): SettingDefinitionGroup {
+        const { id, name, settings = [] } = extension;
+        const isOn = () => this.getControlValue(EXTENSION + id) === true;
+        return {
+            type: "group",
+            heading: name,
+            items: [
+                extensionToggle(extension),
+                ...settings.map((setting) => ({
+                    ...optionControl(id, setting),
+                    visible: isOn,
+                })),
+            ],
+        };
+    }
+
+    /** Scripts in the vault, with the options of those that are on. */
+    private scripts(): SettingDefinitionGroup {
+        const { settings, obsidianUtils } = this.slides;
+        const loaded = new Map(
+            loadExtensions(
+                obsidianUtils,
+                settings.extensionsDirectory,
+                settings.extensions,
+            ).extensions.map((extension) => [extension.path, extension]),
+        );
+        const rows = extensionFiles(
+            obsidianUtils,
+            settings.extensionsDirectory,
+        ).flatMap((path): SettingDefinition[] => {
+            const extension: InstalledExtension =
+                loaded.get(path) ?? describeScript(obsidianUtils, path);
+            const { id, settings: options = [] } = extension;
+            return [
+                extensionToggle(extension, path),
+                ...options.map((setting) => optionControl(id, setting)),
+            ];
+        });
+        return {
+            type: "group",
+            heading: "Your scripts",
+            items: [
+                folder(
+                    "extensionsDirectory",
+                    "Extensions folder",
+                    "Each script here is an extension of your own. Scripts can change decks and run in Obsidian with full access, so only turn on those you trust.",
+                ),
+                ...rows,
+                text(
+                    "scripts",
+                    "Page scripts",
+                    "Scripts from the assets directory to load in every deck, separated by commas.",
+                    "my-plugin.js, utils.js",
+                ),
+                text(
+                    "remoteScripts",
+                    "Remote page scripts",
+                    "Addresses of scripts to load in every deck, separated by commas.",
+                    "https://cdn.example.com/lib.js",
+                ),
+            ],
+        };
+    }
+
+    private dateFormat(): SettingDefinition {
+        return {
+            name: "Date format",
+            desc: "For dates without a format of their own. A single one is set with {{ calendar.date | obs.format('D MMMM YYYY') }}, a deck sets “dateFormat”.",
+            aliases: ["moment", "day", "month", "calendar"],
+            render: (setting) => {
+                const sample = setting.descEl.createDiv();
+                sample.appendText("Today: ");
+                setting.addMomentFormat((format) =>
+                    format
+                        .setDefaultFormat(DEFAULT_DATE_FORMAT)
+                        .setValue(this.slides.settings.dateFormat)
+                        .setSampleEl(sample.createEl("b"))
+                        .onChange((value) => {
+                            void this.setControlValue("dateFormat", value);
+                        }),
+                );
+            },
         };
     }
 
@@ -457,6 +459,11 @@ export class SlidesPlusSettingTab extends PluginSettingTab {
                     split: "Split workspace",
                     sidebar: "Right sidebar",
                 }),
+                toggle(
+                    "toolbar",
+                    "Buttons in presentations",
+                    "Slide menu, overview, whiteboard and speaker view, in the corner. They appear when the mouse moves.",
+                ),
                 toggle(
                     "autoReload",
                     "Auto reload",
@@ -582,6 +589,35 @@ export class SlidesPlusSettingTab extends PluginSettingTab {
             },
         };
     }
+}
+
+function extensionToggle(
+    { id, name, description = "" }: DeckExtension,
+    path = "",
+): SettingDefinition {
+    return {
+        name,
+        desc: [description, path].filter(Boolean).join(" · "),
+        aliases: [id],
+        control: { type: "toggle", key: EXTENSION + id },
+    };
+}
+
+function optionControl(id: string, setting: ExtensionSetting) {
+    const { id: option, name, description: desc = "", ...control } = setting;
+    const { default: defaultValue, ...rest } = control;
+    return {
+        name,
+        desc,
+        aliases: [id, option],
+        control: { ...rest, key: `${OPTION}${id}.${option}`, defaultValue },
+    } as SettingDefinition;
+}
+
+/** `options.laser.color` is the option `color` of `laser`. */
+function splitOption(key: string): [id: string, option: string] {
+    const at = key.lastIndexOf(".");
+    return [key.slice(OPTION.length, at), key.slice(at + 1)];
 }
 
 function folder(

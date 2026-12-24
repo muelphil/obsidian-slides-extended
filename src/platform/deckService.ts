@@ -1,8 +1,8 @@
 import { type CompiledDeck, compileDeck } from "../core/compile";
 import type { SlideInfo } from "../core/deck/renderer";
-import { BUILTIN_EXTENSIONS, type DeckExtension } from "../core/extensions";
+import type { DeckExtension, ExtensionChoices } from "../core/extensions";
 import { splitFrontmatter } from "../core/resources/frontmatter";
-import type { CompilerSettings, Dict } from "../core/types";
+import type { CompilerSettings } from "../core/types";
 import type { YamlParser } from "../yaml/yamlParser";
 import {
     builtinScripts,
@@ -53,7 +53,6 @@ export class DeckService {
             }
         }
         const all: DeckExtension[] = [
-            ...BUILTIN_EXTENSIONS,
             ...builtinScripts(this.host),
             ...this.installed.extensions,
             ...this.host.registered,
@@ -92,7 +91,7 @@ export class DeckService {
                 settings: this.settings(),
                 separators: (merged) => this.yaml.getSlideOptions(merged),
                 extensions: this.extensions(),
-                enabled: this.enabled(properties),
+                choices: this.choices(),
             }),
             firstLine: text.slice(0, offset).split("\n").length - 1,
         };
@@ -100,15 +99,15 @@ export class DeckService {
         return deck;
     }
 
-    /** `enablePointer` is what the laser pointer was called before. */
-    private enabled(properties: Dict): Record<string, boolean> {
-        const { extensions, enablePointer } = this.host.getSettings();
-        const laser =
-            extensions.laser ||
-            enablePointer ||
-            properties.enablePointer === true;
+    private choices(): ExtensionChoices {
+        const { extensions, extensionOptions } = this.host.getSettings();
+        // Those of other plugins are on from the start.
         const added = this.host.registered.map(({ id }) => [id, true] as const);
-        return { ...Object.fromEntries(added), ...extensions, laser };
+        return {
+            enabled: { ...Object.fromEntries(added), ...extensions },
+            options: extensionOptions,
+            trusted: builtinScripts(this.host).map(({ id }) => id),
+        };
     }
 
     /** A separator at the very end does not start another slide. */
@@ -136,6 +135,7 @@ export class DeckService {
                 },
             },
             liquidTags: settings.liquidTags,
+            dateFormat: settings.dateFormat,
         };
     }
 }
