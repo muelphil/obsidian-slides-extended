@@ -12,28 +12,59 @@ export interface CommandToken {
     start: number;
     end: number;
     name: string;
+    /** Written as `{% name %}` instead of `<!--name-->`. */
+    tag: boolean;
+    /** Length of the marks around it, such as `<!--` and `-->`. */
+    open: number;
+    close: number;
     /** `<!--name-end-->`, `<!--nameend-->`, `<!--endname-->` or `<!--/name-->`. */
     closes: boolean;
     args: string;
+    /** `{% assign x = expression %}`, where the value is never plain text. */
+    assigns: boolean;
     /** Offsets of the name and of `args` in the source. */
     nameStart: number;
     argsStart: number;
     /** The comment is the only thing on its line. */
     alone: boolean;
+    /** `{%-` and `-%}` remove the space next to them. */
+    trimBefore: boolean;
+    trimAfter: boolean;
+}
+
+export interface TokenizerOptions {
+    isCommand: IsCommand;
+    /** Read `{% name %}` as well. */
+    tags?: boolean;
+    /** Called for a tag that is no command. It stays in the text. */
+    onUnknownTag?: (tag: string) => void;
 }
 
 /** Which names are commands. Everything else stays an ordinary comment. */
 export type IsCommand = (name: string) => boolean;
 
-const COMMENT = /<!--\s*(\.?\/?[A-Za-z][\w-]*)(:?)(?=\s|-->|\[\[)([\s\S]*?)-->/;
-const VALUE = /(?<!\\)\{\{([^{}]*(?:\{[^{}]*\}[^{}]*)*)\}\}/;
-const SCANNER = new RegExp(`${COMMENT.source}|${VALUE.source}`, "g");
+const COMMENT =
+    /<!--\s*(?<name>\.?\/?[A-Za-z][\w-]*):?(?=\s|-->|\[\[)(?<args>[\s\S]*?)-->/;
+const VALUE = /(?<!\\)\{\{(?<value>[^{}]*(?:\{[^{}]*\}[^{}]*)*)\}\}/;
+const TAG =
+    /(?<!\\)\{%-?\s*(?<tagName>\/?[A-Za-z](?:[\w-]*\w)?)(?=\s|-?%\}|\[\[)(?<tagArgs>[\s\S]*?)-?%\}/;
+const COMMENTS = new RegExp(`${COMMENT.source}|${VALUE.source}`, "g");
+const COMMENTS_AND_TAGS = new RegExp(`${COMMENTS.source}|${TAG.source}`, "g");
+
+/** Names from Liquid and Jinja. `end…` is an end marker in any case. */
+const TAG_ALIASES: Record<string, string> = {
+    elsif: "elseif",
+    elif: "elseif",
+    assign: "set",
+};
 
 /**
- * Split Markdown into text, `{{ values }}` and recognized comment commands.
+ * Split Markdown into text, `{{ values }}` and commands, which are recognized
+ * comments and, when they are turned on, Liquid tags.
  * Code, math and unknown comments are text.
  */
-export function tokenize(source: string, isCommand: IsCommand): Token[] {
+export function tokenize(source: string, options: TokenizerOptions): Token[] {
+    const { isCommand, tags = false, onUnknownTag } = options;
     const withoutCode = blank(source, codeRanges(source));
     const math = mathRanges(withoutCode);
     const tokens: Token[] = [];
@@ -47,30 +78,55 @@ export function tokenize(source: string, isCommand: IsCommand): Token[] {
         cursor = token.end;
     };
 
-    for (const match of withoutCode.matchAll(SCANNER)) {
+    for (const match of withoutCode.matchAll(
+        tags ? COMMENTS_AND_TAGS : COMMENTS,
+    )) {
         const start = match.index;
         const end = start + match[0].length;
-        const [, rawName, , rawArgs, value] = match;
-
-        if (value !== undefined) {
-            const inMath = math.some((r) => r.start <= start && end <= r.end);
-            if (!inMath) push({ type: "value", start, end, source: value });
+        const { name, args, value, tagName, tagArgs } = match.groups ?? {};
+        const isComment = name !== undefined;
+        // Braces are common in math, comments are not.
+        if (!isComment && math.some((r) => r.start <= start && end <= r.end)) {
             continue;
         }
-        const command = resolveName(rawName, isCommand);
+        if (value !== undefined) {
+            push({ type: "value", start, end, source: value });
+            continue;
+        }
+        const tag = !isComment;
+        const rawName = name ?? tagName;
+        const command = resolveName(
+            (tag && TAG_ALIASES[rawName]) || rawName,
+            isCommand,
+        );
         // Offsets are shared, so code-like text in arguments survives masking.
-        const written = source.slice(end - 3 - rawArgs.length, end - 3);
-        const args = written.trim();
-        if (!command || !isPlausible(command, args)) continue;
+        const trimBefore = tag && source[start + 2] === "-";
+        const trimAfter = tag && source[end - 3] === "-";
+        const close = tag && !trimAfter ? 2 : 3;
+        const written = source.slice(
+            end - close - (args ?? tagArgs).length,
+            end - close,
+        );
+        const text = written.trim();
+        if (!command || (!tag && !isPlausible(command, text))) {
+            if (tag) onUnknownTag?.(match[0]);
+            continue;
+        }
         push({
             type: "command",
             start,
             end,
             ...command,
-            args,
-            nameStart: source.indexOf(command.name, start),
-            argsStart: end - 3 - written.trimStart().length,
+            tag,
+            open: tag ? (trimBefore ? 3 : 2) : 4,
+            close,
+            args: text,
+            assigns: rawName === "assign",
+            nameStart: Math.max(start, source.indexOf(command.name, start)),
+            argsStart: end - close - written.trimStart().length,
             alone: isAlone(source, start, end),
+            trimBefore,
+            trimAfter,
         });
     }
     if (cursor < source.length) {

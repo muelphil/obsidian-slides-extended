@@ -21,8 +21,10 @@ export interface CompilerSettings {
     defaultsFile: string;
     /** Folder that citations resolve in. Empty means the whole vault. */
     citationsDirectory: string;
-    /** Lowest layer of the deck property `references`. */
-    references?: Dict;
+    /** Lowest layer of deck properties, such as `footnotes` and `citations`. */
+    deckDefaults?: Dict;
+    /** Understand `{% if %}` as well as `<!--if-->`. */
+    liquidTags?: boolean;
 }
 
 export type Severity = "error" | "warning";

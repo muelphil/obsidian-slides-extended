@@ -9,8 +9,10 @@ props:
   gap:
     default: 1em
   class: ""
+  style:
+    description: CSS for the outer element
 ---
-<div class="se-quadrants {{ props.class }}" style="gap: {{ props.gap }}">
+<div class="se-quadrants {{ props.class }}" style="gap: {{ props.gap }}; {{ props.style }}">
 <!--for name in ["nw", "ne", "sw", "se"]-->
 <div {{ slotAttributes[name] }}>
 

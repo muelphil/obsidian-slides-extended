@@ -33,7 +33,7 @@ export function readingView(options: ReadingViewOptions) {
         const { text, lineStart, lineEnd } = section;
         const lines = text.split("\n");
         const source = lines.slice(lineStart, lineEnd + 1).join("\n");
-        if (!/<!--|\{\{|\[[^\]]*@/.test(source)) return;
+        if (!/<!--|\{[{%]|\[[^\]]*@/.test(source)) return;
         const note = options.open(context.sourcePath, text);
         if (!note) return;
         const start = lines.slice(0, lineStart).join("\n").length;
@@ -115,8 +115,8 @@ function markHtml(text: string, mark: Mark, note: AuthoredNote): string {
     }));
     const label = replaceParts(
         text,
-        mark.start + "<!--".length,
-        mark.end - "-->".length,
+        mark.start + mark.open,
+        mark.end - mark.close,
         links,
         escapeHtml,
     );

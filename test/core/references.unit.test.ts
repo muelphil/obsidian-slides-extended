@@ -11,11 +11,14 @@ const files = {
 };
 const settings = { citationsDirectory: "Papers" };
 
-function deck(slides: string[], references: object = {}) {
+function deck(
+    slides: string[],
+    properties: { footnotes?: object; citations?: object } = {},
+) {
     return compile(slides.join("\n---\n"), {
         files,
         settings,
-        properties: { references },
+        properties,
     });
 }
 
@@ -42,14 +45,14 @@ describe("footnotes", () => {
     it("count through the deck when asked to", () => {
         expect(
             texts(["A[^a]", "B[^b] and A again[^a]", "[^a]: One\n[^b]: Two"], {
-                numbering: "deck",
+                footnotes: { numbering: "deck" },
             }),
         ).toEqual(["A1 1 One", "B2 and A again1 2 Two 1 One"]);
     });
 
     it("keep their number where the text is written on a later slide", () => {
         const slides = ["A[^a]", "B[^b] A[^a]\n\n[^a]: One\n[^b]: Two"];
-        expect(texts(slides, { numbering: "deck" })).toEqual([
+        expect(texts(slides, { footnotes: { numbering: "deck" } })).toEqual([
             "A1 1 One",
             "B2 A1 2 Two 1 One",
         ]);
@@ -94,12 +97,13 @@ describe("footnotes", () => {
 describe("citations", () => {
     it.each([
         ["text", "By Zang (2024), p. 3"],
+        ["number", "By &#91;1, p. 3&#93;"],
         ["footnote", "By 1 1 Zang (2024). On things, p. 3"],
         ["both", "By Zang (2024), p. 31 1 Zang (2024). On things, p. 3"],
-    ])("have the style %s", (citations, expected) => {
-        expect(texts(["By [@zang2024, p. 3]"], { citations })).toEqual([
-            expected,
-        ]);
+    ])("have the style %s", (style, expected) => {
+        expect(
+            texts(["By [@zang2024, p. 3]"], { citations: { style } }),
+        ).toEqual([expected]);
     });
 
     it("can differ from the deck's style", () => {
@@ -113,48 +117,67 @@ describe("citations", () => {
             texts(
                 ["A[^1] b<!--cite [[Zang]]-->\n\n[^1]: <!--cite [[Zang]]-->"],
                 {
-                    citations: "footnote",
-                    numbering: "deck",
+                    citations: { style: "footnote" },
+                    footnotes: { numbering: "deck" },
                 },
             ),
         ).toEqual(["A1 b1 1 Zang (2024). On things"]);
     });
 });
 
-describe("references", () => {
+describe("lists", () => {
     const slides = ["[@zang2024]^[Note]", "[@team] [@hu2026]"];
 
-    it("lists everything, with links to the slides", () => {
+    it("have the cited papers, without ordinary footnotes", () => {
         const result = texts([...slides, "<!--references slides=true-->"]);
         expect(result[2]).toBe(
-            "Li Zang (2024). On things 1 Note 1 Li Zang, Bo Hu, Cy Ek (2025). Together 2 Bo Hu (2026). Others 2",
+            "Li Zang (2024). On things 1 Li Zang, Bo Hu, Cy Ek (2025). Together 2 Bo Hu (2026). Others 2",
         );
     });
 
-    it("can list one kind, before the slides that use it", () => {
+    it("have papers that are only cited in footnotes", () => {
+        const result = texts(["A^[[@zang2024]]", "<!--references-->"]);
+        expect(result[1]).toBe("Li Zang (2024). On things");
+    });
+
+    it("count citations through the deck, apart from footnotes", () => {
+        const result = texts(
+            ["^[Note] [@zang2024]", "[@hu2026] [@zang2024]^[B]"],
+            { citations: { style: "number" } },
+        );
+        expect(result).toEqual([
+            "1 &#91;1&#93; 1 Note",
+            "&#91;2&#93; &#91;1&#93;1 1 B",
+        ]);
+    });
+
+    it("can have all footnotes, before the slides that use them", () => {
         const result = texts([
-            "<!--references show=footnotes-->",
+            "<!--footnotes all=true-->",
             "[@zang2024]^[Note]",
         ]);
-        expect(result[0]).toBe("Note");
+        expect(result[0]).toBe("Note 2");
     });
 
     it("are values, so a slide can show them itself", () => {
         const [body] = bodies(
             deck([
-                "A^[Note]\n\n<!--for item in references.slide-->{{ item.number }}: {{ item.text }}<!--forend-->",
+                "A^[Note]\n\n<!--for item in footnotes.slide-->{{ item.number }}: {{ item.text }}<!--forend-->",
             ]),
         );
         expect(body).toContain("1: Note");
         expect(body).not.toContain("se-footer");
     });
 
-    it("warns when footnotes are shown nowhere", () => {
-        const hidden = deck(["A^[Note]"], { footer: false });
+    it("warn when footnotes are shown nowhere", () => {
+        const footnotes = { footer: false };
+        const hidden = deck(["A^[Note]"], { footnotes });
         expect(hidden.markdown).not.toContain(">Note");
         expect(hidden.diagnostics).toMatchObject([{ slide: 1 }]);
-        const listed = deck(["A^[Note]", "<!--references-->"], {
-            footer: false,
+        const wrong = deck(["A^[Note]", "<!--references-->"], { footnotes });
+        expect(wrong.diagnostics).toHaveLength(1);
+        const listed = deck(["A^[Note]", "<!--footnotes all=true-->"], {
+            footnotes,
         });
         expect(listed.diagnostics).toEqual([]);
     });
@@ -169,7 +192,7 @@ describe("slots", () => {
         );
         expect(body.match(/<div class="se-slot[^>]*>/g)).toEqual([
             '<div class="se-slot">',
-            '<div class="se-slot card se-colored" style="background: #901a1e; color: white">',
+            '<div class="se-slot card" style="background: #901a1e; color: white">',
             '<div class="se-slot">',
             '<div class="se-slot">',
         ]);

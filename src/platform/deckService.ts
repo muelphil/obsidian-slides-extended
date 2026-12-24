@@ -111,11 +111,14 @@ export class DeckService {
             componentsDirectory: settings.componentsDirectory,
             defaultsFile: settings.defaultsFile,
             citationsDirectory: settings.citationsDirectory,
-            references: {
-                numbering: settings.referenceNumbering,
-                citations: settings.citationStyle,
-                footer: settings.referenceFooter,
+            deckDefaults: {
+                footnotes: {
+                    numbering: settings.footnoteNumbering,
+                    footer: settings.footnoteFooter,
+                },
+                citations: { style: settings.citationStyle },
             },
+            liquidTags: settings.liquidTags,
         };
     }
 }

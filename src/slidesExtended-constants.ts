@@ -47,9 +47,10 @@ export const DEFAULT_SETTINGS: SlidesExtendedSettings = {
     diagramRenderer: "pele",
     editorPreviews: true,
     editorColors: false,
-    referenceNumbering: "slide",
+    liquidTags: true,
+    footnoteNumbering: "slide",
+    footnoteFooter: true,
     citationStyle: "text",
-    referenceFooter: true,
 };
 export const DEFAULTS: Options = {
     bg: "",

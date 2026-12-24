@@ -6,8 +6,10 @@ slots:
 props:
   caption: ""
   class: ""
+  style:
+    description: CSS for the outer element
 ---
-<figure class="se-figure {{ props.class }}">
+<figure class="se-figure {{ props.class }}" style="{{ props.style }}">
 
 {{ slots.default }}
 

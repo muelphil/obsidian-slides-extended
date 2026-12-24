@@ -30,10 +30,11 @@ export class SlidePreview {
     markdown(source: string): Preview {
         return this.remember(source, () => {
             const errors: string[] = [];
-            const { components, filters, themes } = this.deck;
+            const { components, filters, tags, themes } = this.deck;
             const renderer = new MarkdownRenderer({
                 components,
                 filters,
+                tags,
                 theme: themes.get(this.slide.theme),
                 base: "",
                 report: (message) => errors.push(message),

@@ -1,8 +1,8 @@
 ---
-description: One entry of the footnotes or the list of references
+description: One footnote or cited paper
 props:
   item:
-    description: "Entry of references.slide or references.all"
+    description: "Entry of citations.all or footnotes.slide"
   full:
     default: false
     description: Name every author

@@ -93,3 +93,46 @@
     user-select: text;
     white-space: pre-wrap;
 }
+
+/* Tabs of the settings. See `src/settings/tabs.ts`. */
+@each $tab in authoring, themes, diagrams, extensions, preview, export {
+    .se-settings:not([data-se-tab="#{$tab}"]) .se-tab-#{$tab} {
+        display: none;
+    }
+}
+
+.se-settings .se-settings-tabs {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--size-4-1);
+    justify-content: flex-start;
+    margin-bottom: var(--size-4-4);
+    padding: var(--size-4-2) 0 0;
+    border: 0;
+    border-bottom: 1px solid var(--background-modifier-border);
+    border-radius: 0;
+    background: var(--modal-background, var(--background-primary));
+
+    button {
+        height: auto;
+        padding: var(--size-4-2) var(--size-4-3);
+        border-bottom: 2px solid transparent;
+        border-radius: 0;
+        background: none;
+        box-shadow: none;
+        color: var(--text-muted);
+
+        &:hover {
+            color: var(--text-normal);
+        }
+
+        &[aria-selected="true"] {
+            border-bottom-color: var(--interactive-accent);
+            color: var(--text-normal);
+            font-weight: var(--font-semibold);
+        }
+    }
+}

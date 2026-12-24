@@ -87,6 +87,8 @@ export interface DeckContext {
     themes: ThemeLibrary;
     components: ComponentLibrary;
     filters: Filters;
+    /** Read `{% name %}` as well as `<!--name-->`. */
+    tags: boolean;
     citations: CitationIndex;
     references: ReferenceIndex;
     /** Footnotes of all slides, also of those that are left out. */
@@ -148,15 +150,11 @@ export class DeckRenderer {
     /** Notes that nobody can read are most likely a mistake. */
     private checkReferences(): void {
         const { references, report, enter } = this.context;
-        const { options, listed } = references;
-        if (options.footer || listed) return;
-        const hidden = references
-            .all()
-            .find(({ kind, number }) => kind === "footnote" || number !== null);
-        if (!hidden) return;
-        enter(hidden.slides[0].number);
+        const slide = references.hiddenFootnote();
+        if (slide === null) return;
+        enter(slide);
         report(
-            "Footnotes are not shown. Add <!--references--> to a slide, or set “footer: true” below “references”",
+            "Footnotes are not shown. Add <!--footnotes all=true--> to a slide, or set “footer: true” below “footnotes”",
         );
     }
 
@@ -196,17 +194,18 @@ export class DeckRenderer {
             index: context.references,
             citations: context.citations,
             slide: { number: index + 1, href: draft.raw.href },
-            footnotes: [draft.footnotes, context.definitions],
+            definitions: [draft.footnotes, context.definitions],
             renderText: (note) =>
                 renderer.render(renderer.parse(note).nodes, scope).trim(),
             parseArgs,
         });
-        const scope = this.createScope(draft.theme, index, state.vars).with({
-            references: references.values,
-        });
+        const scope = this.createScope(draft.theme, index, state.vars).with(
+            references.values,
+        );
         const renderer = new MarkdownRenderer({
             components: context.components,
             filters: context.filters,
+            tags: context.tags,
             theme: draft.theme,
             base: context.base,
             report,

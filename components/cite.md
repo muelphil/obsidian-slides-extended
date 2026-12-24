@@ -10,7 +10,9 @@ props:
     description: Page or section
   style:
     description: Only here, instead of the deck's own style
-    values: [text, footnote, both]
-# `paper`, `number` and `style` are supplied by the engine.
+    values: [text, number, footnote, both]
+# `paper`, `style`, `number` and `footnote` are supplied by the engine.
+inject:
+  page: "props.locator ? ', ' ~ props.locator : ''"
 ---
-<a class="se-cite{{ paper.found ? '' : ' se-cite-missing' }}" <!--if paper.url-->href="{{ paper.url }}" target="_blank" <!--ifend-->title="{{ paper.title | attribute }}"><!--if style != 'footnote'-->{{ paper.label }}{{ paper.year ? ' (' ~ paper.year ~ ')' : '' }}{{ props.locator ? ', ' ~ props.locator : '' }}<!--ifend--><!--if number--><sup class="se-ref">{{ number }}</sup><!--ifend--></a>
+<a class="se-cite{{ paper.found ? '' : ' se-cite-missing' }}" <!--if paper.url-->href="{{ paper.url }}" target="_blank" <!--ifend-->title="{{ paper.title | attribute }}"><!--if number-->&#91;{{ number }}{{ page }}&#93;<!--elseif style != 'footnote'-->{{ paper.label }}{{ paper.year ? ' (' ~ paper.year ~ ')' : '' }}{{ page }}<!--ifend--><!--if footnote--><sup class="se-ref">{{ footnote }}</sup><!--ifend--></a>

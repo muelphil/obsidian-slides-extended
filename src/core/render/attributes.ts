@@ -114,8 +114,5 @@ function styleAttributes(args: Dict): Dict {
         else styles.push(`${STYLE_NAMES[key] ?? key}: ${toText(value)}`);
     }
     if (styles.length > 0) attributes.style = styles.join("; ");
-    // Headings and bold text have colors of their own in most themes.
-    return args.color === undefined
-        ? attributes
-        : mergeAttributes(attributes, { class: "se-colored" });
+    return attributes;
 }
