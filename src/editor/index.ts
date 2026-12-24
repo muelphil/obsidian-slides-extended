@@ -1,4 +1,4 @@
-import type { SlidesExtendedPlugin } from "../slidesExtended-Plugin";
+import type { SlidesPlusPlugin } from "../slidesPlus-Plugin";
 import { openNote } from "./authoring";
 import { livePreview } from "./livePreview";
 import { fileOpener } from "./openFile";
@@ -6,7 +6,7 @@ import { readingView } from "./readingView";
 import { SlideSuggest } from "./suggest";
 
 /** Support for slide syntax in Obsidian's editor and Reading View. */
-export function registerAuthoring(plugin: SlidesExtendedPlugin): void {
+export function registerAuthoring(plugin: SlidesPlusPlugin): void {
     const open = (path: string, text: string) =>
         openNote(plugin.obsidianUtils, path, text);
     const showResults = () => plugin.settings.editorPreviews;

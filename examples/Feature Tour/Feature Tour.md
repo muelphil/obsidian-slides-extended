@@ -1,6 +1,6 @@
 ---
 theme: meridian
-title: Slides Extended
+title: Slides++
 subtitle: Everything a deck can do, in one deck
 author: Ada Example
 date: 2026-12-24
@@ -12,7 +12,7 @@ vars:
 extensions:
   laser: { key: Q, color: "#e8963a" }
 ---
-# Slides Extended
+# Slides++
 
 note:
 This is a speaker note. Press S to open the speaker view.
@@ -379,7 +379,7 @@ More than two sites, so this line shows.
 Too few sites.
 {% endif %}
 
-> [!info] Settings → Slides Extended → Authoring → Liquid tags
+> [!info] Settings → Slides++ → Authoring → Liquid tags
 > Every command and component also works as `{% … %}` while this is on. When you see the tags themselves above, it is off.
 
 ---

@@ -1,6 +1,6 @@
 import { parse } from "yaml";
 import { splitFrontmatter } from "../src/core/resources/frontmatter";
-import { DEFAULT_SETTINGS } from "../src/slidesExtended-constants";
+import { DEFAULT_SETTINGS } from "../src/slidesPlus-constants";
 import { YamlParser } from "../src/yaml/yamlParser";
 
 const parser = new YamlParser(DEFAULT_SETTINGS);

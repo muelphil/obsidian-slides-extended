@@ -1,5 +1,6 @@
 import { addIcon, Notice, Plugin, type TAbstractFile } from "obsidian";
-import type { SlidesExtendedSettings } from "./@types";
+import * as packedFiles from "packed-files";
+import type { SlidesPlusSettings } from "./@types";
 import type { DeckExtension } from "./core/extensions";
 import { registerAuthoring } from "./editor";
 import { EmbeddedSlideProcessor } from "./obsidian/embeddedSlideProcessor";
@@ -11,23 +12,23 @@ import {
     RevealPreviewView,
 } from "./reveal/revealPreviewView";
 import { RevealServer } from "./reveal/revealServer";
-import { SlidesExtendedSettingTab } from "./settings/settingTab";
+import { SlidesPlusSettingTab } from "./settings/settingTab";
 import {
     DEFAULT_SETTINGS,
     ICON_DATA,
     REFRESH_ICON,
-} from "./slidesExtended-constants";
-import { SlidesExtendedDistribution } from "./slidesExtended-Distribution";
-import { migrateSettings } from "./slidesExtended-SettingsData";
+} from "./slidesPlus-constants";
+import { unpackFiles } from "./slidesPlus-Files";
+import { migrateSettings, type SavedSettings } from "./slidesPlus-SettingsData";
 
-export class SlidesExtendedPlugin extends Plugin {
-    settings: SlidesExtendedSettings;
+export class SlidesPlusPlugin extends Plugin {
+    settings: SlidesPlusSettings;
     obsidianUtils: ObsidianUtils;
     /** Extensions of other plugins. They outlive a change of settings. */
     private readonly registered: DeckExtension[] = [];
 
     private revealServer: RevealServer;
-    private settingTab: SlidesExtendedSettingTab;
+    private settingTab: SlidesPlusSettingTab;
     private autoCompleteSuggester: AutoCompleteSuggest;
     private target: TAbstractFile;
     private slideProcessor: EmbeddedSlideProcessor;
@@ -51,6 +52,8 @@ export class SlidesExtendedPlugin extends Plugin {
             this.settings,
             this.registered,
         );
+
+        await this.unpack();
 
         this.registerView(
             REVEAL_PREVIEW_VIEW,
@@ -125,7 +128,7 @@ export class SlidesExtendedPlugin extends Plugin {
             callback: async () => this.revealServer.start(),
         });
 
-        this.settingTab = new SlidesExtendedSettingTab(this.app, this);
+        this.settingTab = new SlidesPlusSettingTab(this.app, this);
         this.addSettingTab(this.settingTab);
         this.app.workspace.onLayoutReady(() => {
             void this.layoutReady();
@@ -140,7 +143,7 @@ export class SlidesExtendedPlugin extends Plugin {
             this.obsidianUtils.markdownProcessor.postProcess,
         );
         // Other plugins may have loaded before this one.
-        this.app.workspace.trigger("slides-extended:ready", this);
+        this.app.workspace.trigger("slides-plus:ready", this);
     }
 
     /**
@@ -165,49 +168,24 @@ export class SlidesExtendedPlugin extends Plugin {
         return this.serverUrl;
     }
 
-    layoutReady = async () => {
-        const version = this.manifest.version;
-        const distribution = new SlidesExtendedDistribution(this);
-
-        console.debug(
-            "Slides Extended v%s, needsReload=%s",
-            version,
-            distribution.isOutdated(),
-        );
-        if (distribution.isOutdated()) {
-            try {
-                await distribution.update();
-                console.debug("Slides Extended updated to v%s", version);
-            } catch (err) {
-                console.error(
-                    "Slides Extended failed to update distribution files",
-                    err,
-                );
-                if (distribution.isPresent()) {
-                    new Notice(
-                        "Slides Extended: failed to update to the latest version. " +
-                            "Try reinstalling the plugin to fix this (export your settings from the plugin's settings tab first).",
-                        0,
-                    );
-                } else {
-                    new Notice(
-                        "Slides Extended: failed to install distribution files. The preview server can't start. " +
-                            "Try reinstalling the plugin (export your settings from the plugin's settings tab first).",
-                        0,
-                    );
-                    return;
-                }
-            }
+    private async unpack(): Promise<void> {
+        try {
+            await unpackFiles(this.obsidianUtils.pluginDirectory, packedFiles);
+        } catch (error) {
+            console.error("Slides++: cannot write the plugin files", error);
+            new Notice(
+                "Slides++: cannot write to the plugin folder, so slides may not show. Check that it is not read-only, then restart Obsidian.",
+                0,
+            );
         }
+    }
 
+    layoutReady = async () => {
         try {
             this.configureServer();
             await this.initServer();
         } catch (err) {
-            console.error(
-                "Slides Extended failed to start the preview server,",
-                err,
-            );
+            console.error("Slides++ failed to start the preview server,", err);
         }
 
         this.autoCompleteSuggester = new AutoCompleteSuggest(this.app);
@@ -347,26 +325,38 @@ export class SlidesExtendedPlugin extends Plugin {
     }
 
     onunload() {
-        console.debug("unloading Slides Extended");
+        console.debug("unloading Slides++");
         void this.stopServer();
     }
 
     async loadSettings() {
-        const data = (await this.loadData()) as Partial<
-            SlidesExtendedSettings & { themeDirectory?: string }
-        > | null;
+        const data = ((await this.loadData()) ??
+            (await this.loadPreviousSettings())) as SavedSettings | null;
         const { settings, migratedAssetsDirectory } = migrateSettings(data);
         this.settings = settings;
         if (migratedAssetsDirectory) {
             new Notice(
-                `Slides Extended: assets directory was not set — defaulting to "${DEFAULT_SETTINGS.assetsDirectory}"`,
+                `Slides++: assets directory was not set — defaulting to "${DEFAULT_SETTINGS.assetsDirectory}"`,
             );
+        }
+    }
+
+    /** This plugin grew out of Slides Extended. Its settings still fit. */
+    private async loadPreviousSettings(): Promise<unknown> {
+        const { adapter, configDir } = this.app.vault;
+        const file = `${configDir}/plugins/slides-extended/data.json`;
+        try {
+            if (!(await adapter.exists(file))) return null;
+            return JSON.parse(await adapter.read(file));
+        } catch (error) {
+            console.error("Slides++: cannot read", file, error);
+            return null;
         }
     }
 
     async saveSettings() {
         await this.saveData(this.settings);
-        console.debug("Slides Extended: settings saved");
+        console.debug("Slides++: settings saved");
 
         await this.stopServer();
 
@@ -388,7 +378,7 @@ export class SlidesExtendedPlugin extends Plugin {
         }
     }
 
-    async update(newSettings: SlidesExtendedSettings) {
+    async update(newSettings: SlidesPlusSettings) {
         this.settings = newSettings;
         this.applyEditorColors();
         await this.saveSettings();

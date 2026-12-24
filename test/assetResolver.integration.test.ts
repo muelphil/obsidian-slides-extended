@@ -2,7 +2,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { FileSystemAdapter } from "obsidian";
-import type { SlidesExtendedSettings } from "../src/@types";
+import type { SlidesPlusSettings } from "../src/@types";
 import { ObsidianUtils } from "../src/obsidian/obsidianUtils";
 import {
     NodeFsAssetLookup,
@@ -10,7 +10,7 @@ import {
     resolveDeckRelativeAsset,
     withCssExtension,
 } from "../src/reveal/assetResolver";
-import { DEFAULT_SETTINGS } from "../src/slidesExtended-constants";
+import { DEFAULT_SETTINGS } from "../src/slidesPlus-constants";
 import { posixJoin } from "../src/util";
 
 // The resolver returns canonical "/"-joined paths (posixJoin), so the
@@ -41,7 +41,7 @@ function fakeApp(vaultBasePath: string) {
 }
 
 function buildUtils(vaultBasePath: string, assetsDirectory: string) {
-    const settings: SlidesExtendedSettings = Object.assign(
+    const settings: SlidesPlusSettings = Object.assign(
         {},
         DEFAULT_SETTINGS,
         { assetsDirectory },
@@ -62,13 +62,13 @@ describe("ObsidianUtils search paths + resolveAsset end-to-end", () => {
     let distTheme: string;
 
     beforeAll(() => {
-        vaultRoot = mkdtempSync(path.join(tmpdir(), "slides-extended-"));
+        vaultRoot = mkdtempSync(path.join(tmpdir(), "slides-plus-"));
         assetsDir = path.join(vaultRoot, "assets");
         assetsCss = path.join(assetsDir, "css");
         assetsJs = path.join(assetsDir, "js");
         distTheme = path.join(
             vaultRoot,
-            ".obsidian/plugins/slides-extended/dist/theme",
+            ".obsidian/plugins/slides-plus/dist/theme",
         );
 
         mkdirSync(assetsCss, { recursive: true });
@@ -214,7 +214,7 @@ describe("resolveDeckRelativeAsset against a real deck directory", () => {
     let assetsCss: string;
 
     beforeAll(() => {
-        vaultRoot = mkdtempSync(path.join(tmpdir(), "slides-extended-deck-"));
+        vaultRoot = mkdtempSync(path.join(tmpdir(), "slides-plus-deck-"));
         deckDir = path.join(vaultRoot, "talks");
         assetsDir = path.join(vaultRoot, "assets");
         assetsCss = path.join(assetsDir, "css");

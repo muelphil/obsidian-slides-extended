@@ -40,7 +40,10 @@ const PASSED = new Set([
     "skip",
 ]);
 /** Short names, the same as on `<!--slide-->` and `<!--grid-->`. */
-const STYLE_NAMES: Dict = { bg: "background", pad: "padding" };
+const STYLE_NAMES: Record<string, string> = {
+    bg: "background",
+    pad: "padding",
+};
 /** Instructions for the compiler. */
 const RESERVED = new Set(["template", "theme", "overlay", "clear"]);
 

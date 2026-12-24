@@ -12,11 +12,11 @@ content
     const out = new MarkdownProcessor(utilsInstance).process(markdown, options);
 
     // One container, 100 cells, all plain divs.
-    expect(out.match(/slides-extended-gridlines/g)).toHaveLength(1);
-    expect(out.match(/class="slides-extended-gridline"/g)).toHaveLength(100);
+    expect(out.match(/slides-plus-gridlines/g)).toHaveLength(1);
+    expect(out.match(/class="slides-plus-gridline"/g)).toHaveLength(100);
 
     // No grid mechanism involved: no <grid> tags for the lines and no
     // data-slides-grid stamped on any gridline cell.
-    expect(out).not.toMatch(/<grid[^>]*slides-extended-gridline/);
-    expect(out).not.toMatch(/slides-extended-gridline[^>]*data-slides-grid/);
+    expect(out).not.toMatch(/<grid[^>]*slides-plus-gridline/);
+    expect(out).not.toMatch(/slides-plus-gridline[^>]*data-slides-grid/);
 });

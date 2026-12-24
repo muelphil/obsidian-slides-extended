@@ -115,11 +115,11 @@ function report(diagnostics: Diagnostic[]): void {
 }
 
 function openBrowser(url: string): void {
-    const [command, args] =
+    const [command, args]: [string, string[]] =
         process.platform === "win32"
             ? ["cmd", ["/c", "start", "", url]]
             : [process.platform === "darwin" ? "open" : "xdg-open", [url]];
-    spawn(command as string, args as string[], {
+    spawn(command, args, {
         detached: true,
         stdio: "ignore",
     }).unref();

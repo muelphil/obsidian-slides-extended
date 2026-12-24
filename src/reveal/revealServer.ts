@@ -185,7 +185,7 @@ export class RevealServer {
     async start() {
         if (this.running) {
             console.debug(
-                "Slides Extended server is already running",
+                "Slides++ server is already running",
                 this._server.listeningOrigin.replace(
                     /(127\.0\.0\.1|\[::1\])/,
                     "localhost",
@@ -198,7 +198,7 @@ export class RevealServer {
             this.initServer();
             await this._server.listen({ host: this._host, port: this._port });
             console.debug(
-                "Slides Extended is ready to go.",
+                "Slides++ is ready to go.",
                 this._server.listeningOrigin.replace(
                     /(127\.0\.0\.1|\[::1\])/,
                     "localhost",
@@ -214,12 +214,12 @@ export class RevealServer {
 
     async stop() {
         if (this.running) {
-            console.debug("stopping Slides Extended server");
+            console.debug("stopping Slides++ server");
             // Open event streams would keep the server from closing.
             for (const response of this.listeners) response.end();
             await this._server.close();
         } else {
-            console.debug("Slides Extended server is not running");
+            console.debug("Slides++ server is not running");
         }
     }
 }

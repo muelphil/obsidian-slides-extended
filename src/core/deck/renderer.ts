@@ -430,7 +430,7 @@ export class DeckRenderer {
         return [
             this.deckRule(slides.length),
             ...slides.map((slide) => this.slideRule(slide)),
-            ...[...others].map((theme) => this.scopedTheme(theme as Theme)),
+            ...[...others].map((theme) => this.scopedTheme(theme)),
         ].join("");
     }
 

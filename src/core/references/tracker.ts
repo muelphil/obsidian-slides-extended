@@ -74,7 +74,7 @@ export class Tracker<T extends Dict> {
 
     onSlide(slide: number): (T & Tracked)[] {
         return [...(this.uses.get(slide) ?? [])].map(([key, use]) => ({
-            ...this.describe(this.entries.get(key) as Entry<T>),
+            ...this.describe(this.entries.get(key)),
             number: use.number,
             locator: use.locators.join(", "),
         }));

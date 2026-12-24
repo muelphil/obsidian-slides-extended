@@ -1,8 +1,8 @@
-import type { SlidesExtendedSettings } from "./@types";
+import type { SlidesPlusSettings } from "./@types";
 import {
     DEFAULT_SETTINGS,
     RESERVED_ASSET_DIRECTORY_NAMES,
-} from "./slidesExtended-constants";
+} from "./slidesPlus-constants";
 
 export function validateAssetsDirectory(value: string): string | null {
     if (!value) {
@@ -14,8 +14,13 @@ export function validateAssetsDirectory(value: string): string | null {
     return null;
 }
 
+/** Settings as an earlier version may have written them. */
+export type SavedSettings = Partial<
+    SlidesPlusSettings & { themeDirectory?: string }
+>;
+
 export interface MigrationResult {
-    settings: SlidesExtendedSettings;
+    settings: SlidesPlusSettings;
     migratedAssetsDirectory: boolean;
 }
 
@@ -24,14 +29,12 @@ export interface MigrationResult {
  * assetsDirectory values to the new default, reporting whether that
  * migration happened so the caller can show a one-time Notice.
  */
-export function migrateSettings(
-    data: Partial<SlidesExtendedSettings & { themeDirectory?: string }> | null,
-): MigrationResult {
+export function migrateSettings(data: SavedSettings | null): MigrationResult {
     const settings = Object.assign(
         {},
         DEFAULT_SETTINGS,
         data,
-    ) as SlidesExtendedSettings;
+    ) as SlidesPlusSettings;
     // New extensions keep their default when others were changed before.
     settings.extensions = {
         ...DEFAULT_SETTINGS.extensions,

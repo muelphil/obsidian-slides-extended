@@ -31,7 +31,7 @@ class SlideNumberProcessor implements SlideDeckProcessor {
     process(deck: SlideDeck, options: Options): void {
         const slides = deck.groups.flatMap((group) => group.slides);
         const total = String(slides.length);
-        const format = (options.slideNumberFormat as string) || "c";
+        const format = options.slideNumberFormat || "c";
 
         for (let index = 0; index < slides.length; index++) {
             const slide = slides[index];
@@ -98,7 +98,7 @@ class HeadingContextProcessor implements SlideDeckProcessor {
     private headingRegex = /^(#{1,6})[ \t]+(.+?)(?:[ \t]+#+[ \t]*)?$/gm;
 
     process(deck: SlideDeck): void {
-        const headings: Array<string | undefined> = Array(6).fill(undefined);
+        const headings = new Array<string | undefined>(6).fill(undefined);
 
         for (const slide of deck.groups.flatMap((group) => group.slides)) {
             this.headingRegex.lastIndex = 0;
@@ -187,13 +187,16 @@ export class SlidePostProcessor {
         variables: SlideVariables,
     ): string {
         this.variableRegex.lastIndex = 0;
-        const result = markdown.replace(this.variableRegex, (match, rawKey) => {
-            const key = rawKey.trim();
-            return variables[key] ?? match;
-        });
+        const result = markdown.replace(
+            this.variableRegex,
+            (match, rawKey: string) => {
+                const key = rawKey.trim();
+                return variables[key] ?? match;
+            },
+        );
 
         this.optionalRegex.lastIndex = 0;
-        return result.replace(this.optionalRegex, (match, rawKey) => {
+        return result.replace(this.optionalRegex, (match, rawKey: string) => {
             const key = rawKey.trim();
             return key in variables && !variables[key] ? "" : match;
         });

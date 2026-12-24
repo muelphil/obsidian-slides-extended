@@ -42,9 +42,9 @@ class Chip extends WidgetType {
         );
     }
 
-    toDOM(view: EditorView): HTMLElement {
+    toDOM(): HTMLElement {
         // Built apart from the page, which must not show a stray copy.
-        const chip = view.dom.ownerDocument.createElement("span");
+        const chip = createSpan();
         const link = this.path === null ? {} : linkAttributes(this.path);
         chip.className = [`se-chip se-chip-${this.kind}`, link.class]
             .filter(Boolean)

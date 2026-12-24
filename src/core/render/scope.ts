@@ -11,7 +11,7 @@ export class LayeredScope implements Scope {
 
     /** Every name, for completion. */
     all(): Dict {
-        return Object.assign({}, ...[...this.layers].reverse());
+        return Object.assign({} as Dict, ...[...this.layers].reverse()) as Dict;
     }
 
     lookup(name: string): { found: boolean; value?: unknown } {

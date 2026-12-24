@@ -177,7 +177,7 @@ export function openNote(
         const sample = `---\ntheme: ${JSON.stringify(theme)}\n---\n`;
         return new AuthoredNote(kind, host.decks.compile(path, sample));
     } catch (error) {
-        console.error("Slides Extended: cannot read note", path, error);
+        console.error("Slides++: cannot read note", path, error);
         return null;
     }
 }

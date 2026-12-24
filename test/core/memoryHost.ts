@@ -1,4 +1,5 @@
 import { readdirSync, readFileSync } from "node:fs";
+import { resolve } from "node:path";
 import { parse } from "yaml";
 import { type CompiledDeck, compileDeck } from "../../src/core/compile";
 import {
@@ -7,10 +8,11 @@ import {
 } from "../../src/core/extensions";
 import type { CompilerSettings, ResourceHost } from "../../src/core/types";
 import { builtinScripts } from "../../src/platform/extensionLoader";
+import { loadModule } from "../../src/platform/modules";
 
 const pluginFiles = (folder: string) =>
     readdirSync(folder).map((name) => ({
-        path: `.obsidian/plugins/slides-extended/${folder}/${name}`,
+        path: `.obsidian/plugins/slides-plus/${folder}/${name}`,
         text: readFileSync(`${folder}/${name}`, "utf-8"),
     }));
 const BUILTINS = pluginFiles("components");
@@ -20,7 +22,10 @@ const THEMES = readdirSync("builtin-themes", {
 }).map((name) => `builtin-themes/${name.replaceAll("\\", "/")}`);
 /** Everything that a new installation has. */
 export const EXTENSIONS: DeckExtension[] = [
-    ...builtinScripts({ builtinScripts: () => pluginFiles("extensions") }),
+    ...builtinScripts({
+        builtinScripts: () => readdirSync("extensions"),
+        loadScript: (name) => loadModule(resolve("extensions", name)),
+    }),
     ...BUILTIN_EXTENSIONS,
 ];
 

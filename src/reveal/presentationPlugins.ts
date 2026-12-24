@@ -2,8 +2,8 @@ import type { Options } from "../@types";
 
 /** A Reveal plugin from the distribution that can be switched on. */
 interface PresentationPlugin {
-    /** Global variable that the script defines. */
-    global: string;
+    /** Name of the variable that the script defines. */
+    variable: string;
     script: string;
     css?: string;
     enabled(options: Partial<Options>): boolean;
@@ -13,37 +13,37 @@ interface PresentationPlugin {
 
 const PLUGINS: PresentationPlugin[] = [
     {
-        global: "RevealNotes",
+        variable: "RevealNotes",
         script: "plugin/notes/notes.js",
         enabled: (options) => Boolean(options.enableSpeakerView),
     },
     {
-        global: "RevealCustomControls",
+        variable: "RevealCustomControls",
         script: "plugin/customcontrols/plugin.js",
         css: "plugin/customcontrols/style.css",
         enabled: (options) => Boolean(options.enableCustomControls),
         config: (options) => ({ customcontrols: customControls(options) }),
     },
     {
-        global: "RevealMenu",
+        variable: "RevealMenu",
         script: "plugin/menu/menu.js",
         enabled: (options) => Boolean(options.enableMenu),
         config: () => ({ menu: { loadIcons: false } }),
     },
     {
-        global: "RevealChalkboard",
+        variable: "RevealChalkboard",
         script: "plugin/chalkboard/plugin.js",
         css: "plugin/chalkboard/style.css",
         enabled: (options) => Boolean(options.enableChalkboard),
     },
     {
-        global: "RevealAudioSlideshow",
+        variable: "RevealAudioSlideshow",
         script: "plugin/audio-slideshow/plugin.js",
         enabled: (options) => Boolean(options.enableAudioSlideshow),
         config: () => ({ audio: { defaultAudios: false } }),
     },
     {
-        global: "ElapsedTimeBar",
+        variable: "ElapsedTimeBar",
         script: "plugin/elapsed-time-bar/elapsed-time-bar.js",
         enabled: (options) =>
             Boolean(options.enableTimeBar && options.timeForPresentation),
@@ -94,7 +94,7 @@ export function presentationPlugins(options: Partial<Options>) {
     return {
         pluginStyles: active.flatMap(({ css }): string[] => (css ? [css] : [])),
         pluginScripts: active.map(({ script }) => script),
-        pluginGlobals: active.map(({ global }) => global),
+        pluginGlobals: active.map(({ variable }) => variable),
         pluginConfig: Object.assign(
             {},
             ...active.map((plugin) => plugin.config?.(options) ?? {}),

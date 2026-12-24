@@ -2,7 +2,3 @@
 	path = reveal-dist
 	url = ./
 	branch = early-access-reveal-dist
-[submodule "docs"]
-	path = docs
-	url = ./
-	branch = early-access-docs

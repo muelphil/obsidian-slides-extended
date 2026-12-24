@@ -51,7 +51,7 @@ export interface DeckExtension {
      * Runs in the presentation. It is sent there as text, so it can only use
      * its argument and browser APIs. Return a function that cleans up.
      */
-    browser?(context: BrowserContext): (() => void) | undefined;
+    browser?: (context: BrowserContext) => (() => void) | undefined;
 }
 
 export interface FileLink {
@@ -62,14 +62,13 @@ export interface FileLink {
 
 /** What `browser` receives. Implemented in reveal-dist/plugin/runtime. */
 export interface BrowserContext {
-    /** The Reveal deck. */
-    // biome-ignore lint/suspicious/noExplicitAny: Reveal's API is untyped here
-    deck: any;
+    /** The Reveal deck, see https://revealjs.com/api. */
+    deck: { getRevealElement(): HTMLElement } & Record<string, unknown>;
     options: Dict;
     /** Called now and whenever the slide changes. */
-    onSlide(callback: (slide: HTMLElement) => void): void;
+    onSlide: (callback: (slide: HTMLElement) => void) => void;
     /** Bind a key. It is ignored while typing, and shown in the help. */
-    onKey(key: string, description: string, callback: () => void): void;
+    onKey: (key: string, description: string, callback: () => void) => void;
 }
 
 export const BUILTIN_EXTENSIONS: DeckExtension[] = [captions, laser];

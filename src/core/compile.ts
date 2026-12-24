@@ -198,13 +198,14 @@ class DeckCompiler {
                 ({ extension }) => extension.components ?? [],
             ),
         ]);
-        const filters: Filters = Object.assign(
+        const filters = Object.assign(
+            {},
             createFilters(input.host),
             this.noteFilters(),
             ...extensions.map(
                 ({ extension, api }) => extension.filters?.(api) ?? {},
             ),
-        );
+        ) as Filters;
         const source = this.transform("before", included.text, extensions);
         const lineAt = lineCounter(included.text);
         // Extensions can add lines, but the editor needs those of the note.

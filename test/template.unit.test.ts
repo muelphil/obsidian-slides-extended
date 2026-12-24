@@ -157,7 +157,7 @@ footer: "### And then..."
 
 test('Plain slides preserve configured variables and remove unrelated optional variables', () => {
     const input = `---
-author: "Slides Extended"
+author: "Slides++"
 ---
 
 <% author %>
@@ -168,7 +168,7 @@ author: "Slides Extended"
     const sut = new MarkdownProcessor(utilsInstance);
 
     const result = sut.process(markdown, options);
-    expect(result).toContain('Slides Extended');
+    expect(result).toContain('Slides++');
     return expect(result).not.toContain('<%? missing %>');
 });
 

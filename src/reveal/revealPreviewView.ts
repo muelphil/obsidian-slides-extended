@@ -4,12 +4,12 @@ import {
     type Menu,
     type WorkspaceLeaf,
 } from "obsidian";
-import type { SlidesExtendedSettings } from "../@types";
+import type { SlidesPlusSettings } from "../@types";
 import { type GridBox, insertGrid } from "../editor/gridInsertion";
 import { lineOfSlide, slideAtLine } from "../platform/deckService";
-import type { SlidesExtendedPlugin } from "../slidesExtended-Plugin";
+import type { SlidesPlusPlugin } from "../slidesPlus-Plugin";
 
-export const REVEAL_PREVIEW_VIEW = "reveal-preview-view";
+export const REVEAL_PREVIEW_VIEW = "slides-plus-preview";
 
 export class RevealPreviewView extends ItemView {
     url = "about:blank";
@@ -18,15 +18,15 @@ export class RevealPreviewView extends ItemView {
     private boundOnMessage = (ev: MessageEvent) => this.onMessage(ev);
 
     private urlRegex = /#\/(\d*)(?:\/(\d*))?(?:\/(\d*))?/;
-    private plugin: SlidesExtendedPlugin;
+    private plugin: SlidesPlusPlugin;
     private editAction: HTMLElement;
     private gridAction: HTMLElement;
 
     constructor(
         leaf: WorkspaceLeaf,
         home: URL,
-        plugin: SlidesExtendedPlugin,
-        settings: SlidesExtendedSettings,
+        plugin: SlidesPlusPlugin,
+        settings: SlidesPlusSettings,
         onCloseListener: () => void,
     ) {
         super(leaf);
@@ -163,7 +163,10 @@ export class RevealPreviewView extends ItemView {
                 frame.focus();
                 return;
             }
-            const { left, top, width, height, slide } = msg.data;
+            const { left, top, width, height, slide } = msg.data as Record<
+                "left" | "top" | "width" | "height",
+                number
+            > & { slide?: string };
             if (
                 ![left, top, width, height].every(Number.isFinite) ||
                 width <= 0 ||
@@ -215,7 +218,7 @@ export class RevealPreviewView extends ItemView {
         return (
             typeof data === "object" &&
             data !== null &&
-            (data as { type?: string }).type === "slides-extended-grid-draw"
+            (data as { type?: string }).type === "slides-plus-grid-draw"
         );
     }
 
@@ -223,7 +226,7 @@ export class RevealPreviewView extends ItemView {
         return (
             typeof data === "object" &&
             data !== null &&
-            (data as { type?: string }).type === "slides-extended-focus-frame"
+            (data as { type?: string }).type === "slides-plus-focus-frame"
         );
     }
 
@@ -335,7 +338,7 @@ export class RevealPreviewView extends ItemView {
         const viewContent = this.containerEl.children[1];
 
         viewContent.empty();
-        viewContent.addClass("reveal-preview-view");
+        viewContent.addClass("slides-plus-preview");
         viewContent.createEl("iframe", {
             attr: {
                 src: this.url,
@@ -346,7 +349,9 @@ export class RevealPreviewView extends ItemView {
 }
 
 /** Reveal's position of a slide, `"h,v"`. */
-function parseSlide(value: unknown): { h: number; v: number } | null {
+function parseSlide(
+    value: string | undefined,
+): { h: number; v: number } | null {
     const [, h, v] = /^(\d+)(?:[,/](\d+))?$/.exec(String(value ?? "")) ?? [];
     return h === undefined ? null : { h: Number(h), v: Number(v ?? 0) };
 }

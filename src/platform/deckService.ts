@@ -107,7 +107,7 @@ export class DeckService {
             extensions.laser ||
             enablePointer ||
             properties.enablePointer === true;
-        const added = this.host.registered.map(({ id }) => [id, true]);
+        const added = this.host.registered.map(({ id }) => [id, true] as const);
         return { ...Object.fromEntries(added), ...extensions, laser };
     }
 

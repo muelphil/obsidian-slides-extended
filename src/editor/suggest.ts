@@ -73,7 +73,7 @@ export class SlideSuggest extends EditorSuggest<CompletionItem> {
         if (!this.context) return;
         const { editor, start, end } = this.context;
         const from = editor.posToOffset(start);
-        editor.replaceRange(insert, start, end, "slides-extended");
+        editor.replaceRange(insert, start, end, "slides-plus");
         editor.setCursor(editor.offsetToPos(from + (caret ?? insert.length)));
         this.close();
     }

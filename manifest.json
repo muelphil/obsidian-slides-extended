@@ -1,10 +1,10 @@
 {
-  "id": "slides-extended",
-  "name": "Slides Extended",
-  "version": "2.5.4",
+  "id": "slides-plus",
+  "name": "Slides++",
+  "version": "3.0.0",
   "minAppVersion": "1.13.0",
-  "description": "Create markdown-based presentations using reveal.js.",
-  "author": "Matthäus Szturc, continued by Erin Schnabel",
-  "authorUrl": "https://github.com/ebullient",
+  "description": "Write presentations in Markdown and see them live. With themes, reusable components, citations, diagrams, and export to HTML and PDF.",
+  "author": "Philip Müller, building on Erin Schnabel and Matthäus Szturc",
+  "authorUrl": "https://github.com/muelphil",
   "isDesktopOnly": true
 }

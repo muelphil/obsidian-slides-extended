@@ -5,10 +5,11 @@ import {
     type SettingDefinitionGroup,
     type SettingDefinitionItem,
 } from "obsidian";
-import type { SlidesExtendedSettings } from "../@types";
+import type { SlidesPlusSettings } from "../@types";
 import { type Origin, origins } from "../core/authoring/origins";
 import type { CompiledDeck } from "../core/compile";
 import { BUILTIN_EXTENSIONS, type DeckExtension } from "../core/extensions";
+import { toText } from "../core/types";
 import {
     getThemeFiles,
     ThemeInputSuggest,
@@ -18,12 +19,12 @@ import {
     extensionFiles,
     extensionId,
 } from "../platform/extensionLoader";
-import type { SlidesExtendedPlugin } from "../slidesExtended-Plugin";
-import { validateAssetsDirectory } from "../slidesExtended-SettingsData";
+import type { SlidesPlusPlugin } from "../slidesPlus-Plugin";
+import { validateAssetsDirectory } from "../slidesPlus-SettingsData";
 import { addImport, exportSettings } from "./backup";
 import { type Tab, Tabs } from "./tabs";
 
-type Key = keyof SlidesExtendedSettings;
+type Key = keyof SlidesPlusSettings;
 
 /** Settings in `extensions` have keys such as `extensions.laser`. */
 const EXTENSION = "extensions.";
@@ -47,12 +48,12 @@ const DIAGRAM_NAMES: Record<string, string> = {
     theme: "Mermaid theme",
 };
 
-export class SlidesExtendedSettingTab extends PluginSettingTab {
+export class SlidesPlusSettingTab extends PluginSettingTab {
     private readonly tabs = new Tabs(this.containerEl);
 
     constructor(
         app: App,
-        private readonly slides: SlidesExtendedPlugin,
+        private readonly slides: SlidesPlusPlugin,
     ) {
         super(app, slides);
     }
@@ -564,7 +565,7 @@ export class SlidesExtendedSettingTab extends PluginSettingTab {
                     const save = (value: string) => {
                         void this.setControlValue(key, value);
                     };
-                    search.setValue(String(this.slides.settings[key]));
+                    search.setValue(toText(this.slides.settings[key]));
                     search.inputEl.addEventListener("change", () =>
                         save(search.getValue()),
                     );

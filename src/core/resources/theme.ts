@@ -145,7 +145,7 @@ export class ThemeLibrary {
     }
 
     private folderOf(id: string): string {
-        return this.folders.get(id) as string;
+        return this.folders.get(id);
     }
 
     private manifestFile(folder: string): string | undefined {

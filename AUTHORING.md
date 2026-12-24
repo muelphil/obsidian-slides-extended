@@ -209,9 +209,9 @@ same without a file:
 ```js
 const connect = (slides) =>
     this.register(slides.registerExtension({ id: "citation-keys", name: "Papers", before }));
-const slides = this.app.plugins.plugins["slides-extended"];
+const slides = this.app.plugins.plugins["slides-plus"];
 if (slides) connect(slides);
-this.registerEvent(this.app.workspace.on("slides-extended:ready", connect));
+this.registerEvent(this.app.workspace.on("slides-plus:ready", connect));
 ```
 
 A deck sets options or turns one off with `extensions: { laser: { key: P } }`
@@ -222,7 +222,7 @@ or `extensions: { laser: false }`.
 `cli.js` is built next to `main.js` and needs only Node. Run it in the vault:
 
 ```powershell
-node .obsidian/plugins/slides-extended/cli.js serve "Talk.md" --open
-node .obsidian/plugins/slides-extended/cli.js check "Talk.md"
-node .obsidian/plugins/slides-extended/cli.js build "Talk.md" --out export
+node .obsidian/plugins/slides-plus/cli.js serve "Talk.md" --open
+node .obsidian/plugins/slides-plus/cli.js check "Talk.md"
+node .obsidian/plugins/slides-plus/cli.js build "Talk.md" --out export
 ```

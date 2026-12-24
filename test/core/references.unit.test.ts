@@ -261,7 +261,7 @@ describe("links in the editor", () => {
     const note = new AuthoredNote("deck", { ...themed, firstLine: 0 });
     const linked = (links: FileLink[]) =>
         links.map(({ start, end, path }) => [source.slice(start, end), path]);
-    const builtin = ".obsidian/plugins/slides-extended/components";
+    const builtin = ".obsidian/plugins/slides-plus/components";
 
     it("lead from commands to their files", () => {
         const marks = note.marks(source);

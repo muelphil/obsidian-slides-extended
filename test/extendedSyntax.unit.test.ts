@@ -412,7 +412,7 @@ test('Extended Markdown Syntax >  Chart support > Extended Settings', () => {
     return expect(result).toMatchSnapshot();
 });
 
-test('Slides Extended Feature >  Show Debug Grid', () => {
+test('Slides++ Feature >  Show Debug Grid', () => {
     const input = `## My Slide
 
 This slide shows the debug view feature

@@ -6,7 +6,7 @@ import type { CompiledDeck } from "../core/compile";
 import type { MarkdownProcessor } from "../obsidian/markdownProcessor";
 import { getMediaCollector } from "../platform/mediaCollector";
 import type { SlidesHost } from "../platform/slidesHost";
-import { DEFAULTS } from "../slidesExtended-constants";
+import { DEFAULTS } from "../slidesPlus-constants";
 import { has, isEmpty } from "../util";
 import { YamlParser } from "../yaml/yamlParser";
 import {
@@ -20,7 +20,7 @@ import { presentationPlugins } from "./presentationPlugins";
 import { RevealExporter } from "./revealExporter";
 
 /** Address of the event stream that asks browsers to reload. */
-export const LIVE_RELOAD = "/slides-extended/live";
+export const LIVE_RELOAD = "/slides-plus/live";
 
 export class RevealRenderer {
     private processor: MarkdownProcessor;
@@ -272,7 +272,7 @@ export class RevealRenderer {
             );
             if (!resolved) {
                 console.debug(
-                    `[slides-extended] Could not resolve deck-relative asset "${name}" against deck directory "${deckDirectory}".`,
+                    `[slides-plus] Could not resolve deck-relative asset "${name}" against deck directory "${deckDirectory}".`,
                 );
                 return name;
             }
@@ -282,7 +282,7 @@ export class RevealRenderer {
         const resolved = resolveAsset(name, searchPath, NodeFsAssetLookup);
         if (!resolved) {
             console.debug(
-                `[slides-extended] Could not resolve asset "${name}" in search path: ${searchPath.join(", ")}.`,
+                `[slides-plus] Could not resolve asset "${name}" in search path: ${searchPath.join(", ")}.`,
             );
             return name;
         }

@@ -33,10 +33,10 @@ export class DebugViewProcessor implements Processor {
     addDebugCode(markdown: string) {
         let cells = "";
         for (let i = 0; i < 100; i++) {
-            cells += '<div class="slides-extended-gridline"></div>';
+            cells += '<div class="slides-plus-gridline"></div>';
         }
 
-        return `${markdown}\n<div class="slides-extended-gridlines">${cells}</div>`;
+        return `${markdown}\n<div class="slides-plus-gridlines">${cells}</div>`;
     }
 
     extractNotes(input: string, options: Options): [string, string] {

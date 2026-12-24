@@ -114,7 +114,9 @@ async function assertReplaceable(folder: string): Promise<void> {
     const page = path.join(folder, "index.html");
     const isExport =
         existsSync(page) &&
-        (await readFile(page, "utf-8")).includes("Slides Extended");
+        /created with Slides(\+\+| Extended) /.test(
+            await readFile(page, "utf-8"),
+        );
     if (!isExport) {
         throw new Error(`${folder} exists and is not an exported deck`);
     }

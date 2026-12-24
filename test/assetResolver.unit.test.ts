@@ -24,7 +24,7 @@ function fakeLookup(existingPaths: string[]): AssetLookup {
 
 const assetsCss = path.join("vaultRoot", "assets", "css");
 const assetsRoot = path.join("vaultRoot", "assets");
-const pluginDir = path.join("pluginRoot", "slides-extended");
+const pluginDir = path.join("pluginRoot", "slides-plus");
 const distTheme = path.join(pluginDir, "dist", "theme");
 
 test("Asset Resolver > minimal css reference resolves against assetsDir/css", () => {

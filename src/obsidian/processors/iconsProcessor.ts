@@ -1,5 +1,5 @@
 import type { Processor } from "../../@types";
-import { FONTAWESOME_PREFIXES } from "../../slidesExtended-constants";
+import { FONTAWESOME_PREFIXES } from "../../slidesPlus-constants";
 
 export class IconsProcessor implements Processor {
     private regex = new RegExp(

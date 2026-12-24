@@ -1,8 +1,8 @@
-import { DEFAULT_SETTINGS } from "../src/slidesExtended-constants";
+import { DEFAULT_SETTINGS } from "../src/slidesPlus-constants";
 import {
     migrateSettings,
     validateAssetsDirectory,
-} from "../src/slidesExtended-SettingsData";
+} from "../src/slidesPlus-SettingsData";
 
 test("validateAssetsDirectory > rejects an empty value", () => {
     expect(validateAssetsDirectory("")).not.toBeNull();

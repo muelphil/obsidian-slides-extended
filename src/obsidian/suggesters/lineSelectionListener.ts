@@ -7,12 +7,12 @@ import {
     type EditorSuggestTriggerInfo,
     type TFile,
 } from "obsidian";
-import type { SlidesExtendedPlugin } from "../../slidesExtended-Plugin";
+import type { SlidesPlusPlugin } from "../../slidesPlus-Plugin";
 
 export class LineSelectionListener extends EditorSuggest<string> {
-    private plugin: SlidesExtendedPlugin;
+    private plugin: SlidesPlusPlugin;
 
-    constructor(app: App, plugin: SlidesExtendedPlugin) {
+    constructor(app: App, plugin: SlidesPlusPlugin) {
         super(app);
         this.plugin = plugin;
     }

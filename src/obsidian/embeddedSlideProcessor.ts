@@ -1,10 +1,10 @@
 import { parseYaml } from "obsidian";
 import type { EmbeddedSlideParameters } from "../@types";
-import type { SlidesExtendedPlugin } from "../slidesExtended-Plugin";
+import type { SlidesPlusPlugin } from "../slidesPlus-Plugin";
 
 export class EmbeddedSlideProcessor {
-    private plugin: SlidesExtendedPlugin;
-    constructor(plugin: SlidesExtendedPlugin) {
+    private plugin: SlidesPlusPlugin;
+    constructor(plugin: SlidesPlusPlugin) {
         this.plugin = plugin;
     }
 
@@ -21,7 +21,7 @@ export class EmbeddedSlideProcessor {
             const viewContent = el.createDiv();
 
             viewContent.empty();
-            viewContent.addClass("reveal-preview-view");
+            viewContent.addClass("slides-plus-preview");
 
             viewContent.createEl("iframe", {
                 attr: {

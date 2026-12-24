@@ -3,6 +3,7 @@ import process from "node:process";
 import { builtinModules } from "node:module";
 import { copy } from 'esbuild-plugin-copy';
 import { sassPlugin } from 'esbuild-sass-plugin';
+import { packFiles } from './packFiles.mjs';
 
 try { process.loadEnvFile(); } catch { /* no .env file */ }
 
@@ -58,6 +59,7 @@ const parameters = {
     treeShaking: true,
     outdir: dir,
     plugins: [
+        packFiles(dir),
         sassPlugin({
             filter: /.(s[ac]ss|css)$/,
             loadPaths: [
@@ -68,36 +70,6 @@ const parameters = {
             assets: {
                 from: ['manifest.json'],
                 to: ['./manifest.json']
-            }
-        }),
-        copy({
-            assets: {
-                from: ['README.md'],
-                to: ['./README.md']
-            }
-        }),
-        copy({
-            assets: {
-                from: ['components/*.md'],
-                to: ['./components/']
-            }
-        }),
-        copy({
-            assets: {
-                from: ['extensions/*.js'],
-                to: ['./extensions/']
-            }
-        }),
-        copy({
-            assets: {
-                from: ['builtin-themes/**/*'],
-                to: ['./builtin-themes/']
-            }
-        }),
-        copy({
-            assets: {
-                from: ['distVersion.json'],
-                to: ['./distVersion.json']
             }
         }),
         copy({
@@ -119,21 +91,14 @@ const cli = {
     plugins: [],
 };
 
+// The plugin contains the command line, so that is built first.
 if (prod) {
-    await Promise.all([
-        esbuild.build(parameters),
-        esbuild.build(cli),
-    ]).catch((x) => {
-        if (x.errors) {
-            console.error(x.errors);
-        } else {
-            console.error(x);
-        }
-        process.exit(1)
-    });
+    await esbuild.build(cli);
+    await esbuild.build(parameters);
 } else {
-    for (const options of [parameters, cli]) {
+    for (const options of [cli, parameters]) {
         const ctx = await esbuild.context(options);
+        await ctx.rebuild();
         await ctx.watch();
     }
 }

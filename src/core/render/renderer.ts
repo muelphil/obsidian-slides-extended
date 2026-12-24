@@ -1,5 +1,4 @@
 import { evaluate, type Filters, truthy } from "../expression/evaluate";
-import { ExpressionError } from "../expression/parser";
 import type {
     ComponentDefinition,
     ComponentLibrary,
@@ -75,8 +74,11 @@ export class MarkdownRenderer {
                 ]),
             ),
             slotAttributes: Object.fromEntries([
-                ...declared.map((name) => [name, slotAttributes({})]),
-                ...filled.map(([name, { args }]) => [
+                ...declared.map((name): [string, string] => [
+                    name,
+                    slotAttributes({}),
+                ]),
+                ...filled.map(([name, { args }]): [string, string] => [
                     name,
                     slotAttributes(this.evaluateArgs(args, scope)),
                 ]),
@@ -134,8 +136,7 @@ export class MarkdownRenderer {
     }
 
     private reportExpression(source: string, error: unknown): void {
-        const reason =
-            error instanceof ExpressionError ? error.message : String(error);
+        const reason = error instanceof Error ? error.message : toText(error);
         this.context.report(`{{ ${source.trim()} }}: ${reason}`);
     }
 
@@ -203,7 +204,7 @@ export class MarkdownRenderer {
         scope: LayeredScope,
     ): string {
         const value = this.evaluate(node.list, scope);
-        const items = Array.isArray(value)
+        const items: unknown[] = Array.isArray(value)
             ? value
             : value
               ? Object.entries(value as Dict).map(([key, item]) => ({

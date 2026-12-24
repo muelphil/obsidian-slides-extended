@@ -4,7 +4,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import moment from "moment";
 import { parse } from "yaml";
-import type { SlidesExtendedSettings } from "../@types";
+import type { SlidesPlusSettings } from "../@types";
 import { formatWithMoment } from "../platform/dates";
 import { SlidesHost } from "../platform/slidesHost";
 
@@ -15,7 +15,7 @@ export class NodeHost extends SlidesHost {
     private index: string[] | null = null;
 
     constructor(
-        settings: SlidesExtendedSettings,
+        settings: SlidesPlusSettings,
         private readonly root: string,
         plugin: string,
         private readonly out: string,

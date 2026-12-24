@@ -30,7 +30,7 @@ export default defineConfig([
             "obsidianmd/ui/sentence-case": [
                 "warn",
                 {
-                    brands: ["Slides Extended", "reveal.js"],
+                    brands: ["Slides++", "reveal.js", "Markdown", "Obsidian"],
                     acronyms: ["CSS", "HTML", "Q"],
                     ignoreWords: [
                         "localhost",
@@ -41,6 +41,16 @@ export default defineConfig([
                     ],
                 },
             ],
+        },
+    },
+    {
+        // A program for Node, which never runs inside Obsidian.
+        files: ["src/cli/**/*.ts"],
+        rules: {
+            "obsidianmd/rule-custom-message": "off",
+            "obsidianmd/prefer-window-timers": "off",
+            "obsidianmd/hardcoded-config-path": "off",
+            "@typescript-eslint/no-restricted-imports": "off",
         },
     },
 ]);

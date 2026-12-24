@@ -1,5 +1,5 @@
 import type { MediaCollector } from "../@types";
-import { DISABLED_IMAGE_COLLECTOR } from "../slidesExtended-constants";
+import { DISABLED_IMAGE_COLLECTOR } from "../slidesPlus-constants";
 
 let instance: MediaCollector = DISABLED_IMAGE_COLLECTOR;
 

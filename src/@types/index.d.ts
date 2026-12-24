@@ -8,7 +8,7 @@ export interface QueryString {
     export: boolean;
 }
 
-export interface SlidesExtendedSettings {
+export interface SlidesPlusSettings {
     port: string;
     host: string;
     autoReload: boolean;

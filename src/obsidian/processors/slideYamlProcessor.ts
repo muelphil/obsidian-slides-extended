@@ -90,11 +90,11 @@ export class SlideYamlProcessor implements Processor {
         }
 
         const yamlText = fenceMatch[2];
-        let parsed: Record<string, unknown>;
+        let parsed: Record<string, string | number | boolean | object>;
 
         try {
-            parsed = parse(yamlText) as Record<string, unknown>;
-        } catch (_e) {
+            parsed = parse(yamlText) as typeof parsed;
+        } catch {
             // Invalid YAML — leave the slide untouched.
             return slide;
         }

@@ -1,6 +1,6 @@
 import { fileName } from "../expression/filters";
 import { codeRanges } from "../syntax/ranges";
-import { type CompilerSettings, type Dict, isDict } from "../types";
+import { type CompilerSettings, type Dict, isDict, toText } from "../types";
 import type { Library } from "./library";
 import type { Theme } from "./theme";
 
@@ -48,7 +48,7 @@ export function defineComponent(source: ComponentSource): ComponentDefinition {
             const detailed = isDict(value);
             props[name] = {
                 default: detailed ? value.default : value,
-                description: detailed ? String(value.description ?? "") : "",
+                description: detailed ? toText(value.description) : "",
                 values:
                     detailed && Array.isArray(value.values)
                         ? value.values.map(String)
@@ -64,7 +64,7 @@ export function defineComponent(source: ComponentSource): ComponentDefinition {
     );
     return {
         name: source.name,
-        description: String(properties.description ?? ""),
+        description: toText(properties.description),
         props,
         positional:
             typeof properties.positional === "string"
@@ -109,7 +109,7 @@ export class ComponentLibrary {
         for (const source of [...builtins, ...extras]) {
             this.shared.set(source.name, defineComponent(source));
             for (const alias of [source.properties.aliases ?? []].flat()) {
-                this.aliases.set(String(alias), source.name);
+                this.aliases.set(toText(alias), source.name);
             }
         }
         if (settings.componentsDirectory) {

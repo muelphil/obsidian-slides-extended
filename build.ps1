@@ -22,7 +22,7 @@ try {
         if (!$Vault -or !(Test-Path -LiteralPath (Join-Path $Vault '.obsidian') -PathType Container)) {
             throw 'Pass -Vault with an existing Obsidian vault directory or set git config slides.vault.'
         }
-        $target = Join-Path (Resolve-Path -LiteralPath $Vault).Path '.obsidian/plugins/slides-extended'
+        $target = Join-Path (Resolve-Path -LiteralPath $Vault).Path '.obsidian/plugins/slides-plus'
     }
     if (!(Test-Path reveal-dist/esbuild.config.mjs)) {
         Invoke-BuildStep git @('submodule','update','--init','--','reveal-dist')
@@ -31,8 +31,9 @@ try {
     $browser = git -C reveal-dist rev-parse HEAD
     if (!$pin -or $browser -ne $pin) { throw 'Browser checkout differs from the early-access pin. Check git submodule status.' }
     $stage = Join-Path $PSScriptRoot 'build/early-access/current'
-    $env:OUTDIR = $stage
-    foreach ($project in @('.', 'reveal-dist')) {
+    # The plugin packs the browser part, so that is built first.
+    foreach ($project in @('reveal-dist', '.')) {
+        $env:OUTDIR = if ($project -eq '.') { $stage } else { $null }
         Push-Location $project
         try {
             # Remember which lockfile was installed, since merges change it.
@@ -52,19 +53,15 @@ try {
             }
         } finally { Pop-Location }
     }
-    foreach ($file in @('main.js','manifest.json','styles.css','distVersion.json','dist/reveal.js','template/reveal.html','components/cite.md','plugin/grid-editor.js','css/slides-extended.css')) {
+    $release = @('main.js', 'manifest.json', 'styles.css')
+    foreach ($file in $release + @('cli.js', 'dist/reveal.js', 'template/reveal.html', 'components/cite.md', 'css/slides-plus.css')) {
         if (!(Test-Path -LiteralPath (Join-Path $stage $file) -PathType Leaf)) { throw "Missing $file" }
-    }
-    $manifest = Get-Content "$stage/manifest.json" -Raw | ConvertFrom-Json
-    $distribution = Get-Content "$stage/distVersion.json" -Raw | ConvertFrom-Json
-    if ($manifest.id -ne 'slides-extended' -or $manifest.version -ne $distribution.version) {
-        throw 'Plugin identity or distribution version mismatch.'
     }
     Write-Host "Built $stage"
     if ($target) {
         New-Item -ItemType Directory -Force -Path $target | Out-Null
-        Get-ChildItem -LiteralPath $stage | Where-Object Name -ne 'data.json' |
-            Copy-Item -Destination $target -Recurse -Force
+        # The same files that Obsidian installs. The plugin unpacks the rest.
+        foreach ($file in $release) { Copy-Item -LiteralPath (Join-Path $stage $file) -Destination $target -Force }
         Write-Host "Installed in $target. Reload the plugin in Obsidian."
     }
 } finally {

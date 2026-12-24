@@ -1,10 +1,10 @@
 {
-    "name": "slides-extended",
-    "version": "2.5.4",
-    "description": "Create markdown-based presentations with reveal.js in Obsidian",
-    "author": "Erin Schnabel",
+    "name": "slides-plus",
+    "version": "3.0.0",
+    "description": "Write presentations in Markdown, in Obsidian or on the command line",
+    "author": "Philip Müller",
     "license": "MIT",
-    "homepage": "https://github.com/ebullient",
+    "homepage": "https://muelphil.github.io/obsidian-slides-plus/",
     "main": "src/main.ts",
     "scripts": {
         "preinstall": "npx only-allow pnpm",
@@ -24,10 +24,10 @@
     },
     "repository": {
         "type": "git",
-        "url": "git+https://github.com/ebullient/obsidian-theme-ebullientworks.git"
+        "url": "git+https://github.com/muelphil/obsidian-slides-plus.git"
     },
     "bugs": {
-        "url": "https://github.com/ebullient/obsidian-theme-ebullientworks/issues"
+        "url": "https://github.com/muelphil/obsidian-slides-plus/issues"
     },
     "auto-changelog": {
         "backfillLimit": false,
@@ -69,11 +69,11 @@
         "typescript": "^5.9.3"
     },
     "dependencies": {
-        "@fastify/static": "^10.1.8",
+        "@fastify/static": "^10.1.12",
         "@progress/jszip-esm": "^1.0.4",
         "chart.js": "^4.6.1",
         "color": "^4.2.3",
-        "fastify": "^5.12.1",
+        "fastify": "^5.12.10",
         "moment": "2.31.0",
         "mustache": "^4.2.0",
         "yaml": "^2.9.1"

@@ -1,14 +1,17 @@
 import { existsSync, readFileSync, statSync } from "node:fs";
 import path from "node:path";
 import { parseArgs } from "node:util";
-import type { SlidesExtendedSettings } from "../@types";
-import { migrateSettings } from "../slidesExtended-SettingsData";
+import type { SlidesPlusSettings } from "../@types";
+import {
+    migrateSettings,
+    type SavedSettings,
+} from "../slidesPlus-SettingsData";
 
 export const HELP = `Present Markdown notes without Obsidian.
 
-  slides-extended serve [deck.md]      Show a deck and reload it on changes
-  slides-extended check <deck.md…>     List problems, exit with 1 on errors
-  slides-extended build <deck.md…>     Write a folder that works offline
+  slides-plus serve [deck.md]      Show a deck and reload it on changes
+  slides-plus check <deck.md…>     List problems, exit with 1 on errors
+  slides-plus build <deck.md…>     Write a folder that works offline
 
 Options
   --root <folder>       Folder that links are resolved in. The default is the
@@ -34,13 +37,13 @@ export interface CliOptions {
     out: string;
     open: boolean;
     json: boolean;
-    settings: SlidesExtendedSettings;
+    settings: SlidesPlusSettings;
 }
 
 export class UsageError extends Error {}
 
 const COMMANDS: Command[] = ["serve", "check", "build"];
-const PLUGIN = ".obsidian/plugins/slides-extended";
+const PLUGIN = ".obsidian/plugins/slides-plus";
 
 export function readOptions(argv: string[], scriptFolder: string): CliOptions {
     const { values, positionals } = parse(argv);
@@ -141,7 +144,7 @@ function deckPath(file: string, root: string): string {
 function readSettings(
     file: string | undefined,
     root: string,
-): SlidesExtendedSettings {
+): SlidesPlusSettings {
     const source = file
         ? path.resolve(file)
         : path.join(root, PLUGIN, "data.json");
@@ -149,6 +152,6 @@ function readSettings(
         if (file) throw new UsageError(`Cannot find ${file}`);
         return migrateSettings(null).settings;
     }
-    const data = JSON.parse(readFileSync(source, "utf-8"));
+    const data = JSON.parse(readFileSync(source, "utf-8")) as SavedSettings;
     return migrateSettings(data).settings;
 }

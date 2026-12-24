@@ -1,6 +1,6 @@
 import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
-import type { MediaCollector, SlidesExtendedSettings } from "../@types";
+import type { MediaCollector, SlidesPlusSettings } from "../@types";
 import type { DeckExtension } from "../core/extensions";
 import { extractSection } from "../core/resources/sections";
 import type { ResourceHost, SourceFile } from "../core/types";
@@ -8,6 +8,7 @@ import { MarkdownProcessor } from "../obsidian/markdownProcessor";
 import { YamlParser } from "../yaml/yamlParser";
 import { DeckService } from "./deckService";
 import { getMediaCollector, setMediaCollector } from "./mediaCollector";
+import { loadModule } from "./modules";
 
 /** Where themes of the plugin are, on disk and in addresses. */
 export const BUILTIN_THEMES = "builtin-themes";
@@ -42,7 +43,7 @@ export abstract class SlidesHost implements MediaCollector, ResourceHost {
     private yamlRegex = /^(---\n[\s\S]*?\n---\n)/;
 
     constructor(
-        protected readonly settings: SlidesExtendedSettings,
+        protected readonly settings: SlidesPlusSettings,
         paths: HostPaths,
         /** Extensions of other plugins. The list can grow. */
         readonly registered: DeckExtension[] = [],
@@ -117,8 +118,12 @@ export abstract class SlidesHost implements MediaCollector, ResourceHost {
         return this.pluginFiles("components", ".md");
     }
 
-    builtinScripts(): SourceFile[] {
-        return this.pluginFiles("extensions", ".js");
+    builtinScripts(): string[] {
+        return this.pluginFiles("extensions", ".js").map(({ path }) => path);
+    }
+
+    loadScript(vaultPath: string): unknown {
+        return loadModule(path.resolve(this.vaultDir, vaultPath));
     }
 
     builtinThemes(): string[] {
@@ -194,7 +199,7 @@ export abstract class SlidesHost implements MediaCollector, ResourceHost {
         return this.scriptSearchPath;
     }
 
-    getSettings(): SlidesExtendedSettings {
+    getSettings(): SlidesPlusSettings {
         return this.settings;
     }
 

@@ -7,7 +7,7 @@ import {
     type TFile,
 } from "obsidian";
 import { byInput, type DictionaryEntry } from "./dict/Dictionary";
-import { dict } from "./dict/SlidesExtendedDictionary";
+import { dict } from "./dict/SlidesPlusDictionary";
 
 type Parameters = {
     tag: {
@@ -165,7 +165,7 @@ export class AutoCompleteSuggest extends EditorSuggest<DictionaryEntry> {
                     `${element.value}`,
                     this.context.start,
                     this.context.end,
-                    "slidesExtended",
+                    "slidesPlus",
                 );
                 if (element.offset) {
                     this.context.editor.setCursor(
@@ -179,7 +179,7 @@ export class AutoCompleteSuggest extends EditorSuggest<DictionaryEntry> {
                 `${element.value}`,
                 this.context.start,
                 this.context.end,
-                "slidesExtended",
+                "slidesPlus",
             );
             if (element.offset) {
                 this.context.editor.setCursor(

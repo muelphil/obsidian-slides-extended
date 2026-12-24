@@ -5,13 +5,15 @@ export const laser: DeckExtension = {
     id: "laser",
     name: "Laser pointer",
     description: "Press Q while presenting to point at something.",
-    browser({ deck, options, onKey }) {
-        const root: HTMLElement = deck.getRevealElement();
+    // Sent to the page as text, so nothing imported can be used here.
+    browser: ({ deck, options, onKey }) => {
+        const root = deck.getRevealElement();
         const dot = document.createElement("div");
         dot.className = "se-laser";
         dot.hidden = true;
-        if (options.color) {
-            dot.style.setProperty("--se-laser-color", String(options.color));
+        const { color, key = "Q" } = options as Record<string, string>;
+        if (color) {
+            dot.style.setProperty("--se-laser-color", color);
         }
         root.append(dot);
         const move = (event: PointerEvent) => {
@@ -19,7 +21,7 @@ export const laser: DeckExtension = {
             dot.style.translate = `${event.clientX - box.left}px ${event.clientY - box.top}px`;
         };
         root.addEventListener("pointermove", move);
-        onKey(String(options.key ?? "Q"), "Laser pointer", () => {
+        onKey(String(key), "Laser pointer", () => {
             dot.hidden = !dot.hidden;
             root.classList.toggle("se-laser-active", !dot.hidden);
         });

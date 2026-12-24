@@ -1,6 +1,6 @@
 // Native / no lodash
 import { basename } from "node:path";
-import { FONTAWESOME_PREFIXES } from "./slidesExtended-constants";
+import { FONTAWESOME_PREFIXES } from "./slidesPlus-constants";
 
 export function has(object: object, key: string): boolean {
     const keyParts = key.split(".");

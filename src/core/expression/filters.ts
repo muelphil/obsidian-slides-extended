@@ -25,8 +25,8 @@ const list = (value: unknown): unknown[] =>
 const property = (item: unknown, key: unknown): unknown =>
     typeof item === "object" &&
     item !== null &&
-    Object.hasOwn(item, String(key))
-        ? (item as Record<string, unknown>)[String(key)]
+    Object.hasOwn(item, toText(key))
+        ? (item as Record<string, unknown>)[toText(key)]
         : undefined;
 
 export function createFilters(host: ResourceHost): Filters {

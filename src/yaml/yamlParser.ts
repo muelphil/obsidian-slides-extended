@@ -1,5 +1,5 @@
-import type { Options, SlidesExtendedSettings } from "../@types";
-import { DEFAULTS } from "../slidesExtended-constants";
+import type { Options, SlidesPlusSettings } from "../@types";
+import { DEFAULTS } from "../slidesPlus-constants";
 import { isEmpty, isNil, omitBy, pick } from "../util";
 
 /**
@@ -60,9 +60,9 @@ function coerceSlideNumberOption(
 }
 
 export class YamlParser {
-    private settings: SlidesExtendedSettings;
+    private settings: SlidesPlusSettings;
 
-    constructor(settings: SlidesExtendedSettings) {
+    constructor(settings: SlidesPlusSettings) {
         this.settings = settings;
     }
 

@@ -1,3 +1,3 @@
-import { SlidesExtendedPlugin } from "./slidesExtended-Plugin";
+import { SlidesPlusPlugin } from "./slidesPlus-Plugin";
 
-export default SlidesExtendedPlugin;
+export default SlidesPlusPlugin;

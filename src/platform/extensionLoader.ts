@@ -1,5 +1,5 @@
 import type { DeckExtension } from "../core/extensions";
-import type { ResourceHost, SourceFile } from "../core/types";
+import type { ResourceHost } from "../core/types";
 
 export interface InstalledExtension extends DeckExtension {
     /** Vault path of the script. */
@@ -11,13 +11,18 @@ export interface LoadResult {
     errors: { path: string; message: string }[];
 }
 
-/** Scripts that come with the plugin. They are read to show their names. */
-export function builtinScripts(host: {
-    builtinScripts(): SourceFile[];
-}): InstalledExtension[] {
-    return host.builtinScripts().map(({ path, text }) => {
+export interface ScriptHost {
+    /** Paths of the scripts that come with the plugin. */
+    builtinScripts(): string[];
+    /** What the script at a path exports. */
+    loadScript(path: string): unknown;
+}
+
+/** Scripts that come with the plugin. They are loaded to show their names. */
+export function builtinScripts(host: ScriptHost): InstalledExtension[] {
+    return host.builtinScripts().map((path) => {
         const id = extensionId(path);
-        return { name: id, ...evaluateScript(text), id, path };
+        return { name: id, ...asExtension(host.loadScript(path)), id, path };
     });
 }
 
@@ -40,7 +45,7 @@ export function extensionId(path: string): string {
  * plugin, so nothing runs before that decision.
  */
 export function loadExtensions(
-    host: ResourceHost,
+    host: ResourceHost & ScriptHost,
     folder: string,
     enabled: Record<string, boolean>,
 ): LoadResult {
@@ -49,7 +54,7 @@ export function loadExtensions(
         const id = extensionId(path);
         if (enabled[id] !== true) continue;
         try {
-            const extension = evaluateScript(host.readFile(path) ?? "");
+            const extension = asExtension(host.loadScript(path));
             result.extensions.push({ name: id, ...extension, id, path });
         } catch (error) {
             result.errors.push({ path, message: String(error) });
@@ -58,11 +63,9 @@ export function loadExtensions(
     return result;
 }
 
-function evaluateScript(source: string): Partial<DeckExtension> {
-    const module: { exports: unknown } = { exports: {} };
-    new Function("module", "exports", source)(module, module.exports);
-    if (typeof module.exports !== "object" || module.exports === null) {
+function asExtension(exported: unknown): Partial<DeckExtension> {
+    if (typeof exported !== "object" || exported === null) {
         throw new Error("The script must set module.exports to an object");
     }
-    return module.exports as Partial<DeckExtension>;
+    return exported;
 }

@@ -54,7 +54,7 @@ export type Report = (
 /** Plain objects only. Dates and class instances are values. */
 export function isDict(value: unknown): value is Dict {
     if (typeof value !== "object" || value === null) return false;
-    const prototype = Object.getPrototypeOf(value);
+    const prototype = Object.getPrototypeOf(value) as object | null;
     return prototype === null || prototype.constructor?.name === "Object";
 }
 
@@ -80,5 +80,5 @@ export function toText(value: unknown): string {
     if (Array.isArray(value)) return value.map(toText).join(", ");
     if (value instanceof Date) return value.toISOString().slice(0, 10);
     if (typeof value === "object") return JSON.stringify(value);
-    return String(value as string | number | boolean);
+    return `${value as string}`;
 }

@@ -1,8 +1,8 @@
 import path from "node:path";
 import { FileSystemAdapter } from "obsidian";
-import type { SlidesExtendedSettings } from "../src/@types";
+import type { SlidesPlusSettings } from "../src/@types";
 import { ObsidianUtils } from "../src/obsidian/obsidianUtils";
-import { DEFAULT_SETTINGS } from "../src/slidesExtended-constants";
+import { DEFAULT_SETTINGS } from "../src/slidesPlus-constants";
 
 function fakeApp(vaultBasePath: string) {
     const adapter = new FileSystemAdapter();
@@ -17,7 +17,7 @@ function fakeApp(vaultBasePath: string) {
     } as unknown as import("obsidian").App;
 }
 
-function buildUtils(settings: Partial<SlidesExtendedSettings> = {}) {
+function buildUtils(settings: Partial<SlidesPlusSettings> = {}) {
     const app = fakeApp(path.join("vaultRoot"));
     const merged = Object.assign({}, DEFAULT_SETTINGS, settings);
     return new ObsidianUtils(app, merged);
