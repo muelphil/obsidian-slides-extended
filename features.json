@@ -1,4 +1,4 @@
 {
-    "features": ["feature/references"],
+    "features": ["feature/liquid-tags"],
     "browser": ["feature/runtime"]
 }

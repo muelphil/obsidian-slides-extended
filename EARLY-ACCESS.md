@@ -41,7 +41,7 @@ It refuses to run with uncommitted changes and stops at the first conflict.
 Resolve the conflict in the integration worktree, commit, and run it again.
 
 The engine branches build on each other: `feature/compiler`,
-`feature/extensions`, `feature/cli`, `feature/authoring`, `feature/references`. Listing the last one
+`feature/extensions`, `feature/cli`, `feature/authoring`, `feature/references`, `feature/liquid-tags`. Listing the last one
 is enough. `feature/runtime` in reveal-dist holds the browser part.
 
 ## Add one feature
