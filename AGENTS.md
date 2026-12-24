@@ -59,4 +59,4 @@ Guidance for AI agents working on this Obsidian plugin. Read [CONTRIBUTING.md](C
 
 ## Fork workflow
 
-Read [EARLY-ACCESS.md](EARLY-ACCESS.md). Keep main and reveal-dist synchronized with upstream. Develop one feature at a time on an isolated branch from its matching mirror. Merge completed work into the appropriate early-access branch and run the combined build. Keep integration commits, scripts and submodule bumps out of contributor branches. Open PRs only when requested. Deploy only when requested.
+Read [EARLY-ACCESS.md](EARLY-ACCESS.md). `main` is the published plugin, and its browser part is on `slides-plus-reveal-dist`. `upstream/main` and `upstream/reveal-dist` are Slides Extended. Develop one feature at a time on an isolated branch: from `main`, or from `upstream/main` for a contribution to Slides Extended. Merge completed work into the appropriate early-access branch and run the combined build. Keep integration commits, scripts and submodule bumps out of contributor branches. Open PRs only when requested. Deploy only when requested.

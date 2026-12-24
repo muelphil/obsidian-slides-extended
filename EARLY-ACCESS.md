@@ -2,7 +2,8 @@
 
 Use the original checkout for one feature at a time. The sibling worktree on
 `early-access` is the combined plugin. The fork is `origin` and the maintainer
-is `upstream`. Keep `main` and `reveal-dist` as exact upstream mirrors.
+is `upstream`. `main` is the published plugin, and `slides-plus-reveal-dist` its
+browser part. `upstream/main` and `upstream/reveal-dist` are Slides Extended.
 
 ## Build from any branch in the configured checkout
 
@@ -84,16 +85,13 @@ branch separately.
 When switching features, return clean submodules to their recorded commits
 with `git submodule update --init`.
 
-## Refresh upstream
+## Take over changes from Slides Extended
 
-Fetch upstream and origin. Fast-forward local main from upstream/main, then
-push the two upstream tips to their matching fork mirrors with normal
-fast-forward pushes. Investigate any divergence before proceeding. Merge the
-new browser tip into its integration branch first, push that
-branch, then merge main into early-access. Resolve any pointer conflicts
-with the tested integration commits, check .gitmodules keeps the fork URLs,
-run the combined build, then push early-access. Retire a feature only after
-confirming upstream includes its behavior.
+Fetch upstream and look at `git log main..upstream/main`. Merge or cherry-pick
+what fits into a feature branch, never the other way round. Do the same in the
+`reveal-dist` submodule with `origin/reveal-dist`. Check that .gitmodules keeps
+its branch, resolve pointer conflicts with the tested commit of the browser
+part, and run the combined build.
 
 ## New machine
 
