@@ -1,0 +1,149 @@
+---
+name: create-slides
+description: Write or change a slide deck for Slides++, the Obsidian plugin that turns Markdown notes into reveal.js presentations. Use when asked for slides, a deck, a talk or a presentation in an Obsidian vault or as Markdown, or to improve an existing deck with commands such as <!--slide--> or <!--columns-->.
+---
+
+# Create slides with Slides++
+
+A deck is one Markdown note. `---` separates slides, and commands in HTML comments arrange them. You write the note, check it, look at every slide, and fix what is wrong.
+
+## Tool
+
+`cli.js` is in the plugin's folder: `<vault>/.obsidian/plugins/slides-plus/cli.js`, or two folders above this file. It needs Node 22. Run it from the vault, in quotes if the path has spaces:
+
+```sh
+node .obsidian/plugins/slides-plus/cli.js check "Talk.md"
+node .obsidian/plugins/slides-plus/cli.js pictures "Talk.md" --out <temporary folder>
+```
+
+- `check` lists unknown commands, missing files and wrong arguments, with the slide. It must print nothing but the number of slides.
+- `pictures` saves each slide as `01.png`, …, and `overview-1.png`, … with twelve slides each. It also lists content that does not fit. `--slides 4-6` limits it to some slides. It takes about a second per slide.
+
+If the user has not run the plugin yet, `cli.js` is missing. Say so instead of guessing.
+
+## Steps
+
+1. **Learn the setting.** Read `.obsidian/plugins/slides-plus/data.json` for `theme`, `themesDirectory`, `componentsDirectory` and `citationsDirectory`. Look at an existing deck of the user, if there is one, and at `templates/` and `theme.yaml` of its theme. A theme can have templates, classes and values that are not listed here.
+2. **Outline first.** One message per slide, as its title. Ask only if the topic, audience or length is unclear and you cannot tell from the notes.
+3. **Write the deck** next to the user's other decks. Never overwrite a note without being asked.
+4. **Check** until there are no messages.
+5. **Look** at all overviews, and at single pictures where something is dense. Fix and look again until nothing is cut off, tiny, or empty for no reason.
+6. **Tell the user** where the deck is, and which facts, numbers or images you were not sure about.
+
+## Good slides
+
+- A title states the finding: “Yields rose in the North”, not “Results”.
+- At most five short points or about 40 words. Move the rest to the speaker notes after `note:`.
+- Vary the layout: a figure, two columns, one statement, a table. Do not make every slide a list.
+- Prefer a diagram, chart or image to text when it shows the point.
+- Use only facts, numbers and sources from the user's material. Mark gaps with `[TODO: …]` and mention them at the end.
+- Let the theme decide on colors and sizes. Use `style` and `grid` only when no component fits.
+
+## Deck
+
+```markdown
+---
+theme: meridian
+title: Field report
+subtitle: What a dry spring did to the yields
+author: Ada Example
+date: 2026-03-01
+---
+
+---
+<!--slide template=toc-->
+
+---
+<!--slide template=section-->
+
+## Methods
+
+---
+
+### We sampled 51 plots
+
+- Three regions
+- Twice a year
+
+note:
+Say why we left out the East.
+
+---
+
+### Yields rose in the North
+
+<!--columns widths="3fr 2fr" gap="2em"-->
+<!--slot left-->
+![[plot.svg]]
+<!--slot right class=card-->
+**+12%** in two years
+<!--slotend-->
+<!--columns-end-->
+
+---
+<!--slide template=statement-->
+
+Plant **earlier**, not more.
+```
+
+- The **first slide** takes title, subtitle, author and date from the properties. Leave it empty, as here, so two `---` follow each other.
+- `##` starts a section, `###` is the title of a slide. `#` is only for the title of the deck.
+- `---` needs an empty line before it. `--` puts a slide below the one before.
+- A slide without a heading continues the one before, and repeats its title with “(2)”. `<!--slide clear=h3-->` prevents that.
+- `<!--slide …-->` goes to the top of its slide.
+
+Templates of the built-in themes `meridian` and `meridian-dark`: `title`, `default`, `section` (`agenda=true` lists its slides), `toc` (`depth=3`), `statement`, `wide` (large figure), `references`.
+
+## Commands
+
+| Command | Effect |
+| --- | --- |
+| `<!--slide template=name theme=name bg="#eef" class="x" font-size=32 overlay=none skip=true-->` | Settings of one slide |
+| `<!--style class="lead" color="#0b6e75"-->` | Classes and CSS for the element **above** it, on the next line |
+| `<!--columns widths="2fr 1fr" gap="2em" align=center-->` | Slots `left`, `middle`, `right` |
+| `<!--quadrants class=card-->` | Slots `nw`, `ne`, `sw`, `se` |
+| `<!--split even=true gap=1-->` … `<!--split-end-->` | Paragraphs or images side by side, without slots |
+| `<!--block class=accent-box-->` … `<!--block-end-->` | Group with classes |
+| `<!--figure caption="…"-->` … `<!--figure-end-->` | Caption for a chart or diagram |
+| `<!--grid drag="40 30" drop="5 60" bg="#0b6e75" pad="20px"-->` … `<!--grid-end-->` | Free place: width and height, then left and top, in percent. Negative counts from the right or bottom |
+| `<!--cite key-->`, `[@key, p. 3; @other]` | Citation of a paper note by its `citekey` or `[[link]]` |
+| `<!--slide template=references-->` | Slide with all cited papers |
+| `<!--if x-->` `<!--else-->` `<!--ifend-->`, `<!--for x in list-->` `<!--forend-->` | Logic |
+
+Slots: `<!--columns-->`, `<!--slot left-->`, content, `<!--slot right-->`, content, `<!--slotend-->`, `<!--columns-end-->`. A slot takes `class`, `bg`, `color` and other CSS.
+
+Classes of the built-in themes: `muted`, `accent`, `lead` for text, `striped`, `compact`, `full` for tables, `framed` for images, `card`, `accent-box`, `center` for slots and blocks.
+
+## Content
+
+- Images: `![[image.png]]`, `![[image.png|600]]`, `![[image.png]] — Caption`. Only use files that exist in the vault.
+- Steps: `+` instead of `-` in lists, or `<!--style class="fragment"-->`.
+- Code: ` ```python [1-2|4]` highlights lines in steps. Show at most 12 lines.
+- Math: `$…$` and `$$…$$`.
+- Callouts: `> [!tip] Title`. Tables, `==marks==`, footnotes `^[text]` and embeds `![[Note#Section]]` work as in Obsidian.
+- Diagrams: ` ```mermaid`. Prefer `flowchart LR` with up to seven nodes, because slides are wide.
+- Charts:
+
+    ````markdown
+    ```chart
+    type: bar
+    labels: [2023, 2024, 2025]
+    series:
+      - title: North
+        data: [5.7, 7.8, 10.8]
+    beginAtZero: true
+    ```
+    ````
+
+- Values: `{{ calendar.date | obs.format('D MMMM YYYY') }}`, `{{ slide.number }}`, and `{{ vars.name }}` for values below `vars:` in the properties.
+- Motion: `<!--slide transition=zoom-->`, or `<!--slide auto-animate=true-->` on two slides in a row.
+
+## Mistakes to avoid
+
+- No empty line around content in slots, or between a command and a list: Markdown may stay plain text.
+- `<!--style-->` above its element. It belongs below.
+- A block without its end, such as a missing `<!--columns-end-->`.
+- Raw HTML with inline styles where a component or class exists.
+- `<grid>`, `<split>` and `:::`. They still work, but are the old notation. Keep them in decks that use them, unless asked to convert.
+
+More: https://muelphil.github.io/obsidian-slides-plus/

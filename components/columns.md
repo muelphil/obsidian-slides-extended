@@ -9,8 +9,10 @@ props:
     description: Column widths, e.g. 2fr 1fr
   gap:
     default: 1em
+    description: Space between the columns
   align:
     default: start
+    description: Vertical position
     values:
       - start
       - center

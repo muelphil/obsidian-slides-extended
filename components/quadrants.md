@@ -8,6 +8,7 @@ slots:
 props:
   gap:
     default: 1em
+    description: Space between the boxes
   class: ""
   style:
     description: CSS for the outer element

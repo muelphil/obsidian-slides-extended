@@ -570,7 +570,7 @@ A gradient as background
 <!--slotend-->
 
 ---
-<!--slide theme=meridian-dark background-video="{{ 'waves.mp4' }}" background-video-loop=true template=statement-->
+<!--slide theme=meridian-dark background-video="[[waves.mp4]]" background-video-loop=true template=statement-->
 
 A video as background
 

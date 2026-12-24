@@ -462,6 +462,15 @@ describe("built-in themes", () => {
         expect(deck.diagnostics).toEqual([]);
     });
 
+    it("shows the title on an empty first slide only", () => {
+        const deck = compile("\n---\n\n---\n\nText", {
+            properties: { ...properties, title: "Growth" },
+        });
+        const [first, second] = bodies(deck);
+        expect(first).toContain("Growth");
+        expect(second).not.toContain("mr-");
+    });
+
     it("can be extended and replaced in the vault", () => {
         const extended = compile("A", {
             properties: { theme: "mine" },

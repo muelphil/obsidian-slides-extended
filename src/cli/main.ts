@@ -1,11 +1,13 @@
 import { spawn } from "node:child_process";
 import { watch } from "node:fs";
+import { createServer } from "node:net";
 import path from "node:path";
 import type { Diagnostic } from "../core/types";
 import { RevealRenderer } from "../reveal/revealRenderer";
 import { RevealServer } from "../reveal/revealServer";
 import { NodeHost } from "./nodeHost";
 import { type CliOptions, HELP, readOptions, UsageError } from "./options";
+import { takePictures } from "./pictures";
 
 async function main(argv: string[]): Promise<number> {
     if (argv.length === 0 || argv.includes("--help") || argv.includes("-h")) {
@@ -30,6 +32,8 @@ async function main(argv: string[]): Promise<number> {
         case "serve":
             await serve(options, host);
             return 0;
+        case "pictures":
+            return pictures(options, host);
     }
 }
 
@@ -95,6 +99,37 @@ async function serve(
             show();
             server.reloadBrowsers();
         }, 80);
+    });
+}
+
+async function pictures(
+    { decks: [deck], out, slides, browser }: CliOptions,
+    host: NodeHost,
+): Promise<number> {
+    const { diagnostics } = compile(host, deck);
+    report(diagnostics);
+    const port = await freePort();
+    const url = new URL(`http://localhost:${port}`);
+    const server = new RevealServer(host, port, "localhost", url);
+    await server.start();
+    try {
+        const address = String(server.getTargetUrl({ path: deck }));
+        await takePictures(address, out, { slides, program: browser });
+    } finally {
+        await server.stop();
+    }
+    return hasErrors(diagnostics) ? 1 : 0;
+}
+
+/** Obsidian may be using the port from the settings. */
+function freePort(): Promise<number> {
+    return new Promise((resolve, reject) => {
+        const probe = createServer().once("error", reject);
+        probe.listen(0, "localhost", () => {
+            const address = probe.address();
+            const port = typeof address === "object" ? address?.port : 0;
+            probe.close(() => resolve(port ?? 0));
+        });
     });
 }
 

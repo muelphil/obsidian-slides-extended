@@ -1,0 +1,6 @@
+name: mine
+extends: meridian
+css: css/mine.css
+vars:
+  accent: "#7a3e9d"
+  tint: "#f5eff9"

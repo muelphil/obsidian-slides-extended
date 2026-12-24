@@ -358,12 +358,13 @@ export class DeckRenderer {
         const { properties } = this.context;
         const manifest = draft.theme?.manifest ?? {};
         const plain = { text: slots[DEFAULT_SLOT], attributes: {} };
-        if (draft.body.trim() === "") return plain;
-        const chosen =
+        const own =
             state.settings.template ??
-            ((index === 0 && manifest.firstTemplate) ||
-                properties.defaultTemplate ||
-                manifest.defaultTemplate);
+            ((index === 0 && manifest.firstTemplate) || undefined);
+        // An empty slide stays empty, unless its template brings the content.
+        if (own === undefined && draft.body.trim() === "") return plain;
+        const chosen =
+            own ?? (properties.defaultTemplate || manifest.defaultTemplate);
         const note = this.findFile("templates", chosen, draft.theme);
         if (!note) return plain;
         if (LEGACY_TEMPLATE.test(note.body)) {

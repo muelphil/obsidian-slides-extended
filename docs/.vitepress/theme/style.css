@@ -1,0 +1,50 @@
+/* The colors of the Meridian theme. */
+:root {
+    --vp-c-brand-1: #0b6e75;
+    --vp-c-brand-2: #0e8790;
+    --vp-c-brand-3: #0b6e75;
+    --vp-c-brand-soft: rgb(11 110 117 / 0.12);
+    --vp-home-hero-name-color: #0b6e75;
+}
+
+.dark {
+    --vp-c-brand-1: #79cfd0;
+    --vp-c-brand-2: #5bb8ba;
+    --vp-c-brand-3: #0e7c84;
+    --vp-c-brand-soft: rgb(121 207 208 / 0.16);
+    --vp-home-hero-name-color: #79cfd0;
+}
+
+/* A deck and its source belong together. */
+.live-slides {
+    margin: 20px 0 28px;
+    overflow: hidden;
+    border: 1px solid var(--vp-c-divider);
+    border-radius: 10px;
+}
+
+.live-slides iframe,
+.deck-frame {
+    display: block;
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    border: 0;
+    background: var(--vp-c-bg-soft);
+}
+
+.vp-doc .live-slides div[class*="language-"] {
+    margin: 0;
+    border-top: 1px solid var(--vp-c-divider);
+    border-radius: 0;
+}
+
+.deck-frame {
+    margin: 24px 0;
+    border: 1px solid var(--vp-c-divider);
+    border-radius: 10px;
+}
+
+.home-deck {
+    max-width: 1152px;
+    margin: 56px auto 0;
+}

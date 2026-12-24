@@ -757,6 +757,14 @@
   background: var(--mr-mark);
 }
 
+/* Above the slide number, in the bottom right corner. */
+.reveal .controls {
+  right: 16px;
+  bottom: max(24px, 7vh);
+  color: var(--r-link-color);
+  font-size: 8px;
+}
+
 .reveal .se-sections {
   display: flex;
   gap: 36px;

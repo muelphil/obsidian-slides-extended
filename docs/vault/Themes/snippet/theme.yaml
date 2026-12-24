@@ -1,0 +1,4 @@
+# Meridian for the small decks on the pages: they start without a title slide.
+extends: meridian
+description: Used on the documentation site
+firstTemplate: default

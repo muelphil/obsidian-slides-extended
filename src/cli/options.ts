@@ -12,6 +12,8 @@ export const HELP = `Present Markdown notes without Obsidian.
   slides-plus serve [deck.md]      Show a deck and reload it on changes
   slides-plus check <deck.md…>     List problems, exit with 1 on errors
   slides-plus build <deck.md…>     Write a folder that works offline
+  slides-plus pictures <deck.md>   Save every slide as PNG, with overviews, and
+                                   list what does not fit. Needs Chrome or Edge
 
 Options
   --root <folder>       Folder that links are resolved in. The default is the
@@ -22,13 +24,15 @@ Options
   --assets <folder>     Built reveal-dist folder
   --port <number>       Port for serve (3000)
   --open                Open the browser
-  --out <folder>        Where build writes to (export)
+  --out <folder>        Where build and pictures write to (export, pictures)
   --shared              Build all decks into one folder, as <deck>.html, with one
                         copy of the libraries. For websites
+  --slides <numbers>    Slides for pictures, such as 3 or 1,4-6 (all)
+  --browser <file>      Chrome or Edge, when pictures cannot find it
   --json                Print the result of check as JSON
 `;
 
-export type Command = "serve" | "check" | "build";
+export type Command = "serve" | "check" | "build" | "pictures";
 
 export interface CliOptions {
     command: Command;
@@ -40,12 +44,14 @@ export interface CliOptions {
     open: boolean;
     shared: boolean;
     json: boolean;
+    slides?: string;
+    browser?: string;
     settings: SlidesPlusSettings;
 }
 
 export class UsageError extends Error {}
 
-const COMMANDS: Command[] = ["serve", "check", "build"];
+const COMMANDS: Command[] = ["serve", "check", "build", "pictures"];
 const PLUGIN = ".obsidian/plugins/slides-plus";
 
 export function readOptions(argv: string[], scriptFolder: string): CliOptions {
@@ -67,10 +73,14 @@ export function readOptions(argv: string[], scriptFolder: string): CliOptions {
         root,
         assets: findAssets(values.assets, root, scriptFolder),
         decks: files.map((file) => deckPath(file, root)),
-        out: path.resolve(values.out ?? "export"),
+        out: path.resolve(
+            values.out ?? (command === "pictures" ? "pictures" : "export"),
+        ),
         open: values.open ?? false,
         shared: values.shared ?? false,
         json: values.json ?? false,
+        slides: values.slides,
+        browser: values.browser,
         settings: {
             ...readSettings(values.config, root),
             ...(values.port ? { port: values.port } : {}),
@@ -98,6 +108,8 @@ function parse(argv: string[]) {
                 open: { type: "boolean" },
                 shared: { type: "boolean" },
                 json: { type: "boolean" },
+                slides: { type: "string" },
+                browser: { type: "string" },
             },
         });
     } catch (error) {
