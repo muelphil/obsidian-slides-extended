@@ -72,8 +72,21 @@
     }
 }
 
-.reveal .se-colored :is(h1, h2, h3, h4, h5, h6, strong, b, a, li) {
+// Headings and bold text have colors of their own in most themes. A color
+// that is set on a component or slot applies to them as well.
+.reveal
+    :is(.se-slot, .se-columns, .se-quadrants, .se-figure, .se-toc, .block, [data-se-grid]):is(
+        [style^="color:"],
+        [style*=" color:"],
+        [style*=";color:"]
+    )
+    :is(h1, h2, h3, h4, h5, h6, strong, b, a, li) {
     color: inherit;
+}
+
+.reveal .se-continued-number {
+    font-weight: normal;
+    opacity: 0.6;
 }
 
 .reveal .se-cite {
