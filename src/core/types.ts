@@ -8,7 +8,14 @@ export interface ResourceHost {
     /** Format a date with Moment tokens. Returns null for invalid dates. */
     formatDate(value: unknown, format: string): string | null;
     /** Component notes that come with the engine. */
-    builtins(): { path: string; text: string }[];
+    builtins(): SourceFile[];
+    /** Paths of themes that come with the engine. `readFile` can read them. */
+    builtinThemes(): string[];
+}
+
+export interface SourceFile {
+    path: string;
+    text: string;
 }
 
 export type Dict = Record<string, unknown>;

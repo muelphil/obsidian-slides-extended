@@ -1,12 +1,16 @@
 import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import type { MediaCollector, SlidesExtendedSettings } from "../@types";
+import type { DeckExtension } from "../core/extensions";
 import { extractSection } from "../core/resources/sections";
-import type { ResourceHost } from "../core/types";
+import type { ResourceHost, SourceFile } from "../core/types";
 import { MarkdownProcessor } from "../obsidian/markdownProcessor";
 import { YamlParser } from "../yaml/yamlParser";
 import { DeckService } from "./deckService";
 import { getMediaCollector, setMediaCollector } from "./mediaCollector";
+
+/** Where themes of the plugin are, on disk and in addresses. */
+export const BUILTIN_THEMES = "builtin-themes";
 
 export interface HostPaths {
     /** Folder that contains all notes. */
@@ -40,6 +44,8 @@ export abstract class SlidesHost implements MediaCollector, ResourceHost {
     constructor(
         protected readonly settings: SlidesExtendedSettings,
         paths: HostPaths,
+        /** Extensions of other plugins. The list can grow. */
+        readonly registered: DeckExtension[] = [],
     ) {
         this.vaultDir = paths.vault;
         this.pluginDir = paths.plugin;
@@ -92,31 +98,61 @@ export abstract class SlidesHost implements MediaCollector, ResourceHost {
 
     readFile(relativePath: string): string | null {
         try {
-            return readFileSync(
-                path.join(this.vaultDir, relativePath),
-                "utf-8",
-            );
+            return readFileSync(this.locate(relativePath), "utf-8");
         } catch {
             return null;
         }
     }
 
-    /** Component notes in the plugin's own folder, as vault paths. */
-    builtins(): { path: string; text: string }[] {
-        const folder = path.join(this.pluginDir, "components");
+    /** Built-in themes are used like files of the vault, but are elsewhere. */
+    locate(relativePath: string): string {
+        const isBuiltin = relativePath.startsWith(`${BUILTIN_THEMES}/`);
+        return path.join(
+            isBuiltin ? this.pluginDir : this.vaultDir,
+            relativePath,
+        );
+    }
+
+    builtins(): SourceFile[] {
+        return this.pluginFiles("components", ".md");
+    }
+
+    builtinScripts(): SourceFile[] {
+        return this.pluginFiles("extensions", ".js");
+    }
+
+    builtinThemes(): string[] {
+        this.themeFiles ??= this.listPlugin(BUILTIN_THEMES).map(
+            (file) => `${BUILTIN_THEMES}/${file}`,
+        );
+        return this.themeFiles;
+    }
+
+    private themeFiles: string[] | null = null;
+
+    /** Files in the plugin's own folder, as vault paths. */
+    private pluginFiles(folder: string, extension: string): SourceFile[] {
+        const root = path.join(this.pluginDir, folder);
         const link = path
-            .relative(this.vaultDir, folder)
+            .relative(this.vaultDir, root)
             .split(path.sep)
             .join("/");
+        return this.listPlugin(folder)
+            .filter((name) => name.endsWith(extension))
+            .map((name) => ({
+                path: `${link}/${name}`,
+                text: readFileSync(path.join(root, name), "utf-8"),
+            }));
+    }
+
+    private listPlugin(folder: string): string[] {
         try {
-            return readdirSync(folder)
-                .filter((name) => name.endsWith(".md"))
-                .map((name) => ({
-                    path: `${link}/${name}`,
-                    text: readFileSync(path.join(folder, name), "utf-8"),
-                }));
+            return readdirSync(path.join(this.pluginDir, folder), {
+                recursive: true,
+                encoding: "utf-8",
+            }).map((name) => name.split(path.sep).join("/"));
         } catch {
-            this.notify(`Cannot read the built-in components in ${folder}`);
+            this.notify(`The plugin has no “${folder}” folder. Reinstall it`);
             return [];
         }
     }

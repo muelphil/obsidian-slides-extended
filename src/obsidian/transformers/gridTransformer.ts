@@ -68,6 +68,7 @@ export class GridTransformer implements AttributeTransformer {
             element.deleteAttribute("align");
         } else if (element.getAttribute("align") || drop) {
             const flow = element.getAttribute("flow");
+            const isAligned = Boolean(element.getAttribute("align"));
             const [align, alignItems, justifyContent, stretch] =
                 this.getAlignment(element.getAttribute("align"), flow);
             const justifyCtx =
@@ -103,7 +104,7 @@ export class GridTransformer implements AttributeTransformer {
                     break;
             }
 
-            if (this.isCenter !== undefined && !this.isCenter) {
+            if (this.isCenter === false && !isAligned) {
                 element.addStyle("align-items", "start");
             }
             element.deleteAttribute("flow");

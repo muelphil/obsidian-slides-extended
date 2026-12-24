@@ -17,7 +17,11 @@ export class Library {
     /** Every file that was read, to know when a deck is out of date. */
     readonly used = new Set<string>();
 
+    /** Links never lead here, so `[[title]]` is always a note in the vault. */
+    private readonly builtin: string[];
+
     constructor(readonly host: ResourceHost) {
+        this.builtin = host.builtinThemes();
         for (const path of host.files()) {
             this.paths.set(path.toLowerCase(), path);
             const name = path.slice(path.lastIndexOf("/") + 1).toLowerCase();
@@ -92,7 +96,7 @@ export class Library {
 
     list(folder: string, extension: string): string[] {
         const prefix = `${normalize(folder)}/`;
-        return [...this.paths.values()].filter(
+        return [...this.paths.values(), ...this.builtin].filter(
             (path) => path.startsWith(prefix) && path.endsWith(extension),
         );
     }

@@ -1,18 +1,20 @@
-import { outsideCode, replaceOutsideCode } from "../syntax/replace";
-import type { DeckExtension } from "./index";
-
-/** `[@zang2024]`, `[@zang2024, p. 3; @hu2026]` */
+// Citations as Pandoc writes them: "[@zang2024]" or "[@zang2024, p. 3; @hu2026]".
+// Each becomes <!--cite "zang2024"-->. A script with the same name in your
+// extensions folder, or an extension of another plugin, takes its place.
 const CITATION = /(?<!!)\[(@[\p{L}\w:.-]+[^[\]\n]*)\](?!\()/dgu;
 const KEY = /^\s*@([\p{L}\w:.-]+?)[.,:]?(?:[\s,]+(.*))?$/u;
 
-/** Citations look like Pandoc's. They become `<!--cite key-->`. */
-export const citations: DeckExtension = {
-    id: "citations",
+// Numbers and footnote marks need nothing between them.
+const SEPARATOR =
+    "<!--if deck.citations.style != 'number' and deck.citations.style != 'footnote'-->;<!--ifend--> ";
+
+module.exports = {
     name: "Citation keys",
     description:
         "Write “[@key]” instead of “<!--cite [[Paper]]-->”, and complete keys.",
-    before: (markdown) =>
-        replaceOutsideCode(markdown, CITATION, ([, content]) => {
+
+    before(markdown, { text }) {
+        return text.replaceOutsideCode(markdown, CITATION, ([, content]) => {
             const items = content.split(";").map((item) => {
                 const match = KEY.exec(item);
                 if (!match) return null;
@@ -20,16 +22,18 @@ export const citations: DeckExtension = {
                 const detail = locator?.trim().replace(/"/g, "&quot;");
                 return `<!--cite "${key}"${detail ? ` locator="${detail}"` : ""}-->`;
             });
-            return items.includes(null) ? null : items.join(" ");
-        }),
-    /** `[@` lists the papers. */
-    complete: (before, api) => {
+            return items.includes(null) ? null : items.join(SEPARATOR);
+        });
+    },
+
+    // "[@" lists the papers.
+    complete(before, { citations }) {
         const typed = /\[(?:[^[\]]*;\s*)?@([\p{L}\w:.-]*)$/u.exec(before)?.[1];
         if (typed === undefined) return null;
         const query = typed.toLowerCase();
         return {
             from: before.length - typed.length,
-            items: api.citations
+            items: citations
                 .all()
                 .filter(({ key, title }) =>
                     `${key} ${title}`.toLowerCase().includes(query),
@@ -41,16 +45,20 @@ export const citations: DeckExtension = {
                 })),
         };
     },
-    /** Papers behind the keys, so the editor can link to them. */
-    links: (markdown, api) =>
-        [...outsideCode(markdown).matchAll(CITATION)].flatMap((match) => {
-            const start = match.index + 1;
-            return [...match[1].matchAll(/@([\p{L}\w:.-]*[\p{L}\w])/gu)].map(
-                (key) => ({
+
+    // Papers behind the keys, so the editor can link to them.
+    links(markdown, { text, citations }) {
+        return [...text.outsideCode(markdown).matchAll(CITATION)].flatMap(
+            (match) => {
+                const start = match.index + 1;
+                return [
+                    ...match[1].matchAll(/@([\p{L}\w:.-]*[\p{L}\w])/gu),
+                ].map((key) => ({
                     start: start + key.index,
                     end: start + key.index + key[0].length,
-                    path: api.citations.pathOf(key[1]),
-                }),
-            );
-        }),
+                    path: citations.pathOf(key[1]),
+                }));
+            },
+        );
+    },
 };

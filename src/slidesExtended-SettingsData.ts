@@ -32,6 +32,11 @@ export function migrateSettings(
         DEFAULT_SETTINGS,
         data,
     ) as SlidesExtendedSettings;
+    // New extensions keep their default when others were changed before.
+    settings.extensions = {
+        ...DEFAULT_SETTINGS.extensions,
+        ...data?.extensions,
+    };
 
     if (data?.themeDirectory && !data?.assetsDirectory) {
         settings.assetsDirectory = data.themeDirectory;

@@ -1,0 +1,52 @@
+# Comes with the plugin. To change it, make a theme with `extends: meridian`.
+name: meridian
+description: Clean and calm, in petrol and amber
+css: css/meridian.css
+
+firstTemplate: title
+defaultTemplate: default
+overlay: frame
+
+options:
+  width: 1600
+  height: 900
+  margin: 0
+  center: false
+  transition: fade
+  backgroundTransition: fade
+  controls: false
+  progress: false
+  # Charts use these in turn.
+  chartColors: ["#0b6e75", "#e8963a", "#7fb3b5", "#8a5a83", "#b9c46a", "#587077"]
+
+# A deck changes these below `vars:`, a slide with <!--slide name=value-->.
+vars:
+  accent: "#0b6e75"
+  tint: "#eef5f5"
+  # Section names (H2): bottom, top or none
+  sections: bottom
+
+mermaid:
+  themeVariables:
+    fontSize: 30px
+    primaryColor: "#eaf3f3"
+    primaryTextColor: "#0f2b33"
+    primaryBorderColor: "#0b6e75"
+    lineColor: "#0f2b33"
+
+# Classes for <!--style class="…"-->. The editor offers them by element.
+classes:
+  table:
+    compact: Smaller text and less padding
+    striped: Shade every other row
+    full: Use the full width
+  text:
+    muted: Gray, smaller text
+    accent: Text in the theme's color
+    lead: Larger text for an introduction
+  image:
+    framed: Thin border and round corners
+  block:
+    card: Light box around a slot or block
+    center: Center the content
+    accent-box: White text on the theme's color

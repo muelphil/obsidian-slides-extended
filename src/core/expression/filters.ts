@@ -60,6 +60,16 @@ export function createFilters(host: ResourceHost): Filters {
             list(value).map(toText).join(toText(separator)),
         /** Without empty items: `[a, b] | present | join(", ")`. */
         present: (value) => list(value).filter(truthy),
+        /** `unique("title")` keeps the first item with each title. */
+        unique: (value, key) => {
+            const seen = new Set<string>();
+            return list(value).filter((item) => {
+                const id = toText(
+                    key === undefined ? item : property(item, key),
+                );
+                return !seen.has(id) && seen.add(id);
+            });
+        },
         first: (value) => list(value)[0],
         last: (value) => list(value).at(-1),
         length: (value) =>

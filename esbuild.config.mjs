@@ -84,6 +84,18 @@ const parameters = {
         }),
         copy({
             assets: {
+                from: ['extensions/*.js'],
+                to: ['./extensions/']
+            }
+        }),
+        copy({
+            assets: {
+                from: ['builtin-themes/**/*'],
+                to: ['./builtin-themes/']
+            }
+        }),
+        copy({
+            assets: {
                 from: ['distVersion.json'],
                 to: ['./distVersion.json']
             }

@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 520" font-family="Source Sans Pro, Segoe UI, sans-serif" font-size="24" fill="#5b7278">
+<rect width="900" height="520" fill="#fff"/>
+<g stroke="#d5e0e1" stroke-width="2"><path d="M90 60H860M90 160H860M90 260H860M90 360H860"/></g>
+<path d="M90 440H860" stroke="#0f2b33" stroke-width="3"/>
+<g text-anchor="end"><text x="74" y="68">12</text><text x="74" y="168">9</text><text x="74" y="268">6</text><text x="74" y="368">3</text><text x="74" y="448">0</text></g>
+<g text-anchor="middle"><text x="140" y="480">2021</text><text x="310" y="480">2022</text><text x="480" y="480">2023</text><text x="650" y="480">2024</text><text x="820" y="480">2025</text></g>
+<path d="M140 370L310 330L480 250L650 180L820 80" fill="none" stroke="#0b6e75" stroke-width="7" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M140 390L310 380L480 350L650 330L820 300" fill="none" stroke="#e8963a" stroke-width="7" stroke-linejoin="round" stroke-linecap="round"/>
+<g font-weight="600"><text x="800" y="58" text-anchor="end" fill="#0b6e75">North</text><text x="800" y="280" text-anchor="end" fill="#b96a12">South</text></g>
+</svg>

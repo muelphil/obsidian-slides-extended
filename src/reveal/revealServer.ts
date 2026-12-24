@@ -4,7 +4,7 @@ import path from "node:path";
 import { fastifyStatic, type ListDir, type ListFile } from "@fastify/static";
 import Fastify, { type FastifyInstance } from "fastify";
 import type { QueryString } from "../@types";
-import type { SlidesHost } from "../platform/slidesHost";
+import { BUILTIN_THEMES, type SlidesHost } from "../platform/slidesHost";
 import { LIVE_RELOAD, RevealRenderer } from "./revealRenderer";
 
 export class RevealServer {
@@ -64,7 +64,7 @@ export class RevealServer {
             response.on("close", () => this.listeners.delete(response));
         });
 
-        for (const dir of ["plugin", "dist", "css"]) {
+        for (const dir of ["plugin", "dist", "css", BUILTIN_THEMES]) {
             this._server.register(fastifyStatic, {
                 root: path.join(this._utils.pluginDirectory, dir),
                 prefix: `/${dir}`,

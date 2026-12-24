@@ -51,17 +51,25 @@ export function cssRule(selector: string, declarations: string[]): string {
  * are moved to the slide.
  */
 export function scopeStylesheet(css: string, selector: string): string {
-    const imports: string[] = [];
+    /** Rules that only work at the top level. */
+    const outside: string[] = [];
     const body = css
         .replace(/@import[^;]+;|@charset[^;]+;/g, (rule) => {
-            if (rule.startsWith("@import")) imports.push(rule);
+            if (rule.startsWith("@import")) outside.push(rule);
+            return "";
+        })
+        .replace(/@(?:font-face|property)[^{}]*\{[^{}]*\}/g, (rule) => {
+            outside.push(rule);
             return "";
         })
         .replace(
             /(^|[},\s/])(?::root|html|body|\.reveal-viewport|\.reveal)(?=\s*[,{])/g,
             "$1:scope",
-        );
-    return `${imports.join("\n")}\n@scope (${selector}) {\n${body}\n}\n`;
+        )
+        // It is outside the scope. A selector without `:scope` would look for
+        // it inside the slide.
+        .replace(/\.reveal(?![\w-])/g, ".reveal:where(:not(:scope))");
+    return `${outside.join("\n")}\n@scope (${selector}) {\n${body}\n}\n`;
 }
 
 /** Point relative `url()` references at the stylesheet's own folder. */

@@ -6,17 +6,34 @@ import {
     type DeckExtension,
 } from "../../src/core/extensions";
 import type { CompilerSettings, ResourceHost } from "../../src/core/types";
+import { builtinScripts } from "../../src/platform/extensionLoader";
 
-const BUILTINS = readdirSync("components").map((name) => ({
-    path: `.obsidian/plugins/slides-extended/components/${name}`,
-    text: readFileSync(`components/${name}`, "utf-8"),
-}));
+const pluginFiles = (folder: string) =>
+    readdirSync(folder).map((name) => ({
+        path: `.obsidian/plugins/slides-extended/${folder}/${name}`,
+        text: readFileSync(`${folder}/${name}`, "utf-8"),
+    }));
+const BUILTINS = pluginFiles("components");
+const THEMES = readdirSync("builtin-themes", {
+    recursive: true,
+    encoding: "utf-8",
+}).map((name) => `builtin-themes/${name.replaceAll("\\", "/")}`);
+/** Everything that a new installation has. */
+export const EXTENSIONS: DeckExtension[] = [
+    ...builtinScripts({ builtinScripts: () => pluginFiles("extensions") }),
+    ...BUILTIN_EXTENSIONS,
+];
 
 export class MemoryHost implements ResourceHost {
     constructor(private readonly contents: Record<string, string>) {}
     files = () => Object.keys(this.contents);
     builtins = () => BUILTINS;
-    readFile = (path: string) => this.contents[path] ?? null;
+    builtinThemes = () => THEMES;
+    readFile = (path: string) =>
+        this.contents[path] ??
+        (path.startsWith("builtin-themes/")
+            ? readFileSync(path, "utf-8")
+            : null);
     parseYaml = (text: string) => parse(text);
     formatDate(value: unknown, format: string): string | null {
         const date = value instanceof Date ? value : new Date(String(value));
@@ -57,14 +74,11 @@ export function compile(
             separator: "\r?\n---\r?\n",
             verticalSeparator: "\r?\n--\r?\n",
         }),
-        extensions: options.extensions,
+        extensions: options.extensions ?? EXTENSIONS,
         enabled:
             options.enabled ??
             Object.fromEntries(
-                (options.extensions ?? BUILTIN_EXTENSIONS).map(({ id }) => [
-                    id,
-                    true,
-                ]),
+                (options.extensions ?? EXTENSIONS).map(({ id }) => [id, true]),
             ),
     });
 }

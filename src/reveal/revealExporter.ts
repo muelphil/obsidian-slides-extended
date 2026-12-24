@@ -90,7 +90,7 @@ export class RevealExporter {
             ) {
                 continue;
             }
-            let assetPath = path.join(vaultDir, asset);
+            let assetPath = this.utils.locate(asset);
             if (sourceDir !== vaultDir) {
                 const relative = path.join(sourceDir, asset);
                 if (existsSync(relative)) {

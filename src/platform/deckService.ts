@@ -4,7 +4,11 @@ import { BUILTIN_EXTENSIONS, type DeckExtension } from "../core/extensions";
 import { splitFrontmatter } from "../core/resources/frontmatter";
 import type { CompilerSettings, Dict } from "../core/types";
 import type { YamlParser } from "../yaml/yamlParser";
-import { type LoadResult, loadExtensions } from "./extensionLoader";
+import {
+    builtinScripts,
+    type LoadResult,
+    loadExtensions,
+} from "./extensionLoader";
 import type { SlidesHost } from "./slidesHost";
 
 export interface CompiledNote extends CompiledDeck {
@@ -32,7 +36,10 @@ export class DeckService {
         this.installed = null;
     }
 
-    /** Built-in extensions and enabled scripts from the vault. */
+    /**
+     * Built-in extensions, enabled scripts from the vault, and what other
+     * plugins add. A later one takes the place of an earlier one.
+     */
     private extensions(): DeckExtension[] {
         const { extensionsDirectory, extensions } = this.host.getSettings();
         if (!this.installed) {
@@ -45,7 +52,13 @@ export class DeckService {
                 this.host.notify(`Cannot load extension ${path}: ${message}`);
             }
         }
-        return [...BUILTIN_EXTENSIONS, ...this.installed.extensions];
+        const all: DeckExtension[] = [
+            ...BUILTIN_EXTENSIONS,
+            ...builtinScripts(this.host),
+            ...this.installed.extensions,
+            ...this.host.registered,
+        ];
+        return [...new Map(all.map((item) => [item.id, item])).values()];
     }
 
     /** Whether a change to a file can change a compiled note. */
@@ -94,7 +107,8 @@ export class DeckService {
             extensions.laser ||
             enablePointer ||
             properties.enablePointer === true;
-        return { ...extensions, laser };
+        const added = this.host.registered.map(({ id }) => [id, true]);
+        return { ...Object.fromEntries(added), ...extensions, laser };
     }
 
     /** A separator at the very end does not start another slide. */
@@ -116,7 +130,10 @@ export class DeckService {
                     numbering: settings.footnoteNumbering,
                     footer: settings.footnoteFooter,
                 },
-                citations: { style: settings.citationStyle },
+                citations: {
+                    style: settings.citationStyle,
+                    authors: settings.referenceAuthors,
+                },
             },
             liquidTags: settings.liquidTags,
         };

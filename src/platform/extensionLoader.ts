@@ -1,5 +1,5 @@
 import type { DeckExtension } from "../core/extensions";
-import type { ResourceHost } from "../core/types";
+import type { ResourceHost, SourceFile } from "../core/types";
 
 export interface InstalledExtension extends DeckExtension {
     /** Vault path of the script. */
@@ -9,6 +9,16 @@ export interface InstalledExtension extends DeckExtension {
 export interface LoadResult {
     extensions: InstalledExtension[];
     errors: { path: string; message: string }[];
+}
+
+/** Scripts that come with the plugin. They are read to show their names. */
+export function builtinScripts(host: {
+    builtinScripts(): SourceFile[];
+}): InstalledExtension[] {
+    return host.builtinScripts().map(({ path, text }) => {
+        const id = extensionId(path);
+        return { name: id, ...evaluateScript(text), id, path };
+    });
 }
 
 /** Scripts in the extensions folder. This only lists files and runs nothing. */

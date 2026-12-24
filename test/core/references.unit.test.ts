@@ -74,7 +74,9 @@ describe("footnotes", () => {
 
     it("leave code and math alone, and report missing text", () => {
         const result = deck(["`x[^1]` $a[^2]$ b[^3]"]);
-        expect(bodies(result)[0]).toBe("`x[^1]` $a[^2]$ b[&#94;3]");
+        expect(bodies(result)[0]).toBe(
+            "<code>x&#91;^1]</code> $a[^2]$ b[&#94;3]",
+        );
         expect(result.diagnostics).toHaveLength(1);
     });
 
@@ -133,6 +135,23 @@ describe("lists", () => {
         expect(result[2]).toBe(
             "Li Zang (2024). On things 1 Li Zang, Bo Hu, Cy Ek (2025). Together 2 Bo Hu (2026). Others 2",
         );
+    });
+
+    it("can name only the first author", () => {
+        const short =
+            "Zang (2024). On things Zang et al. (2025). Together Hu (2026). Others";
+        expect(texts([...slides, "<!--references authors=short-->"])[2]).toBe(
+            short,
+        );
+        const citations = { authors: "short" };
+        expect(texts([...slides, "<!--references-->"], { citations })[2]).toBe(
+            short,
+        );
+        expect(
+            texts([...slides, "<!--references authors=all-->"], {
+                citations,
+            })[2],
+        ).toContain("Li Zang, Bo Hu, Cy Ek");
     });
 
     it("have papers that are only cited in footnotes", () => {
@@ -206,7 +225,7 @@ it("keeps line numbers when an extension adds lines", () => {
 
 it("shows commands that are written as code", () => {
     expect(bodies(compile("`<!--slide a=1-->` and `b`"))[0]).toBe(
-        "<code>&lt;!--slide a=1--&gt;</code> and `b`",
+        "<code>&lt;!--slide a&#61;1--&gt;</code> and `b`",
     );
 });
 

@@ -1,3 +1,4 @@
+import { relative } from "node:path";
 import {
     type App,
     Modal,
@@ -6,7 +7,7 @@ import {
     Setting,
     TFile,
 } from "obsidian";
-import type { SlidesHost } from "../platform/slidesHost";
+import { BUILTIN_THEMES, type SlidesHost } from "../platform/slidesHost";
 
 export type OpenFile = (path: string, newLeaf: PaneType | boolean) => void;
 
@@ -36,6 +37,11 @@ class BuiltinModal extends Modal {
 
     onOpen(): void {
         const name = this.path.slice(this.path.lastIndexOf("/") + 1);
+        const isTheme = this.path.startsWith(`${BUILTIN_THEMES}/`);
+        if (isTheme) {
+            this.showThemeFile();
+            return;
+        }
         const folder = this.host.getSettings().componentsDirectory;
         this.setTitle(`Built-in component: ${name.replace(/\.md$/, "")}`);
         this.contentEl.createEl("p", {
@@ -43,23 +49,36 @@ class BuiltinModal extends Modal {
                 ? `Updates replace this file. A copy in “${folder}” is used instead of it, and a theme can have its own.`
                 : "Updates replace this file. Choose a components folder in the settings to use a copy instead.",
         });
+        this.showSource().addButton((button) =>
+            button
+                .setButtonText("Customize")
+                .setCta()
+                .setDisabled(!folder)
+                .onClick(() => this.customize(`${folder}/${name}`, folder)),
+        );
+    }
+
+    private showThemeFile(): void {
+        const [, theme, ...file] = this.path.split("/");
+        this.setTitle(`Built-in theme: ${theme}`);
+        this.contentEl.createEl("p", {
+            text: `Updates replace this file. To change it, make a theme with “extends: ${theme}” and its own “${file.join("/")}”.`,
+        });
+        this.showSource();
+    }
+
+    private showSource(): Setting {
         this.contentEl.createEl("pre", {
             cls: "se-builtin-source",
             text: this.text,
         });
-        new Setting(this.contentEl)
-            .addButton((button) =>
-                button
-                    .setButtonText("Open file")
-                    .onClick(() => openExternally(this.app, this.path)),
-            )
-            .addButton((button) =>
-                button
-                    .setButtonText("Customize")
-                    .setCta()
-                    .setDisabled(!folder)
-                    .onClick(() => this.customize(`${folder}/${name}`, folder)),
-            );
+        const { vaultDirectory } = this.host;
+        const file = relative(vaultDirectory, this.host.locate(this.path));
+        return new Setting(this.contentEl).addButton((button) =>
+            button
+                .setButtonText("Open file")
+                .onClick(() => openExternally(this.app, file)),
+        );
     }
 
     private async customize(copy: string, folder: string): Promise<void> {
