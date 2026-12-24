@@ -241,7 +241,8 @@ export class RevealPreviewView extends ItemView {
     private reloadIframe() {
         const viewContent = this.containerEl.children[1];
         const iframe = viewContent.getElementsByTagName("iframe")[0];
-        iframe.contentWindow.postMessage("reload", this.url);
+        // A tab that was never shown has no page yet.
+        iframe?.contentWindow?.postMessage("reload", this.url);
     }
 
     private renderView() {
