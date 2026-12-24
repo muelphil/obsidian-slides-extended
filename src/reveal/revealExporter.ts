@@ -8,6 +8,9 @@ export class RevealExporter {
     private exportDirectory: string;
     private vaultDirectory: string;
 
+    /** Folders that already have the libraries. */
+    private readonly prepared = new Set<string>();
+
     constructor(private readonly utils: SlidesHost) {
         this.pluginDirectory = utils.pluginDirectory;
         this.exportDirectory = utils.exportDirectory;
@@ -22,34 +25,33 @@ export class RevealExporter {
     ) {
         const ext = path.extname(filePath);
         const folderName = path.basename(filePath).replaceAll(ext, "");
-        const folderDir = path.join(this.exportDirectory, folderName);
+        const shared = this.utils.sharedExport;
+        const folderDir = shared
+            ? this.exportDirectory
+            : path.join(this.exportDirectory, folderName);
         const sourceDir = path.dirname(filePath);
         const vaultDir = this.vaultDirectory.replace(/\/$/, "");
 
         console.debug("export", sourceDir, vaultDir, folderDir);
 
-        await assertReplaceable(folderDir);
-        await rm(folderDir, { recursive: true, force: true });
+        if (!shared) {
+            await assertReplaceable(folderDir);
+            await rm(folderDir, { recursive: true, force: true });
+        }
         await mkdir(folderDir, { recursive: true });
-        await writeFile(path.join(folderDir, "index.html"), html);
+        const page = shared ? `${folderName}.html` : "index.html";
+        await writeFile(path.join(folderDir, page), html);
 
-        // TODO: let's track what css, scripts, and plugins are actually used
-        // rather than copying everything.
-        await cp(
-            path.join(this.pluginDirectory, "css"),
-            path.join(folderDir, "css"),
-            { recursive: true },
-        );
-        await cp(
-            path.join(this.pluginDirectory, "dist"),
-            path.join(folderDir, "dist"),
-            { recursive: true },
-        );
-        await cp(
-            path.join(this.pluginDirectory, "plugin"),
-            path.join(folderDir, "plugin"),
-            { recursive: true },
-        );
+        if (!shared || !this.prepared.has(folderDir)) {
+            for (const name of ["css", "dist", "plugin"]) {
+                await cp(
+                    path.join(this.pluginDirectory, name),
+                    path.join(folderDir, name),
+                    { recursive: true },
+                );
+            }
+            this.prepared.add(folderDir);
+        }
 
         for (const img of imgList) {
             console.debug("export", img);

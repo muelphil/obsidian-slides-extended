@@ -6,7 +6,7 @@ import {
     writeFileSync,
 } from "node:fs";
 import path from "node:path";
-import JSZip from "@progress/jszip-esm";
+import { brotliDecompressSync } from "node:zlib";
 
 const VERSION_FILE = "distVersion.json";
 
@@ -14,28 +14,20 @@ const VERSION_FILE = "distVersion.json";
 export interface PackedFiles {
     /** Changes with the content. */
     version: string;
-    /** Zip archive as base64. */
-    zip: string;
+    /** What `packFiles.mjs` wrote: Brotli, as base64. */
+    data: string;
 }
 
 /**
  * Write the libraries, components and themes next to main.js, once per
  * version. The browser and the command line read them from there.
  */
-export async function unpackFiles(
+export function unpackFiles(
     folder: string,
-    { version, zip }: PackedFiles,
-): Promise<boolean> {
+    { version, data }: PackedFiles,
+): boolean {
     if (installedVersion(folder) === version) return false;
-    const archive = await new JSZip().loadAsync(zip, { base64: true });
-    const files = await Promise.all(
-        Object.values(archive.files)
-            .filter(({ dir }) => !dir)
-            .map(async (file) => ({
-                name: file.name,
-                content: await file.async("uint8array"),
-            })),
-    );
+    const files = readArchive(data);
     const folders = files.flatMap(({ name }) =>
         name.includes("/") ? [name.slice(0, name.indexOf("/"))] : [],
     );
@@ -53,6 +45,21 @@ export async function unpackFiles(
         `${JSON.stringify({ version })}\n`,
     );
     return true;
+}
+
+/** A line of JSON with names and sizes, then the contents. */
+function readArchive(data: string): { name: string; content: Buffer }[] {
+    const archive = brotliDecompressSync(Buffer.from(data, "base64"));
+    let start = archive.indexOf("\n") + 1;
+    const index = JSON.parse(archive.toString("utf-8", 0, start)) as [
+        string,
+        number,
+    ][];
+    return index.map(([name, size]) => {
+        const content = archive.subarray(start, start + size);
+        start += size;
+        return { name, content };
+    });
 }
 
 function installedVersion(folder: string): string | null {

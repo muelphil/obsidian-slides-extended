@@ -23,6 +23,8 @@ Options
   --port <number>       Port for serve (3000)
   --open                Open the browser
   --out <folder>        Where build writes to (export)
+  --shared              Build all decks into one folder, as <deck>.html, with one
+                        copy of the libraries. For websites
   --json                Print the result of check as JSON
 `;
 
@@ -36,6 +38,7 @@ export interface CliOptions {
     decks: string[];
     out: string;
     open: boolean;
+    shared: boolean;
     json: boolean;
     settings: SlidesPlusSettings;
 }
@@ -66,6 +69,7 @@ export function readOptions(argv: string[], scriptFolder: string): CliOptions {
         decks: files.map((file) => deckPath(file, root)),
         out: path.resolve(values.out ?? "export"),
         open: values.open ?? false,
+        shared: values.shared ?? false,
         json: values.json ?? false,
         settings: {
             ...readSettings(values.config, root),
@@ -92,6 +96,7 @@ function parse(argv: string[]) {
                 port: { type: "string" },
                 out: { type: "string" },
                 open: { type: "boolean" },
+                shared: { type: "boolean" },
                 json: { type: "boolean" },
             },
         });

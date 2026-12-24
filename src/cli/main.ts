@@ -20,6 +20,7 @@ async function main(argv: string[]): Promise<number> {
         options.root,
         options.assets,
         options.out,
+        options.shared,
     );
     switch (options.command) {
         case "check":

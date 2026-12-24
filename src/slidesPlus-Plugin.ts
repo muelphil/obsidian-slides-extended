@@ -53,7 +53,7 @@ export class SlidesPlusPlugin extends Plugin {
             this.registered,
         );
 
-        await this.unpack();
+        this.unpack();
 
         this.registerView(
             REVEAL_PREVIEW_VIEW,
@@ -168,9 +168,9 @@ export class SlidesPlusPlugin extends Plugin {
         return this.serverUrl;
     }
 
-    private async unpack(): Promise<void> {
+    private unpack(): void {
         try {
-            await unpackFiles(this.obsidianUtils.pluginDirectory, packedFiles);
+            unpackFiles(this.obsidianUtils.pluginDirectory, packedFiles);
         } catch (error) {
             console.error("Slides++: cannot write the plugin files", error);
             new Notice(

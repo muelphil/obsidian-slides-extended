@@ -178,6 +178,11 @@ export abstract class SlidesHost implements MediaCollector, ResourceHost {
         return this.distDir;
     }
 
+    /** Put all decks into one folder, instead of one folder for each. */
+    get sharedExport(): boolean {
+        return false;
+    }
+
     get exportDirectory(): string {
         return this.exportDir;
     }

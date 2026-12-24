@@ -200,9 +200,6 @@ importers:
       '@fastify/static':
         specifier: ^10.1.12
         version: 10.1.12
-      '@progress/jszip-esm':
-        specifier: ^1.0.4
-        version: 1.0.4
       chart.js:
         specifier: ^4.6.1
         version: 4.6.1
@@ -1102,12 +1099,6 @@ packages:
   '@pkgr/core@0.3.6':
     resolution: {integrity: sha512-SEeaJLb3qBNF/OaXnaR1NmmBbFYk1zC0ZH/52fATcRPLFg/p791YrcyFFy44Bo9sLaGuSuLp5Q6axbb/O+v/RA==}
     engines: {node: ^14.18.0 || >=16.0.0}
-
-  '@progress/jszip-esm@1.0.4':
-    resolution: {integrity: sha512-A5i26JcTosFKeHCrklarNsByW3RUJd8osRq69eskZgIaq05weTCXdpztlFMwrHpgOGods1D0WFoSQcMNE0eI8Q==}
-
-  '@progress/pako-esm@1.0.1':
-    resolution: {integrity: sha512-O4A3b1EuE9Xe1pC3Xz9Tcn1M/CYrL71f4y/5TXeytOVTkmkzBgYW97fYP2f+54H0e0erWRaqV/kUUB/a8Uxfbw==}
 
   '@rtsao/scc@1.1.0':
     resolution: {integrity: sha512-zt6OdqaDoOnJ1ZYsCYGt9YmWzDXl4vQdKTyJev62gFhRGKdx7mcT54V9KIjg+d2wi9EXsPvAPKe7i7WjfVWB8g==}
@@ -4567,12 +4558,6 @@ snapshots:
   '@pkgr/core@0.1.2': {}
 
   '@pkgr/core@0.3.6': {}
-
-  '@progress/jszip-esm@1.0.4':
-    dependencies:
-      '@progress/pako-esm': 1.0.1
-
-  '@progress/pako-esm@1.0.1': {}
 
   '@rtsao/scc@1.1.0': {}
 

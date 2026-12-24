@@ -19,8 +19,13 @@ export class NodeHost extends SlidesHost {
         private readonly root: string,
         plugin: string,
         private readonly out: string,
+        private readonly shared = false,
     ) {
         super(settings, { vault: `${root}/`, plugin: `${plugin}/` });
+    }
+
+    override get sharedExport(): boolean {
+        return this.shared;
     }
 
     override get exportDirectory(): string {
