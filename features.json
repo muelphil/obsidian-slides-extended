@@ -1,4 +1,4 @@
 {
-    "features": ["feature/liquid-tags"],
+    "features": ["feature/builtin-themes"],
     "browser": ["feature/runtime"]
 }
