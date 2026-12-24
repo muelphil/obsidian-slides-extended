@@ -543,3 +543,12 @@ test('Grid Component > Floating Point Coordinates and Dimensions', () => {
 	expect(result).not.toContain('drop=');
 });
 
+test.each([
+	['align="center"', 'align-items: center'],
+	['', 'align-items: start'],
+])('Grid Component > %s in a deck that is not centered', (align, expected) => {
+	const { options, markdown } = prepare(`<grid drag="60 55" drop="5 10" ${align}>\nText\n</grid>`);
+	const sut = new MarkdownProcessor(utilsInstance);
+
+	expect(sut.process(markdown, { ...options, center: false })).toContain(expected);
+});

@@ -483,3 +483,8 @@ describe("built-in themes", () => {
         expect(messages(deck)).toEqual(['Note "title" was not found']);
     });
 });
+
+it("can sort out repeated items", () => {
+    const deck = compile("{{ ['a', 'b', 'a'] | unique | join }}", {});
+    expect(bodies(deck)[0]).toBe("a, b");
+});
