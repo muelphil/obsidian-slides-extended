@@ -69,7 +69,7 @@ describe("Script injection in templates", () => {
             );
         });
 
-        it("should render scripts before Reveal.initialize", () => {
+        it("should render scripts before the deck starts", () => {
             const context = {
                 scriptPaths: ["my-plugin.js"],
                 remoteScriptPaths: ["https://example.com/lib.js"],
@@ -89,7 +89,7 @@ describe("Script injection in templates", () => {
             const remotePos = result.indexOf(
                 '<script src="https://example.com/lib.js"></script>',
             );
-            const initPos = result.indexOf("Reveal.initialize(options)");
+            const initPos = result.indexOf("SlidesPlus.start(options)");
 
             expect(scriptPos).toBeGreaterThan(-1);
             expect(remotePos).toBeGreaterThan(-1);
@@ -156,7 +156,7 @@ describe("Script injection in templates", () => {
             const scriptPos = result.indexOf(
                 '<script src="/embed-script.js"></script>',
             );
-            const initPos = result.indexOf("Reveal.initialize(options)");
+            const initPos = result.indexOf("SlidesPlus.start(options)");
             expect(scriptPos).toBeLessThan(initPos);
         });
     });
@@ -167,13 +167,9 @@ describe("Data from the compiler", () => {
         base: "/",
         generatedCss: ":root { --se-slides-total: 2; }",
         runtimeStr: '{"slides":[]}',
-        pluginConfigStr: "{}",
         revealOptionsStr: "{}",
-        pluginStyles: ["plugin/x/x.css"],
-        pluginScripts: ["plugin/x/x.js"],
-        pluginGlobals: ["RevealX"],
         behaviors: [
-            { id: '"demo"', options: '{"a":1}', source: "function () {}" },
+            { rest: '{"id":"demo","options":{"a":1}}', source: "function () {}" },
         ],
     };
 
@@ -184,9 +180,9 @@ describe("Data from the compiler", () => {
             const page = Mustache.render(template, context);
             expect(page).toContain("--se-slides-total: 2;");
             expect(page).toContain('slidesPlus: {"slides":[]},');
-            const use = page.indexOf('SlidesPlus.use({ id: "demo"');
+            const use = page.indexOf('SlidesPlus.use({ ...{"id":"demo"');
             expect(use).toBeGreaterThan(-1);
-            expect(use).toBeLessThan(page.indexOf("Reveal.initialize("));
+            expect(use).toBeLessThan(page.indexOf("SlidesPlus.start("));
         });
 
         it(`${file} is valid without them`, () => {
@@ -194,15 +190,4 @@ describe("Data from the compiler", () => {
             expect(page).toContain("slidesPlus: {},");
         });
     }
-
-    it("reveal.html loads the selected plugins", () => {
-        const template = readFileSync(
-            join(TEMPLATE_DIR, "reveal.html"),
-            "utf-8",
-        );
-        const page = Mustache.render(template, context);
-        expect(page).toContain('href="/plugin/x/x.css"');
-        expect(page).toContain('src="/plugin/x/x.js"');
-        expect(page).toContain("RevealX,");
-    });
 });

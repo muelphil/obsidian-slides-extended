@@ -11,7 +11,6 @@ const prod = (process.argv[2] === 'production');
 const dir = process.env.OUTDIR ? process.env.OUTDIR : "./build";
 
 const map = {
-    'plugin/reveal.js-elapsed-time-bar/elapsed-time-bar.js': 'plugin/elapsed-time-bar/elapsed-time-bar',
     'plugin/load-mathjax.js': 'plugin/load-mathjax',
     'plugin/obsidian-markdown.js': 'plugin/obsidian-markdown',
     'plugin/grid-editor.js': 'plugin/grid-editor',
@@ -36,19 +35,13 @@ const FILES = [
     [lib('reveal.js/dist/theme', '**/*'), 'dist/theme'],
     [lib('reveal.js/plugin/markdown', 'markdown.js'), 'plugin/markdown'],
     [lib('reveal.js/plugin/math', 'math.js'), 'plugin/math'],
-    [lib('reveal.js/plugin/notes', 'notes.js', 'speaker-view.html'), 'plugin/notes'],
     [lib('reveal.js/plugin/zoom', 'zoom.js'), 'plugin/zoom'],
     [lib('reveal.js/plugin/highlight', 'highlight.js', '*.css'), 'plugin/highlight'],
     [lib('highlight.js/styles', 'vs2015.css'), 'plugin/highlight'],
-    [lib('reveal.js-plugins/chalkboard', 'plugin.js', 'style.css'), 'plugin/chalkboard'],
-    [lib('reveal.js-plugins/chalkboard/img', '*'), 'plugin/chalkboard/img'],
     [lib('reveal.js-plugins/chart', 'plugin.js'), 'plugin/chart'],
     [lib('chart.js/dist', 'chart.umd.js'), 'plugin/chart'],
-    [lib('reveal.js-plugins/customcontrols', 'plugin.js', 'style.css'), 'plugin/customcontrols'],
     [lib('reveal.js-plugins/audio-slideshow', 'plugin.js'), 'plugin/audio-slideshow'],
-    [lib('reveal.js-menu', 'menu.js', 'menu.css', 'LICENSE'), 'plugin/menu'],
     [lib('reveal.js-mermaid-plugin/plugin/mermaid', 'mermaid.js'), 'plugin/mermaid'],
-    [lib('reveal.js-pointer/dist', 'pointer.js', 'pointer.css'), 'plugin/reveal-pointer'],
     [lib('pele/dist', 'pele.global.js'), 'plugin/pele'],
     [lib('pele', 'LICENSE'), 'plugin/pele'],
     [lib('@fortawesome/fontawesome-free/js', 'all.min.js'), 'dist/fontawesome'],
@@ -67,9 +60,6 @@ const entryPoints = Object.entries(map)
 const resolveRevealJsPlugins = {
     name: 'resolveRevealJsPlugins',
     setup(build) {
-        build.onResolve({ filter: /^\/plugin\/.*.png/ }, args => {
-            return { path: args.path, external: true }
-        })
         build.onResolve({ filter: /^https?:\/\// }, args => {
             return { path: args.path, external: true }
         })

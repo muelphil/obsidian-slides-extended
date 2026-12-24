@@ -1,0 +1,167 @@
+/* The speaker view replaces the page. See plugin/runtime/speaker.js. */
+.se-speaker-page {
+    margin: 0;
+    background: #17191c !important;
+}
+
+.se-speaker {
+    display: grid;
+    grid-template: auto minmax(0, 60vh) minmax(0, 1fr) / auto minmax(0, 1fr);
+    justify-content: start;
+    gap: 16px 20px;
+    box-sizing: border-box;
+    height: 100vh;
+    padding: 14px 20px 20px;
+    color: #e8eaed;
+    font: 16px / 1.5 system-ui, sans-serif;
+
+    header {
+        grid-column: 1 / -1;
+        display: flex;
+        align-items: center;
+        gap: 24px;
+        font-variant-numeric: tabular-nums;
+    }
+
+    button {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        padding: 7px;
+        border: 0;
+        border-radius: 8px;
+        background: #2a2d31;
+        color: inherit;
+        font: inherit;
+        cursor: pointer;
+
+        &:hover {
+            background: #3a3e44;
+        }
+
+        &:has(span) {
+            padding: 7px 14px;
+        }
+    }
+
+    svg {
+        width: 18px;
+        height: 18px;
+        fill: none;
+        stroke: currentColor;
+        stroke-width: 2;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+    }
+
+    iframe {
+        display: block;
+        width: 100%;
+        height: 100%;
+        border: 0;
+
+        &[hidden] {
+            display: none;
+        }
+    }
+
+    section {
+        grid-column: 1 / -1;
+        display: flex;
+        flex-direction: column;
+        min-height: 0;
+    }
+
+    h2 {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        margin: 0 0 8px;
+        color: #9aa0a6;
+        font-size: 14px;
+        font-weight: 600;
+
+        button {
+            padding: 4px;
+
+            &:first-of-type {
+                margin-left: 10px;
+            }
+        }
+    }
+
+    time {
+        margin-left: auto;
+        font-size: 22px;
+    }
+}
+
+.se-speaker-timer {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.se-speaker-elapsed {
+    margin-left: 8px;
+    font-size: 26px;
+    font-weight: 600;
+
+    &[data-state="late"] {
+        color: #fdc663;
+    }
+
+    &[data-state="over"] {
+        color: #ff8a7a;
+    }
+}
+
+.se-speaker-duration,
+.se-speaker-number {
+    color: #9aa0a6;
+}
+
+.se-speaker-current,
+.se-speaker-next {
+    overflow: hidden;
+    border-radius: 8px;
+    background: #000;
+}
+
+.se-speaker-current {
+    height: 100%;
+    max-width: 66vw;
+    aspect-ratio: var(--ratio);
+}
+
+.se-speaker-next {
+    align-self: start;
+    max-height: 100%;
+    aspect-ratio: var(--ratio);
+    color: #9aa0a6;
+
+    // Shown when the frame above it is hidden.
+    p {
+        margin: 25% 0;
+        text-align: center;
+    }
+}
+
+.se-speaker-notes {
+    flex: 1;
+    overflow: auto;
+    font-size: 20px;
+    overflow-wrap: anywhere;
+
+    > :first-child {
+        margin-top: 0;
+    }
+
+    &.is-empty {
+        color: #9aa0a6;
+    }
+
+    a {
+        color: #8ab4f8;
+    }
+}

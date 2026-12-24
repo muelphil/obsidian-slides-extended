@@ -1,0 +1,56 @@
+/* Buttons that appear in the corner when the mouse moves. */
+.se-toolbar {
+    position: absolute;
+    bottom: 12px;
+    left: 12px;
+    z-index: 60;
+    display: flex;
+    gap: 2px;
+    padding: 4px;
+    border: 1px solid rgb(0 0 0 / 0.08);
+    border-radius: 10px;
+    background: #fff;
+    box-shadow: 0 2px 12px rgb(0 0 0 / 0.16);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.2s;
+
+    &.is-visible,
+    &:hover,
+    &:focus-within {
+        opacity: 1;
+        pointer-events: auto;
+    }
+
+    button {
+        display: grid;
+        place-items: center;
+        width: 32px;
+        height: 32px;
+        padding: 0;
+        border: 0;
+        border-radius: 7px;
+        background: none;
+        color: #3c4043;
+        cursor: pointer;
+
+        &:hover {
+            background: #eceef0;
+        }
+
+        &[aria-pressed="true"] {
+            background: #dfe8fd;
+            color: #1a56db;
+        }
+    }
+
+    svg {
+        width: 19px;
+        height: 19px;
+        fill: none;
+        stroke: currentColor;
+        stroke-width: 2;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+    }
+}

@@ -178,24 +178,6 @@
     text-decoration: underline wavy;
 }
 
-.reveal.se-laser-active {
-    cursor: none;
-}
-
-.se-laser {
-    position: absolute;
-    top: 0;
-    left: 0;
-    z-index: 100;
-    width: 16px;
-    height: 16px;
-    margin: -8px 0 0 -8px;
-    border-radius: 50%;
-    background: var(--se-laser-color, #ff2d2d);
-    box-shadow: 0 0 12px 4px var(--se-laser-color, #ff2d2d);
-    pointer-events: none;
-}
-
 .reveal .se-pele {
     // Behind labels, so that lines do not cross them.
     --pele-bg: var(--r-background-color, transparent);
@@ -211,7 +193,7 @@
 
 .se-problems {
     position: fixed;
-    bottom: 8px;
+    top: 8px;
     left: 8px;
     z-index: 200;
     max-width: 90vw;

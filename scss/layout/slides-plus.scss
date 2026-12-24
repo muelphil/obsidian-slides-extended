@@ -7,6 +7,8 @@
 @use '_tables.scss';
 @use '_gridEditor.scss';
 @use '_components.scss';
+@use '_toolbar.scss';
+@use '_speaker.scss';
 
 :root {
     --dbg-size: 1;
@@ -25,20 +27,6 @@
 
 .flex-even>* {
     flex: 1;
-}
-
-/** Override overlay setting from reveal.js */
-#notescanvas, #chalkboard {
-    position: fixed
-}
-
-element.style {
-    cursor: url("/plugin/chalkboard/img/boardmarker-black.png"), auto;
-    background: rgba(0, 0, 0, 0);
-    z-index: 24;
-    opacity: 1;
-    visibility: visible;
-    pointer-events: none;
 }
 
 .reveal>.overlay {

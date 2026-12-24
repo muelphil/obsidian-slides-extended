@@ -70,7 +70,6 @@
     </div>
 
     <script src="{{{base}}}dist/reveal.js"></script>
-    <script src="{{{base}}}plugin/notes/notes.js"></script>
     <script src="{{{base}}}plugin/markdown/markdown.js"></script>
     <script src="{{{base}}}plugin/obsidian-markdown.js"></script>
     <script src="{{{base}}}plugin/highlight/highlight.js"></script>
@@ -140,7 +139,6 @@
                 ObsidianMarkdown,
                 RevealHighlight,
                 RevealZoom,
-                RevealNotes,
                 {{#isKaTeX}}
                 RevealMath.KaTeX,
                 {{/isKaTeX}}
@@ -185,6 +183,7 @@
         options.overview = false;
         options.slideNumber = false;
         options.keyboard = false;
+        options.slidesPlus.toolbar = false;
     </script>
 
     <script>
@@ -202,9 +201,9 @@
          */
 
         {{#behaviors}}
-        SlidesPlus.use({ id: {{{id}}}, options: {{{options}}}, setup: {{{source}}} });
+        SlidesPlus.use({ ...{{{rest}}}, setup: {{{source}}} });
         {{/behaviors}}
-        Reveal.initialize(options);
+        SlidesPlus.start(options);
     </script>
     <!-- created with {{! ignore me }}Slides++ embed.html template -->
 </body>

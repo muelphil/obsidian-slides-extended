@@ -1,90 +1,99 @@
+/* Edit mode. See plugin/grid-editor.js. */
 .slides-plus-coordinates {
     position: fixed;
     top: 8px;
     right: 8px;
     z-index: 1000;
-    padding: 4px 8px;
-    border-radius: 4px;
-    background: rgba(0, 0, 0, 0.6);
+    padding: 4px 9px;
+    border-radius: 6px;
+    background: rgb(20 22 25 / 0.8);
     color: #fff;
-    font-family: monospace;
-    font-size: 12px;
+    font: 12px / 1.5 ui-monospace, Consolas, monospace;
     pointer-events: none;
+
+    &:empty {
+        display: none;
+    }
 }
 
 .slides-plus-copied-toast {
     position: fixed;
     bottom: 24px;
     left: 50%;
-    transform: translateX(-50%) translateY(8px);
     z-index: 1000;
-    padding: 6px 14px;
-    border-radius: 6px;
-    background: rgba(0, 0, 0, 0.8);
+    padding: 8px 16px;
+    border-radius: 8px;
+    background: rgb(20 22 25 / 0.88);
     color: #fff;
-    font-size: 13px;
+    font: 14px / 1.4 system-ui, sans-serif;
     opacity: 0;
     pointer-events: none;
-    transition: opacity 0.2s ease, transform 0.2s ease;
+    translate: -50% 8px;
+    transition:
+        opacity 0.2s,
+        translate 0.2s;
+
+    &.is-visible {
+        opacity: 1;
+        translate: -50% 0;
+    }
 }
 
-.slides-plus-copied-toast.is-visible {
-    opacity: 1;
-    transform: translateX(-50%) translateY(0);
-}
-
-.slides-plus-overlay {
-    display: none;
+.slides-plus-edit-layer {
     position: absolute;
     inset: 0;
-    z-index: 2147483647;
-    background: transparent;
-    transform: translateZ(1000px);
+    z-index: 1000;
+    cursor: crosshair;
+    pointer-events: auto;
+    touch-action: none;
 }
 
-body.slides-plus-edit-mode .slides-plus-overlay {
-    display: block;
-}
-
-.slides-plus-rect-layer {
+.reveal.overview .slides-plus-edit-layer {
     display: none;
+}
+
+.slides-plus-outline,
+.slides-plus-draw-rect {
     position: absolute;
-    inset: 0;
-    z-index: 2147483646;
+    box-sizing: border-box;
     pointer-events: none;
-    transform: translateZ(1px);
 }
 
-body.slides-plus-edit-mode .slides-plus-rect-layer {
-    display: block;
-}
+.slides-plus-outline {
+    border: 2px dashed transparent;
 
-body.slides-plus-edit-mode .reveal .slides section * {
-    user-select: none;
-    -webkit-user-select: none;
-}
+    &.is-area {
+        border-color: rgb(47 123 246 / 0.55);
+    }
 
-body.slides-plus-edit-mode .reveal .slides [data-slides-grid] {
-    overflow: visible !important;
+    &.is-layout {
+        border-color: rgb(229 114 0 / 0.75);
+    }
+
+    &.is-content {
+        border: 1px solid rgb(110 119 129 / 0.45);
+    }
+
+    &.is-active {
+        border: 2px solid #e57200;
+        background: rgb(229 114 0 / 0.07);
+
+        &::before {
+            content: attr(data-kind);
+            position: absolute;
+            bottom: 100%;
+            left: -2px;
+            padding: 3px 9px;
+            background: #e57200;
+            color: #fff;
+            font: 18px / 1.3 system-ui, sans-serif;
+        }
+    }
 }
 
 .slides-plus-draw-rect {
-    position: absolute;
-    border: 2px dotted green;
-    box-sizing: border-box;
-    pointer-events: none;
-}
-
-.slides-plus-grid-indicator {
-    position: absolute;
-    border: 2px dashed darkgray;
-    box-sizing: border-box;
-    pointer-events: none;
-    z-index: 2147483646;
-}
-
-.slides-plus-grid-indicator.is-active {
-    border: 2px solid orange;
+    border: 2px solid #2fa56a;
+    background: rgb(47 165 106 / 0.12);
 }
 
 .slides-plus-gridlines {
