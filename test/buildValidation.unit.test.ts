@@ -6,8 +6,9 @@ const TEMPLATE_DIR = "./template";
 
 describe("Build Validation", () => {
     describe("Template References", () => {
-        const templates = readdirSync(TEMPLATE_DIR).filter((f) =>
-            f.endsWith(".html"),
+        // The page for phones has everything in itself.
+        const templates = readdirSync(TEMPLATE_DIR).filter(
+            (f) => f.endsWith(".html") && f !== "phone.html",
         );
 
         for (const templateFile of templates) {
