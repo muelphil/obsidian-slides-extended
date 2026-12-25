@@ -92,6 +92,7 @@
         id: "GridEditor",
 
         init(deck) {
+            if (!window.SlidesPlus.isPreview()) return;
             const slides = deck.getSlidesElement();
             const layer = createElement("slides-plus-edit-layer", slides);
             const readout = createElement(

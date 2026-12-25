@@ -14,6 +14,9 @@ const CHANGES = [
 export const isReceiver = () =>
     new URLSearchParams(window.location.search).has("receiver");
 
+/** The preview in Obsidian. Edit mode and grid lines are only for this one. */
+export const isPreview = () => window !== window.parent && !isReceiver();
+
 /** Connects a deck with its speaker view. Returns how to open one. */
 export function connectDeck(deck) {
     // Following a message must not send another one.

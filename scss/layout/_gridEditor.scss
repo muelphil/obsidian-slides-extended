@@ -97,17 +97,18 @@
 }
 
 .slides-plus-gridlines {
-    display: grid;
-    grid-template-columns: repeat(10, 1fr);
-    grid-template-rows: repeat(10, 1fr);
     position: absolute;
     inset: 0;
+    border: 1px solid rgb(0 0 255 / 0.35);
+    background:
+        linear-gradient(to left, rgb(0 0 255 / 0.35) 1px, transparent 1px) 0 0 /
+            10% 10%,
+        linear-gradient(to top, rgb(0 0 255 / 0.35) 1px, transparent 1px) 0 0 /
+            10% 10%;
     pointer-events: none;
-    user-select: none;
-    -webkit-user-drag: none;
 }
 
-.slides-plus-gridline {
-    border: thin dotted blue;
-    box-sizing: border-box;
+// The lines are a help for writing, not for the audience.
+.reveal:not(.se-preview) .slides-plus-gridlines {
+    display: none;
 }

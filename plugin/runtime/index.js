@@ -2,7 +2,7 @@ import { matchElements } from "./animate.js";
 import { createBehaviors } from "./behaviors.js";
 import { renderDiagrams } from "./diagrams.js";
 import { createOverlay } from "./overlay.js";
-import { connectDeck, isReceiver } from "./present.js";
+import { connectDeck, isPreview, isReceiver } from "./present.js";
 import { reloadOnChange, showProblems } from "./preview.js";
 import { isSpeakerView, showSpeakerView } from "./speaker.js";
 import { createStore } from "./store.js";
@@ -28,6 +28,8 @@ window.SlidesPlus = {
     /** Register `{ id, options, setup(context) }` before the deck starts. */
     use: (behavior) => behaviors.add(behavior),
 
+    isPreview,
+
     /** Show the deck, or the speaker view when the address asks for it. */
     start(options) {
         if (isSpeakerView()) showSpeakerView(options);
@@ -46,7 +48,9 @@ window.SlidesPlus = {
         const openSpeakerView = deck.isPrintView()
             ? () => {}
             : connectDeck(deck);
-        if (interactive && config.toolbar && !settings.editMode) {
+        root.classList.toggle("se-preview", isPreview());
+        const isEditing = settings.editMode && isPreview();
+        if (interactive && config.toolbar && !isEditing) {
             toolbar = createToolbar(root);
         }
         if (interactive) {
