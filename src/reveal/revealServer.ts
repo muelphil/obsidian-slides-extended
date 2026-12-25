@@ -1,6 +1,7 @@
 import { existsSync, readFileSync } from "node:fs";
 import type { ServerResponse } from "node:http";
 import path from "node:path";
+import { setTimeout as sleep } from "node:timers/promises";
 import { fastifyStatic, type ListDir, type ListFile } from "@fastify/static";
 import Fastify, { type FastifyInstance } from "fastify";
 import type { QueryString } from "../@types";
@@ -87,7 +88,8 @@ export class RevealServer {
 
         this._server.addHook("onResponse", async (request, reply) => {
             const isOwn = request.method === "GET" && isLocal(request);
-            if (isOwn && reply.statusCode < 400) {
+            const isFile = !request.url.startsWith(LIVE_RELOAD);
+            if (isOwn && isFile && reply.statusCode < 400) {
                 this.loaded.add(pathOf(request.url));
             }
         });
@@ -325,7 +327,21 @@ export class RevealServer {
         );
     }
 
-    async start() {
+    /** The latest start or stop. The next one waits for it. */
+    private change: Promise<void> = Promise.resolve();
+
+    start(): Promise<void> {
+        this.change = this.change.then(() => this.open());
+        return this.change;
+    }
+
+    /** Also while it is still starting. Otherwise it would keep the port. */
+    stop(): Promise<void> {
+        this.change = this.change.then(() => this.close());
+        return this.change;
+    }
+
+    private async open(): Promise<void> {
         if (this.running) {
             console.debug(
                 "Slides++ server is already running",
@@ -337,9 +353,7 @@ export class RevealServer {
             return;
         }
         try {
-            // Fastify cannot be restarted after close; create a fresh instance
-            this.initServer();
-            await this._server.listen({ host: this._host, port: this._port });
+            await this.listen();
             console.debug(
                 "Slides++ is ready to go.",
                 this._server.listeningOrigin.replace(
@@ -355,12 +369,26 @@ export class RevealServer {
         }
     }
 
-    async stop() {
+    /** After a reload of the plugin, the old server may still be closing. */
+    private async listen(attempts = 8): Promise<void> {
+        // Fastify cannot be restarted after close; create a fresh instance
+        this.initServer();
+        try {
+            await this._server.listen({ host: this._host, port: this._port });
+        } catch (error) {
+            const { code } = error as NodeJS.ErrnoException;
+            if (code !== "EADDRINUSE" || attempts <= 1) throw error;
+            await sleep(250);
+            await this.listen(attempts - 1);
+        }
+    }
+
+    private async close(): Promise<void> {
+        await this.remote.stop();
         if (this.running) {
             console.debug("stopping Slides++ server");
             // Open event streams would keep the server from closing.
             for (const response of this.listeners.keys()) response.end();
-            await this.remote.stop();
             await this._server.close();
         } else {
             console.debug("Slides++ server is not running");
