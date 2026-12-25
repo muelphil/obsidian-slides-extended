@@ -2,8 +2,17 @@ import { matchElements } from "./animate.js";
 import { createBehaviors } from "./behaviors.js";
 import { renderDiagrams } from "./diagrams.js";
 import { createOverlay } from "./overlay.js";
-import { connectDeck, isPreview, isReceiver } from "./present.js";
-import { reloadOnChange, showProblems } from "./preview.js";
+import { connectServer } from "./live.js";
+import { createNoteSteps } from "./notes.js";
+import { connectDeck, isPreview } from "./present.js";
+import { showProblems } from "./preview.js";
+import {
+    isReceiver,
+    isSpeakerFrame,
+    move,
+    receive,
+    tell,
+} from "./receiver.js";
 import { isSpeakerView, showSpeakerView } from "./speaker.js";
 import { createStore } from "./store.js";
 import { createToolbar } from "./toolbar.js";
@@ -40,33 +49,41 @@ window.SlidesPlus = {
         const settings = deck.getConfig();
         const config = settings.slidesPlus ?? {};
         const root = deck.getRevealElement();
-        const interactive = !deck.isPrintView() && !isReceiver();
+        const printing = deck.isPrintView();
+        const interactive = !printing && !isReceiver();
         settings.autoAnimateMatcher ??= matchElements;
         styleCharts(root);
         createOverlay(deck, config);
-        reloadOnChange(config.live);
-        const openSpeakerView = deck.isPrintView()
-            ? () => {}
-            : connectDeck(deck);
         root.classList.toggle("se-preview", isPreview());
         const isEditing = settings.editMode && isPreview();
         if (interactive && config.toolbar && !isEditing) {
             toolbar = createToolbar(root);
         }
-        if (interactive) {
+        deck.on("ready", () => {
+            const steps = createNoteSteps(deck, config.noteSteps !== false);
+            const shared = {
+                store: createStore(config),
+                slides: config.slides ?? [],
+                live: config.live,
+            };
+            if (isReceiver()) {
+                showInSpeakerView(deck, steps, shared);
+                return;
+            }
+            const other = printing
+                ? null
+                : connectDeck(deck, steps, behaviors.deliver);
+            behaviors.start(deck, {
+                ...shared,
+                addButton: (_id, button) => toolbar?.add(button) ?? null,
+                send: (id, data) => other?.send(id, data),
+            });
+            if (!other) return;
+            connectPhone(deck, config, other);
             deck.addKeyBinding(
                 { keyCode: 83, key: "S", description: "Speaker view" },
-                openSpeakerView,
+                other.openSpeakerView,
             );
-        }
-        deck.on("ready", () => {
-            if (!isReceiver()) {
-                behaviors.start(deck, {
-                    toolbar,
-                    store: createStore(config),
-                    slides: config.slides ?? [],
-                });
-            }
             toolbar?.add({
                 icon: ICONS.overview,
                 label: "Overview",
@@ -77,9 +94,9 @@ window.SlidesPlus = {
                 icon: ICONS.speaker,
                 label: "Speaker view",
                 key: "S",
-                onClick: openSpeakerView,
+                onClick: other.openSpeakerView,
             });
-            if (!isReceiver()) showProblems(deck, config.diagnostics);
+            showProblems(deck, config.diagnostics);
         });
         await renderDiagrams(root, config.diagrams, settings);
     },
@@ -89,6 +106,49 @@ window.SlidesPlus = {
         toolbar?.remove();
     },
 };
+
+/** The current slide there has the extensions that a speaker can use. */
+function showInSpeakerView(deck, steps, shared) {
+    const actions = new Map();
+    if (isSpeakerFrame()) {
+        behaviors.start(deck, {
+            ...shared,
+            isSpeaker: true,
+            addButton(id, { onClick, ...button }) {
+                actions.set(id, onClick);
+                tell({ button: { id, ...button } });
+                return null;
+            },
+            send: (to, data) => tell({ to, data }),
+        });
+    }
+    receive(deck, {
+        steps,
+        deliver: behaviors.deliver,
+        press: (id) => actions.get(id)?.(),
+    });
+}
+
+/** A phone moves the slides, and points at them in both windows. */
+function connectPhone(deck, config, other) {
+    const role = isPreview() ? "preview" : "deck";
+    const server = connectServer(config, role, ({ step, to, data }) => {
+        if (step) move(deck, step);
+        if (to) {
+            behaviors.deliver(to, data);
+            other.send(to, data);
+        }
+    });
+    const report = () =>
+        server.report({
+            state: deck.getState(),
+            number: deck.getSlidePastCount() + 1,
+            total: deck.getTotalSlides(),
+            laser: behaviors.has("laser"),
+        });
+    other.onChange(report);
+    report();
+}
 
 /** Charts are drawn on a canvas, where the theme's CSS has no effect. */
 function styleCharts(root) {

@@ -60,8 +60,10 @@
         height: 100%;
         border: 0;
 
+        // It keeps its size, which the slide in it depends on.
         &[hidden] {
-            display: none;
+            position: absolute;
+            visibility: hidden;
         }
     }
 
@@ -135,6 +137,7 @@
 }
 
 .se-speaker-next {
+    position: relative;
     align-self: start;
     max-height: 100%;
     aspect-ratio: var(--ratio);
@@ -164,4 +167,64 @@
     a {
         color: #8ab4f8;
     }
+
+    // Only the part for this click stands out.
+    &.has-steps [data-se-step] {
+        color: #7d838a;
+        transition: color 0.15s;
+
+        &.is-current {
+            color: #fff;
+        }
+    }
+
+    p:empty {
+        display: none;
+    }
+
+    ul {
+        list-style: disc;
+    }
+
+    ol {
+        list-style: decimal;
+    }
+
+    :is(ul, ol) {
+        padding-left: 1.4em;
+    }
+}
+
+.se-speaker-tools {
+    display: flex;
+    gap: 6px;
+
+    &:empty {
+        display: none;
+    }
+}
+
+/* A copy of the slides shows the result at once. */
+.se-receiver :is(*, *::before, *::after) {
+    transition: none !important;
+    animation-delay: 0s !important;
+    animation-duration: 0s !important;
+}
+
+.se-notice {
+    position: fixed;
+    bottom: 24px;
+    left: 50%;
+    z-index: 100;
+    max-width: calc(100% - 48px);
+    padding: 10px 16px;
+    border-radius: 10px;
+    background: #202327;
+    box-shadow: 0 4px 20px rgb(0 0 0 / 0.35);
+    color: #fff;
+    font: 15px / 1.4 system-ui, sans-serif;
+    text-align: center;
+    width: max-content;
+    box-sizing: border-box;
+    translate: -50% 0;
 }

@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#17191c" />
+    <title>Slides++ remote</title>
+    <!-- Served to phones by src/remote/phoneRemote.ts of the plugin. -->
+    <style>
+        * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+        html, body { height: 100%; margin: 0; overscroll-behavior: none; }
+        body {
+            background: #17191c;
+            color: #e8eaed;
+            font: 17px/1.4 system-ui, sans-serif;
+            touch-action: manipulation;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+        [hidden] { display: none !important; }
+        main {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 14px;
+            height: 100dvh;
+            padding: max(12px, env(safe-area-inset-top)) 16px max(14px, env(safe-area-inset-bottom));
+        }
+        header { display: flex; justify-content: space-between; width: 100%; color: #9aa0a6; font-variant-numeric: tabular-nums; }
+        #slide {
+            position: relative;
+            flex: none;
+            width: min(100%, 44dvh);
+            overflow: hidden;
+            border-radius: 10px;
+            background: #000;
+        }
+        #slide iframe { display: block; width: 100%; height: 100%; border: 0; }
+        #pad { position: absolute; inset: 0; touch-action: none; }
+        #dot {
+            position: absolute;
+            width: 14px;
+            height: 14px;
+            margin: -7px;
+            border-radius: 50%;
+            background: #ff2d2d;
+            box-shadow: 0 0 10px 3px #ff2d2d;
+            pointer-events: none;
+        }
+        #hint { margin: -6px 0 0; color: #9aa0a6; font-size: 14px; }
+        button {
+            display: grid;
+            place-items: center;
+            border: 0;
+            border-radius: 22px;
+            background: #2a2d31;
+            color: inherit;
+            font: inherit;
+        }
+        button:active, button.is-on { background: #454a52; }
+        button svg {
+            width: 34%;
+            max-width: 110px;
+            fill: none;
+            stroke: currentColor;
+            stroke-width: 2;
+            stroke-linecap: round;
+            stroke-linejoin: round;
+        }
+        /* As large as fits, and never wider than high. */
+        #next { flex: 1 1 0; min-height: 90px; max-height: calc(100vw - 32px); width: min(100%, 58dvh); background: #1a56db; }
+        #next:active { background: #3b74ee; }
+        #previous { flex: none; width: min(100%, 58dvh); height: 84px; }
+        #previous svg { width: 40px; }
+        #motion { flex: none; width: min(100%, 58dvh); padding: 14px; border-radius: 16px; touch-action: none; }
+        dialog { max-width: 340px; padding: 22px; border: 0; border-radius: 18px; background: #2a2d31; color: inherit; }
+        dialog::backdrop { background: rgb(0 0 0 / 0.6); }
+        dialog p { margin: 0 0 14px; }
+        dialog a, dialog button { display: block; width: 100%; padding: 12px; border-radius: 12px; background: #1a56db; color: #fff; text-align: center; text-decoration: none; }
+        dialog button { margin-top: 10px; background: #454a52; }
+        #message { margin: auto; padding: 30px; text-align: center; font-size: 20px; }
+        @media (orientation: landscape) {
+            main { display: grid; grid-template: auto 1fr auto / 1fr 1fr; align-items: stretch; justify-items: stretch; }
+            header { grid-column: 1 / -1; }
+            #slide { width: 100%; align-self: center; }
+            #hint { display: none; }
+            #next { grid-area: 2 / 2; width: auto; max-height: none; }
+            #previous { grid-area: 3 / 2; width: auto; height: 60px; }
+            #motion { grid-area: 3 / 1; width: auto; }
+        }
+    </style>
+</head>
+<body>
+    <p id="message">Connecting…</p>
+    <main hidden>
+        <header><span id="number"></span><span id="status"></span></header>
+        <div id="slide" hidden>
+            <iframe title="Current slide" tabindex="-1"></iframe>
+            <div id="pad"></div>
+            <div id="dot" hidden></div>
+        </div>
+        <p id="hint" hidden>Touch the slide to point at it</p>
+        <button id="next" aria-label="Next"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7" /></svg></button>
+        <button id="previous" aria-label="Back"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7" /></svg></button>
+        <button id="motion" hidden>Point by moving the phone</button>
+    </main>
+    <dialog>
+        <p>Browsers only share the motion sensors over a secure connection, and your computer signs that itself.</p>
+        <p>Your phone will warn you about the certificate. Choose <b>Advanced</b> or <b>Show details</b>, and continue to the page.</p>
+        <a>Continue</a>
+        <button>Cancel</button>
+    </dialog>
+
+    <script>
+        const find = (selector) => document.querySelector(selector);
+        const [main, message, slide, frame, pad, dot, motion, dialog] = [
+            "main", "#message", "#slide", "iframe", "#pad", "#dot", "#motion", "dialog",
+        ].map(find);
+        const put = (address, body) =>
+            fetch(address, {
+                method: "PUT",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify(body),
+            });
+        const say = (text) => {
+            message.textContent = text;
+            message.hidden = false;
+            main.hidden = true;
+        };
+        const SCAN = "Scan the code on your computer again. Each code works for one phone.";
+
+        // ---- Connection
+
+        async function start() {
+            const code = new URLSearchParams(location.search).get("code");
+            if (code) {
+                // The code is used up, so a reload must not send it again.
+                history.replaceState(null, "", "/");
+                const { ok } = await put("/phone/pair", { code });
+                if (!ok) return say(SCAN);
+            }
+            const events = new EventSource("/phone/events");
+            events.onmessage = ({ data }) => show(JSON.parse(data));
+            events.onopen = () => {
+                find("#status").textContent = "";
+            };
+            events.onerror = () => {
+                if (events.readyState === EventSource.CLOSED) say(SCAN);
+                else find("#status").textContent = "Reconnecting…";
+            };
+        }
+
+        let state = null;
+        let isReady = false;
+        const update = () => {
+            if (!isReady || !state) return;
+            frame.contentWindow.postMessage({ slidesPlusShow: { state } }, "*");
+        };
+        addEventListener("message", ({ source, data }) => {
+            if (source !== frame.contentWindow || !data?.slidesPlusFrame?.ready) return;
+            isReady = true;
+            // The slide says how wide it is.
+            const { width, height } = frame.contentWindow.Reveal.getConfig();
+            slide.style.aspectRatio = `${width} / ${height}`;
+            update();
+        });
+
+        function show({ path, number, total, laser, preview, securePort, ...rest }) {
+            if (!path) return say("Open the slides on your computer.");
+            message.hidden = true;
+            main.hidden = false;
+            state = rest.state;
+            find("#number").textContent = `${number} / ${total}`;
+            slide.hidden = !preview;
+            find("#hint").hidden = !preview || !laser;
+            pad.hidden = !laser;
+            if (preview) {
+                const address = `${path.split("/").map((part) => encodeURIComponent(decodeURIComponent(part))).join("/")}?receiver=phone&controls=false&progress=false&history=false&transition=none&backgroundTransition=none&autoAnimate=false&autoSlide=0&viewDistance=1&mobileViewDistance=1`;
+                if (frame.dataset.address !== address) {
+                    frame.dataset.address = address;
+                    slide.style.aspectRatio = "16 / 9";
+                    isReady = false;
+                    frame.src = address;
+                } else update();
+            }
+            motion.hidden = !laser || (!isSecureContext && !securePort);
+            find("dialog a").href = `https://${location.hostname}:${securePort}/`;
+        }
+
+        // ---- Buttons
+
+        let queue = Promise.resolve();
+        const step = (value) => () => {
+            navigator.vibrate?.(12);
+            // In order, also when the network is slow.
+            queue = queue.then(() => put("/phone/send", { step: value })).catch(() => {});
+        };
+        find("#next").addEventListener("click", step(1));
+        find("#previous").addEventListener("click", step(-1));
+
+        // ---- Laser pointer
+
+        let waiting;
+        let isSending = false;
+        /** `place` has shares of the slide, or is null. Only the latest matters. */
+        async function point(place) {
+            dot.hidden = !place;
+            if (place) {
+                dot.style.left = `${place[0] * 100}%`;
+                dot.style.top = `${place[1] * 100}%`;
+            }
+            waiting = place;
+            if (isSending) return;
+            isSending = true;
+            while (waiting !== undefined) {
+                const laser = waiting && waiting.map((n) => Math.round(n * 1000) / 1000);
+                waiting = undefined;
+                await put("/phone/send", { laser }).catch(() => {});
+            }
+            isSending = false;
+        }
+        const touch = ({ clientX, clientY }) => {
+            const box = pad.getBoundingClientRect();
+            point([(clientX - box.left) / box.width, (clientY - box.top) / box.height].map((n) => Math.min(1, Math.max(0, n))));
+        };
+        pad.addEventListener("pointerdown", (event) => {
+            pad.setPointerCapture(event.pointerId);
+            touch(event);
+        });
+        pad.addEventListener("pointermove", (event) => {
+            if (pad.hasPointerCapture(event.pointerId)) touch(event);
+        });
+        for (const name of ["pointerup", "pointercancel"]) pad.addEventListener(name, () => point(null));
+
+        // ---- Pointing by moving the phone
+
+        const RANGE = 32; // Degrees from the left to the right of the slide.
+        const Sensor = window.DeviceOrientationEvent;
+        let isAllowed = isSecureContext && typeof Sensor?.requestPermission !== "function";
+        let start0 = null;
+        let last = null;
+        const label = () => {
+            motion.textContent = isAllowed ? "Hold and move the phone to point" : "Point by moving the phone";
+        };
+        label();
+        motion.addEventListener("click", async () => {
+            if (isAllowed) return;
+            if (!isSecureContext) return dialog.showModal();
+            // iPhones ask once.
+            isAllowed = (await Sensor.requestPermission().catch(() => "denied")) === "granted";
+            label();
+        });
+        find("dialog button").addEventListener("click", () => dialog.close());
+
+        /** Where the upper edge of the phone points: degrees around and up. */
+        function direction({ alpha, beta }) {
+            const rad = Math.PI / 180;
+            const [a, b] = [alpha * rad, beta * rad];
+            const around = Math.atan2(-Math.cos(b) * Math.sin(a), Math.cos(b) * Math.cos(a));
+            return [around / rad, Math.asin(Math.sin(b)) / rad];
+        }
+        function turn(event) {
+            if (event.alpha === null) return;
+            const now = direction(event);
+            // The laser starts in the middle, wherever the phone points.
+            start0 ??= now;
+            const around = ((now[0] - start0[0] + 540) % 360) - 180;
+            const up = now[1] - start0[1];
+            const ratio = slide.offsetWidth / (slide.offsetHeight || 1) || 16 / 9;
+            const target = [0.5 + around / RANGE, 0.5 - (up / RANGE) * ratio];
+            // Hands tremble.
+            last = last ? last.map((n, i) => n + (target[i] - n) * 0.35) : target;
+            point(last.map((n) => Math.min(1, Math.max(0, n))));
+        }
+        motion.addEventListener("pointerdown", (event) => {
+            if (!isAllowed) return;
+            motion.setPointerCapture(event.pointerId);
+            motion.classList.add("is-on");
+            start0 = last = null;
+            addEventListener("deviceorientation", turn);
+        });
+        for (const name of ["pointerup", "pointercancel"]) {
+            motion.addEventListener(name, () => {
+                if (!isAllowed) return;
+                removeEventListener("deviceorientation", turn);
+                motion.classList.remove("is-on");
+                point(null);
+            });
+        }
+        motion.addEventListener("contextmenu", (event) => event.preventDefault());
+
+        // ---- The screen stays on. Browsers allow that over https only.
+
+        const stayAwake = () => navigator.wakeLock?.request("screen").catch(() => {});
+        addEventListener("click", stayAwake, { once: true });
+        document.addEventListener("visibilitychange", () => {
+            if (document.visibilityState === "visible") stayAwake();
+        });
+
+        start().catch(() => say("Cannot reach your computer."));
+    </script>
+</body>
+</html>

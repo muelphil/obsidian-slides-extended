@@ -1,4 +1,7 @@
 import { addressWith, createLink } from "./link.js";
+import { connectServer } from "./live.js";
+import { notify } from "./notice.js";
+import { receiverOptions } from "./receiver.js";
 import { createIcon } from "./toolbar.js";
 
 const ICONS = {
@@ -10,11 +13,11 @@ const ICONS = {
     larger: '<path d="M5 12h14M12 5v14"/>',
 };
 
-/** Keys that move through the deck, also when it does not have the focus. */
-const KEYS = new Set([
-    ...["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "PageUp"],
-    ...["PageDown", "Home", "End", " ", "n", "p", "h", "j", "k", "l", "b", "."],
-]);
+/** Longer names of keys that Reveal and extensions use. */
+const KEYS =
+    /^(Arrow(Left|Right|Up|Down)|Page(Up|Down)|Home|End|Escape|Enter|.)$/;
+/** Speaker view and full screen are about the window itself. */
+const OWN_KEYS = new Set(["s", "f"]);
 
 export const isSpeakerView = () =>
     new URLSearchParams(window.location.search).has("speaker");
@@ -29,6 +32,7 @@ export function showSpeakerView({ width, height, slidesPlus }) {
     view.innerHTML = `
         <header>
             <button data-do="window"><span>Audience window</span></button>
+            <span class="se-speaker-tools"></span>
             <span class="se-speaker-number"></span>
             <span class="se-speaker-timer">
                 <button data-do="pause" aria-label="Pause the timer"></button>
@@ -51,52 +55,73 @@ export function showSpeakerView({ width, height, slidesPlus }) {
     document.body.replaceChildren(view);
     const find = (selector) => view.querySelector(selector);
 
-    const frames = ["current", "next"].map((name) => {
+    const [current, next] = ["current", "next"].map((name) => {
         const frame = document.createElement("iframe");
         frame.title = name === "current" ? "Current slide" : "Next slide";
-        frame.src = addressWith({
-            receiver: "",
-            controls: false,
-            progress: false,
-            history: false,
-            transition: "none",
-            backgroundTransition: "none",
-            autoSlide: 0,
-        });
+        frame.src = addressWith(receiverOptions(name));
         find(`.se-speaker-${name}`).prepend(frame);
         return frame;
     });
-    const [current, next] = frames;
     const show = (frame, message) =>
         frame.contentWindow.postMessage({ slidesPlusShow: message }, "*");
 
     let state = null;
-    const link = createLink((message) => {
+    /** The next slide can wait until the audience has the current one. */
+    let timerOfNext;
+    const showNext = () => {
+        clearTimeout(timerOfNext);
+        timerOfNext = setTimeout(() => {
+            if (state) show(next, { state, isNext: true });
+        }, 60);
+    };
+    const link = createLink("speaker", (message) => {
         if (message.state) show(current, { state: message.state });
-        if (message.hello === "deck" && state) link.send({ follow: state });
+        if (message.hello && state) link.send({ speaker: true, follow: state });
+        if (message.to) show(current, message);
     });
+    window.addEventListener("pagehide", () => link.send({ speaker: false }));
+    const server = connectServer(slidesPlus, "speaker", (message) =>
+        show(current, message),
+    );
 
-    window.addEventListener("message", ({ data, source }) => {
-        if (source === next.contentWindow && data?.slidesPlusSlide) {
-            // It has loaded.
-            if (state && !data.slidesPlusSlide.followed) {
-                show(next, { state, advance: true });
-            }
-        } else if (source === next.contentWindow && "slidesPlusEnd" in data) {
-            next.hidden = data.slidesPlusEnd;
-        } else if (source === current.contentWindow && data?.slidesPlusSlide) {
-            const { number, total, notes, followed } = data.slidesPlusSlide;
+    const fromFrame = {
+        slide({ followed, ...slide }) {
             const isFirst = state === null;
-            state = data.slidesPlusSlide.state;
-            find(".se-speaker-number").textContent = `${number} / ${total}`;
-            const place = find(".se-speaker-notes");
-            place.innerHTML = notes || "<p>No notes on this slide.</p>";
-            place.classList.toggle("is-empty", !notes);
-            place.scrollTop = 0;
-            show(next, { state, advance: true });
+            state = slide.state;
+            find(".se-speaker-number").textContent =
+                `${slide.number} / ${slide.total}`;
+            showNotes(find(".se-speaker-notes"), slide);
+            showNext();
+            server.report(slide);
             // An open deck decides where to start.
-            if (isFirst) link.send({ hello: "speaker" });
+            if (isFirst) link.send({ speaker: true, hello: true });
             else if (!followed) link.send({ follow: state });
+        },
+        button({ id, icon, label, key }) {
+            const button = document.createElement("button");
+            button.type = "button";
+            button.title = key ? `${label} (${key})` : label;
+            button.setAttribute("aria-label", label);
+            button.append(createIcon(icon));
+            button.addEventListener("click", () => {
+                // It may have a field to type in.
+                current.focus();
+                show(current, { button: id });
+            });
+            find(".se-speaker-tools").append(button);
+        },
+    };
+    window.addEventListener("message", ({ data, source }) => {
+        const message = data?.slidesPlusFrame;
+        if (!message) return;
+        if (source === next.contentWindow) {
+            if (message.ready) showNext();
+            if ("hasNext" in message) next.hidden = !message.hasNext;
+        } else if (source === current.contentWindow) {
+            if (message.to) link.send(message);
+            for (const name of Object.keys(fromFrame)) {
+                if (message[name]) fromFrame[name](message[name]);
+            }
         }
     });
 
@@ -107,7 +132,11 @@ export function showSpeakerView({ width, height, slidesPlus }) {
         style.fontSize = `${Math.min(60, Math.max(12, size))}px`;
     };
     const actions = {
-        window: () => link.open(addressWith({}), "slides-plus-deck"),
+        async window() {
+            if (!(await link.open(addressWith({})))) {
+                notify("The slides are already open in another window");
+            }
+        },
         pause: timer.toggle,
         reset: timer.reset,
         smaller: () => resize(1 / 1.15),
@@ -125,10 +154,34 @@ export function showSpeakerView({ width, height, slidesPlus }) {
     }
     window.addEventListener("keydown", (event) => {
         const { key, keyCode, ctrlKey, metaKey, altKey } = event;
-        if (ctrlKey || metaKey || altKey || !KEYS.has(key)) return;
+        if (ctrlKey || metaKey || altKey || !KEYS.test(key)) return;
+        if (OWN_KEYS.has(key.toLowerCase())) return;
         event.preventDefault();
+        // The slide menu has a field to type in.
+        current.focus();
         show(current, { key: keyCode });
     });
+}
+
+/** All notes, with the part for this click in front. */
+function showNotes(place, { notes, step, clicks }) {
+    if (place.dataset.notes !== notes) {
+        place.dataset.notes = notes;
+        place.innerHTML = notes || "<p>No notes on this slide.</p>";
+        place.scrollTop = 0;
+    }
+    place.classList.toggle("is-empty", !notes);
+    place.classList.toggle("has-steps", clicks > 0);
+    const now = String(Math.min(step, clicks));
+    const parts = [...place.querySelectorAll("[data-se-step]")];
+    for (const part of parts) {
+        part.classList.toggle("is-current", part.dataset.seStep === now);
+    }
+    if (clicks > 0) {
+        const shown = parts.filter((part) => part.matches(".is-current"));
+        shown.at(-1)?.scrollIntoView({ block: "nearest" });
+        shown[0]?.scrollIntoView({ block: "nearest" });
+    }
 }
 
 function createTimer(view, duration) {

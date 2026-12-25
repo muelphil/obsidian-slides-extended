@@ -1,14 +1,3 @@
-/** Helpers while a deck is being written. They are absent in exports. */
-
-/** Reload the page when the server says that a note has changed. */
-export function reloadOnChange(address) {
-    // The preview pane in Obsidian reloads its frame itself.
-    const printing = window.location.search.includes("print-pdf");
-    if (!address || printing || window.parent !== window) return;
-    const events = new EventSource(address);
-    events.addEventListener("reload", () => window.location.reload());
-}
-
 /** List problems in the preview pane, never in front of an audience. */
 export function showProblems(deck, diagnostics) {
     if (!diagnostics?.length || window.parent === window) return;
