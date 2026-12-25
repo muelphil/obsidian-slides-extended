@@ -111,7 +111,7 @@ Text
 
 ## Speaker notes
 
-Everything after `note:` is for you. Press <kbd>S</kbd> while presenting to see it.
+Everything after `note:` is for you. Press <kbd>S</kbd> while presenting to see it. `[click]` [divides it into steps](/guide/presenting#notes-in-steps).
 
 ```markdown
 ### Growth

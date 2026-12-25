@@ -13,6 +13,7 @@ All of them are on. **Settings → Extensions** turns them off and has their opt
 | Whiteboard | <kbd>W</kbd> opens a [whiteboard](/guide/presenting#whiteboard), <kbd>D</kbd> draws on the slide | `whiteboard` |
 | Slide menu | <kbd>M</kbd> searches all slides | `slide-menu` |
 | Laser pointer | <kbd>Q</kbd> shows a dot that follows the mouse | `laser` |
+| Phone remote | [Move the slides with a phone](/guide/presenting#phone-as-a-remote) | `phone-remote` |
 
 ## What an extension can do
 
@@ -75,8 +76,13 @@ filters: (api) => ({ shout: (value) => `${value}!` }),
 | `save(data)`, `data` | Remember something, such as drawings |
 | `options` | Values of the [options](#options) |
 | `printing` | The page is a PDF, so nothing can be clicked |
+| `notify(message)` | A short message |
+| `speaker` | This is the slide in the speaker view, see below |
+| `send(data)`, `onMessage((data) => {})` | Talk to the same extension in the other window |
 
 What you `save` is there until the window closes. To keep it in a file next to the deck, and in exports, add `stores: (options) => true`.
+
+With `speaker: true` next to `browser`, the extension also runs for the current slide in the speaker view, and its button is at the top there. The [laser pointer](https://github.com/muelphil/obsidian-slides-plus/blob/main/extensions/laser.js) uses this to show its dot in both windows.
 
 ## Options
 

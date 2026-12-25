@@ -46,6 +46,8 @@ export interface SlidesPlusSettings {
     extensionOptions: Record<string, Record<string, unknown>>;
     /** Buttons that appear in a presentation when the mouse moves. */
     toolbar: boolean;
+    /** `[click]` in speaker notes takes a click while they are open. */
+    noteSteps: boolean;
     diagramRenderer: "pele" | "mermaid";
     /** Show results of values and citations while writing. */
     editorPreviews: boolean;
@@ -102,6 +104,7 @@ export type Options = {
     verticalSeparator: string;
     width: number;
     toolbar?: boolean;
+    noteSteps?: boolean;
     transition: string;
     mathEngine: "katex" | "mathjax";
     slideNumberFormat?: string;

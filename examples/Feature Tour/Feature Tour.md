@@ -15,7 +15,7 @@ extensions:
 # Slides++
 
 note:
-This is a speaker note. Press S to open the speaker view.
+This is a speaker note. Press S to open the speaker view. [click] This part has its own click, but only while that view is open.
 
 It can use values: this is slide {{ slide.number }} of {{ slide.total }}.
 

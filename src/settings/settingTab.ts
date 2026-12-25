@@ -462,6 +462,11 @@ export class SlidesPlusSettingTab extends PluginSettingTab {
                     "Slide menu, overview, whiteboard and speaker view, in the corner. They appear when the mouse moves.",
                 ),
                 toggle(
+                    "noteSteps",
+                    "Clicks in speaker notes",
+                    "“[click]” in the notes takes a click while the speaker view is open, and highlights the next part.",
+                ),
+                toggle(
                     "autoReload",
                     "Auto reload",
                     "Update when the deck, its theme or an included note changes.",

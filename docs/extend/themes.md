@@ -44,7 +44,7 @@ author: John Doe
 
 3. Write `theme:` with its name in a deck, or choose it as **Default slide theme** for all decks.
 
-A repository can contain several themes. To share your own, give others its folder.
+A repository can contain several themes. To share your own, give others its folder. A deck can also name a theme by its address, such as `theme: https://github.com/someone/slide-themes/tree/main/ink`. That is for [websites that GitHub builds](/guide/github), and works with an installed theme, too.
 
 ::: tip
 A theme can run scripts in your presentation, so only use those from people you trust.

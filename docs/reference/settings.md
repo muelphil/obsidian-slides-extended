@@ -22,6 +22,7 @@
 | | Page scripts, Remote page scripts | JavaScript to load in every deck |
 | **Preview** | Slide preview mode | Tab, split or sidebar |
 | | Buttons in presentations | Appear in the corner when the mouse moves |
+| | Clicks in speaker notes | [`[click]`](/guide/presenting#notes-in-steps) takes a click while the speaker view is open |
 | | Auto reload | Follow changes |
 | | Server | Port and [host](/guide/presenting#other-devices) |
 | **Export** | Export directory | Folder in the vault |

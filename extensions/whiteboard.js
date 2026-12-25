@@ -32,20 +32,35 @@ module.exports = {
 
     stores: ({ save }) => save !== false,
 
+    speaker: true,
+
     browser(context) {
         const { deck, options, slides, printing, data, save } = context;
+        if (context.speaker) {
+            const explain = () =>
+                context.notify(
+                    "The whiteboard is in the audience window. Press W or D there.",
+                );
+            context.onKey("D", "Draw on the slide", explain);
+            context.onKey("W", "Whiteboard", explain);
+            return;
+        }
         const root = deck.getRevealElement();
         const { width, height } = deck.getConfig();
         /** Sizes are for a slide that is 1600 wide. */
         const unit = width / 1600;
         const dark = options.background === "black";
         const COLORS = {
-            ink: dark ? "#f5f5f5" : "#1f2328",
+            black: "#1f2328",
+            white: "#ffffff",
             red: "#e5484d",
             blue: "#2f7bf6",
             green: "#2fa56a",
             amber: "#f5a623",
         };
+        /** `ink` is from drawings of earlier versions. */
+        const colorOf = (name) =>
+            COLORS[name === "ink" ? (dark ? "white" : "black") : name] ?? name;
         const WIDTHS = [4, 8, 16];
 
         // ---- Drawings: { [slide]: { ink: strokes, boards: [strokes] } }
@@ -94,7 +109,7 @@ module.exports = {
         function drawStroke({ color, size, marker, points }) {
             return svg("path", {
                 d: pathOf(points),
-                stroke: COLORS[color] ?? color,
+                stroke: colorOf(color),
                 "stroke-width": size * unit,
                 ...(marker ? { opacity: 0.35 } : {}),
             });
@@ -203,10 +218,31 @@ module.exports = {
         let mode = null;
         let page = 0;
         let tool = "pen";
-        let color = "ink";
+        /** null is black or white, whichever shows up on the slide. */
+        let picked = null;
         let size = WIDTHS[0];
         let undone = [];
         const done = [];
+
+        /** Light text means that the slide is dark. */
+        function isSlideDark() {
+            const slide = deck.getCurrentSlide();
+            const text = "h1, h2, h3, h4, [role=heading], p, li";
+            const { color } = getComputedStyle(
+                slide.querySelector(text) ?? slide,
+            );
+            const [r, g, b] = (color.match(/[\d.]+/g) ?? []).map(Number);
+            return r * 0.3 + g * 0.59 + b * 0.11 > 140;
+        }
+
+        function currentColor() {
+            const onDark = mode === "board" ? dark : isSlideDark();
+            const visible = onDark ? "white" : "black";
+            // The opposite cannot be seen on a board at all.
+            const isLost =
+                mode === "board" && picked === (onDark ? "black" : "white");
+            return isLost ? visible : (picked ?? visible);
+        }
 
         const layer = document.createElement("div");
         layer.className = "wb";
@@ -282,6 +318,7 @@ module.exports = {
                 width: `${box.width}px`,
                 height: `${box.height}px`,
             });
+            tools.fit();
         }
 
         function setMode(next) {
@@ -308,7 +345,7 @@ module.exports = {
         function draw(event) {
             const marker = tool === "marker";
             const stroke = {
-                color,
+                color: currentColor(),
                 size: marker ? size * 4 : size,
                 ...(marker ? { marker } : {}),
                 points: toSlide(event),
@@ -478,13 +515,13 @@ module.exports = {
             divide();
             for (const [name, value] of Object.entries(COLORS)) {
                 add(
-                    name === "ink" ? (dark ? "White" : "Black") : title(name),
+                    title(name),
                     `<i style="background: ${value}"></i>`,
                     () => {
-                        color = name;
+                        picked = name;
                         if (tool === "eraser") choose("pen")();
                     },
-                    () => color === name && tool !== "eraser",
+                    () => currentColor() === name && tool !== "eraser",
                 );
             }
             divide();
@@ -551,6 +588,13 @@ module.exports = {
             );
             layer.append(bar);
 
+            /** One line, which gets smaller when the window is narrow. */
+            function fit() {
+                const space = layer.clientWidth - 28;
+                const scale = Math.min(1, space / (bar.offsetWidth || 1));
+                bar.style.scale = String(scale);
+            }
+
             return {
                 update({ pages, isEmpty }) {
                     for (const { button, isOn } of buttons) {
@@ -565,7 +609,9 @@ module.exports = {
                     const canRemove = mode === "board" && pages > 1;
                     clear.disabled = isEmpty && !canRemove;
                     clear.title = isEmpty && canRemove ? "Remove page" : "Clear";
+                    fit();
                 },
+                fit,
             };
         }
 
@@ -665,13 +711,10 @@ module.exports = {
             bottom: 14px;
             left: 50%;
             display: flex;
-            flex-wrap: wrap;
             align-items: center;
-            justify-content: center;
             gap: 2px;
             box-sizing: border-box;
             width: max-content;
-            max-width: calc(100% - 28px);
             padding: 5px 6px;
             border: 1px solid rgb(0 0 0 / 0.08);
             border-radius: 12px;
@@ -680,8 +723,10 @@ module.exports = {
             color: #3c4043;
             font: 13px/1 system-ui, sans-serif;
             translate: -50% 0;
+            transform-origin: bottom center;
         }
         .wb:not([data-mode="slide"], [data-mode="board"]) .wb-tools { display: none; }
+        .wb-tools > * { flex: none; }
         .wb-tools button {
             display: grid;
             place-items: center;
@@ -710,7 +755,7 @@ module.exports = {
             width: 17px;
             height: 17px;
             border-radius: 50%;
-            box-shadow: 0 0 0 1px rgb(0 0 0 / 0.15);
+            box-shadow: 0 0 0 1px rgb(0 0 0 / 0.3);
         }
         .wb-tools b { aspect-ratio: 1; border-radius: 50%; background: currentColor; }
         .wb-tools hr {
@@ -726,7 +771,7 @@ module.exports = {
         }
         .wb-pages { display: flex; align-items: center; gap: 2px; }
         .wb-pages[hidden] { display: none; }
-        .wb-pages output { min-width: 34px; text-align: center; }
+        .wb-pages output { min-width: 34px; text-align: center; white-space: nowrap; }
         .se-toolbar .wb-has-content { position: relative; }
         .se-toolbar .wb-has-content::after {
             content: "";

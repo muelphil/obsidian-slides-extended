@@ -58,6 +58,11 @@ export interface DeckExtension {
      * its argument and browser APIs. Return a function that cleans up.
      */
     browser?: (context: BrowserContext) => (() => void) | undefined;
+    /**
+     * Run `browser` for the slide in the speaker view, too. There,
+     * `context.speaker` is true.
+     */
+    speaker?: boolean;
     /** CSS for what `browser` adds to the page. */
     styles?: string;
     /** Whether data that `browser` saves is kept in a file next to the deck. */
@@ -109,6 +114,15 @@ export interface BrowserContext {
     }) => HTMLElement | null;
     /** The page is being printed. Nothing can be clicked. */
     printing: boolean;
+    /** This is the slide in the speaker view. */
+    speaker: boolean;
+    /** Show a short message. */
+    notify: (text: string) => void;
+    /** Talk to the same extension in the audience window or speaker view. */
+    send: (data: unknown) => void;
+    onMessage: (callback: (data: unknown) => void) => void;
+    /** Address of the server, or null in an exported deck. */
+    live: string | null;
     /** What `save` was called with last, also in an earlier session. */
     data: unknown;
     save: (data: unknown) => void;

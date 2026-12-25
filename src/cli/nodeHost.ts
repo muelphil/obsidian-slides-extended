@@ -48,6 +48,10 @@ export class NodeHost extends SlidesHost {
         this.decks.invalidate();
     }
 
+    compile(deck: string) {
+        return this.decks.compile(deck, this.readFile(deck) ?? "");
+    }
+
     parseYaml(text: string): unknown {
         return parse(text);
     }

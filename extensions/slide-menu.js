@@ -3,6 +3,9 @@ module.exports = {
     name: "Slide menu",
     description: "Press M to search all slides and go to one of them.",
 
+    /** The speaker view has it, too. */
+    speaker: true,
+
     browser({ deck, slides, printing, onKey, addButton }) {
         if (printing) return;
         const rows = listRows();

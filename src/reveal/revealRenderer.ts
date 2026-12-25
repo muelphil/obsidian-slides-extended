@@ -196,6 +196,7 @@ export class RevealRenderer {
                     options: behavior.options,
                     styles: behavior.styles,
                     stores: behavior.stores,
+                    speaker: behavior.speaker,
                     data: behavior.stores ? stored[behavior.id] : null,
                 }),
             })),
@@ -228,6 +229,7 @@ export class RevealRenderer {
             theme: deck.theme?.id ?? null,
             diagrams: options.diagramRenderer,
             toolbar: options.toolbar !== false,
+            noteSteps: options.noteSteps !== false,
             duration: seconds(options.timeForPresentation),
             // Exported decks have no server and should not show problems.
             ...(getMediaCollector().shouldCollect()

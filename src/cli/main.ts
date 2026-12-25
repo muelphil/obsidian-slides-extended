@@ -2,14 +2,16 @@ import { spawn } from "node:child_process";
 import { statSync, watch } from "node:fs";
 import { createServer } from "node:net";
 import path from "node:path";
-import type { Diagnostic } from "../core/types";
+import { type Diagnostic, toText } from "../core/types";
 import { isDataFile } from "../platform/deckData";
 import { RevealRenderer } from "../reveal/revealRenderer";
 import { RevealServer } from "../reveal/revealServer";
+import { install } from "./install";
 import { NodeHost } from "./nodeHost";
 import { type CliOptions, HELP, readOptions, UsageError } from "./options";
 import { takePictures } from "./pictures";
 import { print } from "./print";
+import { assertDifferentNames, writeStartPage } from "./site";
 
 async function main(argv: string[]): Promise<number> {
     if (argv.length === 0 || argv.includes("--help") || argv.includes("-h")) {
@@ -31,6 +33,8 @@ async function main(argv: string[]): Promise<number> {
             return check(options, host);
         case "build":
             return build(options, host);
+        case "install":
+            return install(options, host);
         case "serve":
             await serve(options, host);
             return 0;
@@ -41,7 +45,7 @@ async function main(argv: string[]): Promise<number> {
 
 function check({ decks, json }: CliOptions, host: NodeHost): number {
     const results = decks.map((deck) => {
-        const { slides, diagnostics } = compile(host, deck);
+        const { slides, diagnostics } = host.compile(deck);
         return { deck, slides: slides.length, diagnostics };
     });
     if (json) print(JSON.stringify(results, null, 2));
@@ -55,13 +59,17 @@ function check({ decks, json }: CliOptions, host: NodeHost): number {
 }
 
 async function build(
-    { decks, root }: CliOptions,
+    { decks, root, out, site }: CliOptions,
     host: NodeHost,
 ): Promise<number> {
+    if (site) assertDifferentNames(decks);
+    const pages: Parameters<typeof writeStartPage>[1] = [];
     const renderer = new RevealRenderer(host);
     let failed = false;
     for (const deck of decks) {
-        const { diagnostics } = compile(host, deck);
+        const { diagnostics, properties } = host.compile(deck);
+        const name = path.basename(deck, path.extname(deck));
+        pages.push({ path: deck, title: toText(properties.title) || name });
         report(diagnostics);
         failed ||= hasErrors(diagnostics);
         await renderer.renderFile(path.join(root, deck), {
@@ -69,6 +77,7 @@ async function build(
             embed: false,
         });
     }
+    if (site) await writeStartPage(out, pages);
     return failed ? 1 : 0;
 }
 
@@ -87,7 +96,7 @@ async function serve(
     const [deck] = decks;
     const address = deck ? server.getTargetUrl({ path: deck }) : url;
     print(`Serving ${address}\nPress Ctrl+C to stop.`);
-    const show = () => deck && report(compile(host, deck).diagnostics);
+    const show = () => deck && report(host.compile(deck).diagnostics);
     show();
     if (open) openBrowser(String(address));
 
@@ -114,7 +123,7 @@ async function pictures(
     { decks: [deck], out, slides, browser }: CliOptions,
     host: NodeHost,
 ): Promise<number> {
-    const { diagnostics } = compile(host, deck);
+    const { diagnostics } = host.compile(deck);
     report(diagnostics);
     const port = await freePort();
     const url = new URL(`http://localhost:${port}`);
@@ -139,10 +148,6 @@ function freePort(): Promise<number> {
             probe.close(() => resolve(port ?? 0));
         });
     });
-}
-
-function compile(host: NodeHost, deck: string) {
-    return host.decks.compile(deck, host.readFile(deck) ?? "");
 }
 
 function hasErrors(diagnostics: Diagnostic[]): boolean {

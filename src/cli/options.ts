@@ -12,6 +12,8 @@ export const HELP = `Present Markdown notes without Obsidian.
   slides-plus serve [deck.md]      Show a deck and reload it on changes
   slides-plus check <deck.md…>     List problems, exit with 1 on errors
   slides-plus build <deck.md…>     Write a folder that works offline
+  slides-plus install <deck.md…>   Get the themes that decks name by their address
+                                   on GitHub. Needs git
   slides-plus pictures <deck.md>   Save every slide as PNG, with overviews, and
                                    list what does not fit. Needs Chrome or Edge
 
@@ -19,7 +21,7 @@ Options
   --root <folder>       Folder that links are resolved in. The default is the
                         vault around the deck, or the current folder.
   --config <file>       JSON settings. The default is the plugin's data.json.
-  --themes <folder>     Folder with themes, inside the root
+  --themes <folder>     Folder with themes, inside the root (Themes)
   --components <folder> Folder with components, inside the root
   --assets <folder>     Built reveal-dist folder
   --port <number>       Port for serve (3000)
@@ -27,12 +29,14 @@ Options
   --out <folder>        Where build and pictures write to (export, pictures)
   --shared              Build all decks into one folder, as <deck>.html, with one
                         copy of the libraries. For websites
+  --site                Like --shared, with a start page: the only deck, or a
+                        list of all
   --slides <numbers>    Slides for pictures, such as 3 or 1,4-6 (all)
   --browser <file>      Chrome or Edge, when pictures cannot find it
   --json                Print the result of check as JSON
 `;
 
-export type Command = "serve" | "check" | "build" | "pictures";
+export type Command = "serve" | "check" | "build" | "install" | "pictures";
 
 export interface CliOptions {
     command: Command;
@@ -43,6 +47,7 @@ export interface CliOptions {
     out: string;
     open: boolean;
     shared: boolean;
+    site: boolean;
     json: boolean;
     slides?: string;
     browser?: string;
@@ -51,7 +56,7 @@ export interface CliOptions {
 
 export class UsageError extends Error {}
 
-const COMMANDS: Command[] = ["serve", "check", "build", "pictures"];
+const COMMANDS: Command[] = ["serve", "check", "build", "install", "pictures"];
 const PLUGIN = ".obsidian/plugins/slides-plus";
 
 export function readOptions(argv: string[], scriptFolder: string): CliOptions {
@@ -65,9 +70,11 @@ export function readOptions(argv: string[], scriptFolder: string): CliOptions {
     if (files.length === 0 && command !== "serve") {
         throw new UsageError(`${command} needs at least one deck`);
     }
+    const { site = false } = values;
     const root = path.resolve(
         values.root ?? findVault(files[0] ? path.dirname(files[0]) : "."),
     );
+    const settings = readSettings(values.config, root);
     return {
         command: command as Command,
         root,
@@ -77,14 +84,16 @@ export function readOptions(argv: string[], scriptFolder: string): CliOptions {
             values.out ?? (command === "pictures" ? "pictures" : "export"),
         ),
         open: values.open ?? false,
-        shared: values.shared ?? false,
+        shared: site || (values.shared ?? false),
+        site,
         json: values.json ?? false,
         slides: values.slides,
         browser: values.browser,
         settings: {
-            ...readSettings(values.config, root),
+            ...settings,
+            themesDirectory:
+                values.themes || settings.themesDirectory || "Themes",
             ...(values.port ? { port: values.port } : {}),
-            ...(values.themes ? { themesDirectory: values.themes } : {}),
             ...(values.components
                 ? { componentsDirectory: values.components }
                 : {}),
@@ -107,6 +116,7 @@ function parse(argv: string[]) {
                 out: { type: "string" },
                 open: { type: "boolean" },
                 shared: { type: "boolean" },
+                site: { type: "boolean" },
                 json: { type: "boolean" },
                 slides: { type: "string" },
                 browser: { type: "string" },

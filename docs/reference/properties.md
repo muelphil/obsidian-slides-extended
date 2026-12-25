@@ -36,6 +36,7 @@ They go to the top of a deck, or into the defaults file for all decks. A theme s
 | --- | --- |
 | `timeForPresentation` | Time in the [speaker view](/guide/presenting#speaker-view), as `45m` or `1h30m` |
 | `toolbar` | `false` hides the buttons in the corner |
+| `noteSteps` | `false`: [`[click]` in notes](/guide/presenting#notes-in-steps) takes no click |
 | `controls` | `false` hides the arrows |
 | `pdfMaxPagesPerSlide` | Pages that a long slide may fill in a PDF. The default is 1, as on the screen |
 | `autoSlide`, `loop`, `rtl`, `pdfSeparateFragments`, … | Passed on to [reveal.js](https://revealjs.com/config/) |

@@ -1,0 +1,101 @@
+# For other repositories: builds their decks and puts them on GitHub Pages.
+# https://muelphil.github.io/obsidian-slides-plus/guide/github
+name: Publish slides
+
+on:
+  workflow_call:
+    inputs:
+      decks:
+        description: Markdown files, one in each line. `*` stands for any name
+        type: string
+        default: "*.md"
+      config:
+        description: JSON file with settings of the plugin, if there is one
+        type: string
+        default: slides.json
+      themes:
+        description: Folder with themes. Those from GitHub are put there, too
+        type: string
+        default: Themes
+      version:
+        description: Branch, tag or commit of Slides++
+        type: string
+        default: main
+    secrets:
+      theme-token:
+        description: Token that can read the private repository of a theme
+        required: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Slides++
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: muelphil/obsidian-slides-plus
+          ref: ${{ inputs.version }}
+          submodules: true
+          persist-credentials: false
+      - name: Version
+        id: version
+        run: echo "commit=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+      - id: cache
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: build
+          key: slides-plus-${{ steps.version.outputs.commit }}
+      - if: steps.cache.outputs.cache-hit != 'true'
+        uses: ./.github/actions/setup
+
+      - name: Slides
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: slides
+          persist-credentials: false
+      - name: Build
+        working-directory: slides
+        env:
+          DECKS: ${{ inputs.decks }}
+          CONFIG: ${{ inputs.config }}
+          THEMES: ${{ inputs.themes }}
+          TOKEN: ${{ secrets.theme-token }}
+        run: |
+          if [ -n "$TOKEN" ]; then
+            git config --global "url.https://x-access-token:$TOKEN@github.com/.insteadOf" https://github.com/
+          fi
+          decks=()
+          while IFS= read -r pattern; do
+            [ -n "$pattern" ] || continue
+            while IFS= read -r deck; do
+              [ "${deck,,}" = readme.md ] || decks+=("$deck")
+            done < <(compgen -G "$pattern")
+          done <<< "$DECKS"
+          options=(--root . --themes "$THEMES")
+          if [ -f "$CONFIG" ]; then options+=(--config "$CONFIG"); fi
+          node ../build/cli.js install "${options[@]}" -- "${decks[@]}"
+          node ../build/cli.js build --site --out ../site "${options[@]}" -- "${decks[@]}"
+      - uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
+      - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
+        with:
+          path: site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1

@@ -84,6 +84,13 @@ export class RevealPreviewView extends ItemView {
         }
 
         menu.addSeparator();
+        if (this.plugin.hasPhoneRemote) {
+            menu.addItem((item) => {
+                item.setIcon("smartphone")
+                    .setTitle("Connect phone as remote")
+                    .onClick(() => void this.plugin.connectPhone());
+            });
+        }
         menu.addItem((item) => {
             item.setIcon("document")
                 .setTitle("Print presentation")

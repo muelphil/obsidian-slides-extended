@@ -48,7 +48,7 @@ To make the deck look like the presentation, make a theme from it first. `skills
 ## Good slides
 
 - A title states the finding: “Yields rose in the North”, not “Results”.
-- At most five short points or about 40 words. Move the rest to the speaker notes after `note:`.
+- At most five short points or about 40 words. Move the rest to the speaker notes after `note:`. There, `[click]` starts the part for the next click.
 - Vary the layout: a figure, two columns, one statement, a table. Do not make every slide a list.
 - Prefer a diagram, chart or image to text when it shows the point.
 - Fill the slide. If half of it stays empty, add a figure, use columns or cards, set the text as `lead`, or turn a single point into a `statement`.

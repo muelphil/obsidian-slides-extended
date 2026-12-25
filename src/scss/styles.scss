@@ -45,3 +45,13 @@ div.slides-plus-preview>iframe {
 }
 
 
+
+.slides-plus-phone {
+    text-align: center;
+
+    .slides-plus-phone-code svg {
+        width: min(100%, 320px);
+        height: auto;
+        border-radius: var(--radius-m);
+    }
+}

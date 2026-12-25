@@ -33,6 +33,7 @@ import { ComponentLibrary } from "./resources/components";
 import { expandIncludes } from "./resources/includes";
 import { Library, stripBrackets } from "./resources/library";
 import { DEFAULT_THEME, type Theme, ThemeLibrary } from "./resources/theme";
+import { missingTheme, readThemeSource } from "./resources/themeSource";
 import { parse } from "./syntax/parser";
 import {
     type CompilerSettings,
@@ -70,6 +71,8 @@ export interface Behavior {
     styles: string;
     /** Data that it saves may be kept with the deck. */
     stores: boolean;
+    /** It also runs in the speaker view. */
+    speaker: boolean;
 }
 
 interface ActiveExtension {
@@ -191,11 +194,14 @@ class DeckCompiler {
             if (theme) return { name, theme };
             // `default` and an empty value leave the choice to the settings.
             if (/^(default)?$/i.test(name)) continue;
-            if (this.input.host.hasStylesheet(name, this.input.path)) {
+            if (
+                !readThemeSource(name) &&
+                this.input.host.hasStylesheet(name, this.input.path)
+            ) {
                 return { name, theme: null };
             }
             isMissing = true;
-            this.report(`Theme "${name}" was not found`);
+            this.report(missingTheme(name));
         }
         return isMissing
             ? { name: DEFAULT_THEME, theme: this.themes.get(DEFAULT_THEME) }
@@ -336,6 +342,7 @@ class DeckCompiler {
                     source: String(extension.browser),
                     styles: extension.styles ?? "",
                     stores: extension.stores?.(options) ?? false,
+                    speaker: extension.speaker === true,
                 })),
         };
     }
@@ -435,7 +442,7 @@ class DeckCompiler {
         if (settings.theme) {
             theme = this.themes.get(settings.theme);
             if (!theme) {
-                this.report(`Theme "${toText(settings.theme)}" was not found`);
+                this.report(missingTheme(toText(settings.theme)));
                 theme = deckTheme;
             }
         }

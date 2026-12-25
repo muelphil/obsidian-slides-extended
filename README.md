@@ -10,7 +10,7 @@ Write presentations in Markdown and see them next to your note in [Obsidian](htt
 - **Layouts without HTML**: columns, quadrants, and boxes that you draw on the slide
 - **Values and logic**: the date, the current section, your own data, loops and conditions
 - **Citations and footnotes** from the paper notes in your vault
-- **Tools for presenting**: speaker view, whiteboard, slide menu, laser pointer, and [extensions](https://muelphil.github.io/obsidian-slides-plus/extend/extensions) of your own
+- **Tools for presenting**: speaker view, whiteboard, slide menu, laser pointer, your phone as a remote, and [extensions](https://muelphil.github.io/obsidian-slides-plus/extend/extensions) of your own
 - **Themes in a folder**, with two built in, [your company's from a PowerPoint file](https://muelphil.github.io/obsidian-slides-plus/extend/themes#from-a-powerpoint-file), and components of your own
 - **Export** to a folder that works offline, or to PDF
 - **Command line** to present, check and build decks without Obsidian

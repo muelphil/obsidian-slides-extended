@@ -46,6 +46,7 @@ export default defineConfig({
                     page("Footnotes and citations", "/guide/references"),
                     page("Values and logic", "/guide/values"),
                     page("Present and share", "/guide/presenting"),
+                    page("Publish on GitHub", "/guide/github"),
                 ],
             },
             {

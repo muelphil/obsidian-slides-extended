@@ -1,4 +1,4 @@
-import { existsSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import type { ServerResponse } from "node:http";
 import path from "node:path";
 import { fastifyStatic, type ListDir, type ListFile } from "@fastify/static";
@@ -6,7 +6,18 @@ import Fastify, { type FastifyInstance } from "fastify";
 import type { QueryString } from "../@types";
 import { writeDeckData } from "../platform/deckData";
 import { BUILTIN_THEMES, type SlidesHost } from "../platform/slidesHost";
+import {
+    type Invitation,
+    type LoadedFile,
+    PhoneRemote,
+    type RemoteMessage,
+} from "../remote/phoneRemote";
 import { DECK_DATA, LIVE_RELOAD, RevealRenderer } from "./revealRenderer";
+
+/** The extension that has the button for it. */
+const PHONE = "phone-remote";
+/** Pages that a phone can move, the best one first. */
+const ROLES = ["deck", "preview", "speaker"];
 
 export class RevealServer {
     private _server: FastifyInstance;
@@ -16,8 +27,11 @@ export class RevealServer {
     private readonly _utils: SlidesHost;
     private _revealRenderer: RevealRenderer;
     private filePath: string;
-    /** Open pages that reload when a note changes. */
-    private readonly listeners = new Set<ServerResponse>();
+    /** Open pages, and what they show. They reload when a note changes. */
+    private readonly listeners = new Map<ServerResponse, string>();
+    /** What browsers on this computer have loaded. */
+    private readonly loaded = new Set<string>();
+    private readonly remote: PhoneRemote;
 
     constructor(utils: SlidesHost, port: number, host: string, url: URL) {
         this._port = port;
@@ -26,6 +40,24 @@ export class RevealServer {
         this._utils = utils;
         this._revealRenderer = new RevealRenderer(utils);
         this.filePath = null;
+        this.remote = new PhoneRemote(
+            {
+                send: (message) => this.sendRemote(message),
+                onConnection: (connected) => this.announceConnection(connected),
+                load: (url, range) => this.loadAgain(url, range),
+            },
+            {
+                readPage: () =>
+                    readFileSync(
+                        path.join(utils.pluginDirectory, "template/phone.html"),
+                        "utf-8",
+                    ),
+                port: port + 1,
+                hasPreview: () =>
+                    utils.getSettings().extensionOptions[PHONE]?.preview !==
+                    false,
+            },
+        );
         this.initServer();
     }
 
@@ -53,16 +85,43 @@ export class RevealServer {
             },
         );
 
-        this._server.get(LIVE_RELOAD, (_request, reply) => {
-            reply.hijack();
-            const response = reply.raw;
-            response.writeHead(200, {
-                "Content-Type": "text/event-stream",
-                "Cache-Control": "no-cache",
-            });
-            response.write("retry: 1000\n\n");
-            this.listeners.add(response);
-            response.on("close", () => this.listeners.delete(response));
+        this._server.addHook("onResponse", async (request, reply) => {
+            const isOwn = request.method === "GET" && isLocal(request);
+            if (isOwn && reply.statusCode < 400) {
+                this.loaded.add(pathOf(request.url));
+            }
+        });
+
+        this._server.get<{ Querystring: { role?: string } }>(
+            LIVE_RELOAD,
+            (request, reply) => {
+                reply.hijack();
+                const response = reply.raw;
+                response.writeHead(200, {
+                    "Content-Type": "text/event-stream",
+                    "Cache-Control": "no-cache",
+                });
+                response.write("retry: 1000\n\n");
+                this.listeners.set(response, request.query.role ?? "deck");
+                response.on("close", () => {
+                    this.listeners.delete(response);
+                    this.watchPage();
+                });
+                this.watchPage();
+            },
+        );
+
+        this._server.put(`${LIVE_RELOAD}/state`, async (request, reply) => {
+            if (!isLocal(request)) return reply.status(403).send();
+            this.remote.update(request.body);
+            return reply.status(204).send();
+        });
+
+        this._server.put(`${LIVE_RELOAD}/phone`, async (request, reply) => {
+            if (!isLocal(request) || !this.hasPhoneRemote) {
+                return reply.status(403).send();
+            }
+            return this.invitePhone();
         });
 
         // Only this computer may save, and only as JSON, which browsers do not
@@ -73,8 +132,7 @@ export class RevealServer {
             async (request, reply) => {
                 const { id, "*": deck } = request.params;
                 const file = this.deckFile(deck);
-                const isLocal = ["127.0.0.1", "::1", "::ffff:127.0.0.1"];
-                if (!file || !isLocal.includes(request.ip)) {
+                if (!file || !isLocal(request)) {
                     return reply.status(403).send();
                 }
                 writeDeckData(file, id, request.body);
@@ -189,9 +247,65 @@ export class RevealServer {
 
     /** Reload pages in browsers. The preview pane reloads itself. */
     reloadBrowsers(): void {
-        for (const response of this.listeners) {
+        for (const response of this.listeners.keys()) {
             response.write("event: reload\ndata: \n\n");
         }
+    }
+
+    get hasPhoneRemote(): boolean {
+        return this._utils.getSettings().extensions[PHONE] === true;
+    }
+
+    /** Links for a phone. They open a port to the network. */
+    invitePhone(): Promise<Invitation[]> {
+        return this.remote.invite();
+    }
+
+    /** The page that a phone moves. The others follow it. */
+    private get presentingPage(): ServerResponse | undefined {
+        const pages = [...this.listeners].reverse();
+        return ROLES.map(
+            (role) => pages.find(([, own]) => own === role)?.[0],
+        ).find(Boolean);
+    }
+
+    private sendRemote(message: RemoteMessage): void {
+        const page = this.presentingPage;
+        if (page) writeEvent(page, "remote", message);
+    }
+
+    /** Pages come and go while a phone is connected. */
+    private watchPage(): void {
+        if (this.remote.isConnected) this.sendRemote({ watch: true });
+    }
+
+    /** Pages that show the code close it. */
+    private announceConnection(connected: boolean): void {
+        this.onPhone?.(connected);
+        for (const [page, role] of this.listeners) {
+            if (role !== "speaker") continue;
+            writeEvent(page, "remote", { to: PHONE, data: { connected } });
+        }
+    }
+
+    /** For the window in Obsidian that shows the code. */
+    onPhone: ((connected: boolean) => void) | null = null;
+
+    /**
+     * A phone only gets what the presentation has loaded on this computer, not
+     * every file in the vault.
+     */
+    private async loadAgain(
+        url: string,
+        range?: string,
+    ): Promise<LoadedFile | null> {
+        if (!this.loaded.has(pathOf(url))) return null;
+        const { statusCode, headers, rawPayload } = await this._server.inject({
+            method: "GET",
+            url,
+            headers: range ? { range } : {},
+        });
+        return { status: statusCode, headers, body: rawPayload };
     }
 
     get running(): boolean {
@@ -245,12 +359,24 @@ export class RevealServer {
         if (this.running) {
             console.debug("stopping Slides++ server");
             // Open event streams would keep the server from closing.
-            for (const response of this.listeners) response.end();
+            for (const response of this.listeners.keys()) response.end();
+            await this.remote.stop();
             await this._server.close();
         } else {
             console.debug("Slides++ server is not running");
         }
     }
+}
+
+/** Whether a request comes from this computer. */
+function isLocal({ ip }: { ip: string }): boolean {
+    return ["127.0.0.1", "::1", "::ffff:127.0.0.1"].includes(ip);
+}
+
+const pathOf = (url: string) => new URL(url, "http://slides").pathname;
+
+function writeEvent(page: ServerResponse, name: string, data: unknown): void {
+    page.write(`event: ${name}\ndata: ${JSON.stringify(data)}\n\n`);
 }
 
 const chooseSlides = `

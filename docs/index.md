@@ -24,7 +24,7 @@ features:
     details: One file of settings, a few templates and some CSS. Extend a built-in theme or make one from a PowerPoint file.
     link: /extend/themes
   - title: Tools for presenting
-    details: Whiteboard, speaker view, slide menu and laser pointer are built in. Small scripts add your own.
+    details: Whiteboard, speaker view, slide menu, laser pointer and a remote for your phone are built in. Small scripts add your own.
     link: /extend/extensions
   - title: Skills for AI agents
     details: Let Claude Code, Codex or another agent write a deck, or turn a PowerPoint file into a theme.

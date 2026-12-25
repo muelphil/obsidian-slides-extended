@@ -7,6 +7,7 @@ import { EmbeddedSlideProcessor } from "./obsidian/embeddedSlideProcessor";
 import { ObsidianUtils } from "./obsidian/obsidianUtils";
 import { AutoCompleteSuggest } from "./obsidian/suggesters/AutoCompleteSuggester";
 import { LineSelectionListener } from "./obsidian/suggesters/lineSelectionListener";
+import { PhoneDialog } from "./remote/phoneDialog";
 import {
     REVEAL_PREVIEW_VIEW,
     RevealPreviewView,
@@ -135,6 +136,16 @@ export class SlidesPlusPlugin extends Plugin {
             callback: async () => this.revealServer.start(),
         });
 
+        this.addCommand({
+            id: "connect-phone",
+            name: "Connect phone as remote",
+            checkCallback: (checking) => {
+                if (!this.revealServer.hasPhoneRemote) return false;
+                if (!checking) void this.connectPhone();
+                return true;
+            },
+        });
+
         this.settingTab = new SlidesPlusSettingTab(this.app, this);
         this.addSettingTab(this.settingTab);
         this.app.workspace.onLayoutReady(() => {
@@ -169,6 +180,31 @@ export class SlidesPlusPlugin extends Plugin {
     private onExtensionsChange(): void {
         this.obsidianUtils.decks.invalidate();
         this.getViewInstance()?.onChange();
+    }
+
+    get hasPhoneRemote(): boolean {
+        return this.revealServer.hasPhoneRemote;
+    }
+
+    /** Show a code, until a phone has used it. */
+    async connectPhone(): Promise<void> {
+        const server = this.revealServer;
+        if (!server.running) await server.start();
+        const links = await server.invitePhone();
+        if (links.length === 0) {
+            new Notice("This computer is not in a network");
+            return;
+        }
+        const dialog = new PhoneDialog(this.app, links);
+        server.onPhone = (connected) => {
+            if (!connected) return;
+            dialog.close();
+            new Notice("Phone connected");
+        };
+        dialog.onClose = () => {
+            server.onPhone = null;
+        };
+        dialog.open();
     }
 
     get url(): URL {

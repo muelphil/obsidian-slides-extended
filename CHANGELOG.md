@@ -10,13 +10,15 @@ The first version of Slides++, based on Slides Extended 2.5.4. [Coming from Slid
 - Footnotes and citations with their own numbers, styles and lists
 - Extensions with their own options: citation keys, captions, whiteboard, slide menu, laser pointer, and your own
 - Whiteboard and drawings on slides that are saved, exported and printed. It takes the place of the chalkboard
-- A new speaker view, and buttons for all tools in the corner of a presentation
+- Your phone as a remote and laser pointer
+- Slides on GitHub Pages, from a repository with only the deck and its images
+- A new speaker view with notes in steps (`[click]`), and buttons for all tools in the corner of a presentation
 - One date format for all decks
 - Removed: progress bar, time bar and slide numbers of reveal.js. Themes and the speaker view show them
 - Diagrams drawn by Pele, in the colors of the theme
 - Editor: suggestions, previews of values, links to templates and components
 - Draw grids on a slide, and settings for a slide in YAML
-- Command line: `serve`, `check`, `build` and `pictures`
+- Command line: `serve`, `check`, `build`, `install` and `pictures`
 - Skills for AI agents: create slides, and make a theme from a PowerPoint file
 - Everything the plugin needs is in `main.js`. It no longer downloads files
 - Fixed: exports of decks with a background image named by a link, and large images in a split

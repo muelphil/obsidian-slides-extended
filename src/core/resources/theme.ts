@@ -6,6 +6,7 @@ import {
     toText,
 } from "../types";
 import { type Library, normalize } from "./library";
+import { readThemeSource, type ThemeSource } from "./themeSource";
 
 /** Built-in theme of new installations. */
 export const DEFAULT_THEME = "meridian";
@@ -46,6 +47,8 @@ const MANIFEST = /^(.+)\/theme\.(?:ya?ml|md)$/;
 
 export class ThemeLibrary {
     private readonly themes = new Map<string, Theme | null>();
+    /** Addresses of themes that are not installed. */
+    private readonly missing: ThemeSource[] = [];
     /** Folder of each theme, by its name. */
     private readonly folders: Map<string, string>;
 
@@ -73,13 +76,22 @@ export class ThemeLibrary {
         return [...this.folders.keys()].sort((a, b) => a.localeCompare(b));
     }
 
-    /** Find a theme by folder name or by the name in its manifest. */
+    /** What the deck needs from GitHub. */
+    missingSources(): ThemeSource[] {
+        return this.missing;
+    }
+
+    /**
+     * Find a theme by folder name, by the name in its manifest, or by its
+     * address on GitHub.
+     */
     get(name: unknown): Theme | null {
-        const key = toText(name).toLowerCase();
+        const text = toText(name).trim();
+        const key = text.toLowerCase();
         if (!key) return null;
         const known = this.themes.get(key);
         if (known !== undefined) return known;
-        const id = this.idOf(key);
+        const id = this.idOf(text);
         const theme = id ? this.load(id, []) : null;
         this.themes.set(key, theme);
         return theme;
@@ -135,17 +147,19 @@ export class ThemeLibrary {
     }
 
     private idOf(name: string): string | undefined {
-        const key = name.toLowerCase();
+        const source = readThemeSource(name);
+        const key = (source?.id ?? name).toLowerCase();
         const ids = this.ids();
-        return (
+        const found =
             ids.find((id) => id.toLowerCase() === key) ??
             ids.find(
                 (id) =>
                     toText(
                         this.manifest(this.folderOf(id)).name,
                     ).toLowerCase() === key,
-            )
-        );
+            );
+        if (!found && source) this.missing.push(source);
+        return found;
     }
 
     private folderOf(id: string): string {

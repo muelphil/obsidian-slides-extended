@@ -32,7 +32,34 @@ Most of them are buttons, too. They appear in the corner when you move the mouse
 
 It has the current and the next slide, your notes, a clock and a timer. The button in the preview opens the slides and the speaker view as two windows in your browser. Move the slides to the projector. The windows follow each other, no matter where you press a key.
 
+The menu, the laser pointer and the overview work here, too. The audience sees the laser and the slide you choose, but not the menu. The whiteboard only opens in the audience window.
+
 `timeForPresentation: 45m` in the deck shows the time you have, and warns you before it is over.
+
+### Notes in steps
+
+`[click]` divides the notes of a slide:
+
+```markdown
+note:
+First thing [click] second thing [click] third thing
+```
+
+All of it is there, and the part for now is white. Each click goes to the next part, and the last one to the next slide. If things appear on the slide with a click, they and the notes go together.
+
+This only happens while the speaker view is open. Without it, the notes take no clicks. **Settings → Preview → Clicks in speaker notes** or `noteSteps: false` in a deck turns it off.
+
+## Phone as a remote
+
+Press the phone button in the speaker view, or run **Connect phone as remote** in Obsidian, and scan the code. The phone gets a large button for the next slide, a smaller one to go back, and the current slide. Touch that to point at something.
+
+**Point by moving the phone** turns the phone into a laser pointer: hold the button and move the phone. Browsers only share the motion sensors over a secure connection, so your phone shows a warning the first time, because your computer signs that connection itself. Continue anyway.
+
+- The code is only in the speaker view and in Obsidian, so that the audience cannot scan it. It works once, for ten minutes. A new code disconnects the other phone.
+- The phone can move the slides and load what they show, but no other file of your vault.
+- Phone and computer have to be in the same network. If the page does not open, allow Obsidian in the firewall. Networks of universities and hotels often keep devices apart. Connect the computer to the hotspot of your phone then.
+
+**Settings → Extensions → Phone remote** hides the slide on the phone, or turns the remote off.
 
 ## Slide menu
 
@@ -40,7 +67,7 @@ Type a part of a heading or the number of a slide, and press <kbd>Enter</kbd>. S
 
 ## Whiteboard
 
-<kbd>W</kbd> opens a blank page, and <kbd>D</kbd> draws on the slide itself. There is a pen, a marker, an eraser that removes whole lines, <kbd>Ctrl</kbd>+<kbd>Z</kbd>, a button that clears the page and one that adds a page. Hold <kbd>Shift</kbd> for a straight line.
+<kbd>W</kbd> opens a blank page, and <kbd>D</kbd> draws on the slide itself. There is a pen, a marker, a black, a white and four other colors, an eraser that removes whole lines, <kbd>Ctrl</kbd>+<kbd>Z</kbd>, a button that clears the page and one that adds a page. Hold <kbd>Shift</kbd> for a straight line.
 
 Drawings belong to their slide and are still there the next time. They are in a file next to the deck, `Talk.slides.json`. An export contains them, and in a PDF each whiteboard is a page after its slide. If you present on another device, they last until the window closes.
 
@@ -52,7 +79,7 @@ Run **Print active presentation**. It opens the deck in your browser as pages, w
 
 ## A folder that works offline
 
-Run **Export active presentation as HTML**. The folder contains an `index.html` and all files it needs. Open it on any computer or upload it to a website. The [command line](/reference/cli) exports several decks at once.
+Run **Export active presentation as HTML**. The folder contains an `index.html` and all files it needs. Open it on any computer or upload it to a website. The [command line](/reference/cli) exports several decks at once, and [GitHub can publish them](/guide/github) with every change.
 
 ## A slide in a note
 
@@ -69,7 +96,7 @@ Run **Export active presentation as HTML**. The folder contains an `index.html` 
 
 ## Other devices
 
-The preview is a small web server on your computer that only your computer can reach. To open slides on a tablet or phone in the same network, set **Settings → Preview → Host** to `0.0.0.0`.
+The preview is a small web server on your computer that only your computer can reach. To move the slides with your phone, use the [remote](#phone-as-a-remote). To open the slides themselves on another device in the same network, set **Settings → Preview → Host** to `0.0.0.0`.
 
 ::: warning
 The server can read every file in your vault, so everybody in the network can, too. Only do this in networks you trust, and change it back afterwards.
