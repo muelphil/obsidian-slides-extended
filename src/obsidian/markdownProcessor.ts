@@ -6,7 +6,6 @@ import { AutoClosingProcessor } from "./processors/autoClosingProcessor";
 import { BlockProcessor } from "./processors/blockProcessor";
 import { ChartProcessor } from "./processors/chartProcessor";
 import { CommentProcessor } from "./processors/commentProcessor";
-import { DebugViewProcessor } from "./processors/debugViewProcessor";
 import { DefaultBackgroundProcessor } from "./processors/defaultBackgroundProcessor";
 import { DropProcessor } from "./processors/dropProcessor";
 import { EmojiProcessor } from "./processors/emojiProcessor";
@@ -47,7 +46,6 @@ export class MarkdownProcessor {
     private autoClosingProcessor: AutoClosingProcessor;
     private emojiProcessor: EmojiProcessor;
     private iconsProcessor: IconsProcessor;
-    private debugViewProcessor: DebugViewProcessor;
     private templateProcessor: TemplateProcessor;
     private chartProcessor: ChartProcessor;
     private defaultBackgroundProcessor: DefaultBackgroundProcessor;
@@ -73,7 +71,6 @@ export class MarkdownProcessor {
         this.autoClosingProcessor = new AutoClosingProcessor();
         this.emojiProcessor = new EmojiProcessor();
         this.iconsProcessor = new IconsProcessor();
-        this.debugViewProcessor = new DebugViewProcessor();
         this.templateProcessor = new TemplateProcessor(utils);
         this.chartProcessor = new ChartProcessor();
         this.defaultBackgroundProcessor = new DefaultBackgroundProcessor();
@@ -184,11 +181,6 @@ export class MarkdownProcessor {
             {
                 name: "skipSlideProcessor",
                 processor: this.skipSlideProcessor,
-            },
-            // Add debug grid if enabled
-            {
-                name: "debugViewProcessor",
-                processor: this.debugViewProcessor,
             },
             // Auto-close self-closing tags
             {

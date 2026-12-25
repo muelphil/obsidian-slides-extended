@@ -48,7 +48,7 @@ Without Obsidian: `node build/cli.js serve "Feature Tour/Feature Tour.md" --root
 1. **Compiler** (`src/core/compile.ts`): resolves includes, splits the deck, renders values, components, templates and references. Reports problems with slide and file.
 2. **Processors** (`src/obsidian/markdownProcessor.ts`), in this order:
    1. Templates in the old notation, at most ten rounds: `MultipleFileProcessor`, `TemplateProcessor`
-   2. Slides: `SkipSlideProcessor`, `DebugViewProcessor`, `AutoClosingProcessor`, `DefaultBackgroundProcessor`
+   2. Slides: `SkipSlideProcessor`, `AutoClosingProcessor`, `DefaultBackgroundProcessor`
    3. Content: `LatexProcessor`, `EmojiProcessor`, `IconsProcessor`, `FormatProcessor`, `BlockProcessor`, `FootNoteProcessor`, `ExcalidrawProcessor`, `MediaProcessor`, `InternalLinkProcessor`, `ReferenceProcessor`, `FragmentProcessor`, `DropProcessor`, `GridProcessor`, `CommentProcessor`, `ChartProcessor`
 3. **Browser**: reveal.js turns the Markdown into slides.
 

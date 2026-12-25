@@ -586,3 +586,18 @@ it("can sort out repeated items", () => {
     const deck = compile("{{ ['a', 'b', 'a'] | unique | join }}", {});
     expect(bodies(deck)[0]).toBe("a, b");
 });
+
+it("draws grid lines in the box around the content", () => {
+    const deck = compile("<!--slide template=box-->\ntext", {
+        properties: { showGrid: true },
+        files: {
+            "Themes/t/theme.yaml": "name: t",
+            "Themes/t/templates/box.md":
+                "<main>\n\n{{ slots.content }}\n\n</main>",
+        },
+        settings: { defaultTheme: "t" },
+    });
+    expect(bodies(deck)[0]).toMatch(
+        /<main>\s+text\s+<div class="slides-plus-gridlines"><\/div>\s+<\/main>/,
+    );
+});

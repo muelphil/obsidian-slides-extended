@@ -56,6 +56,7 @@ export class RevealPreviewView extends ItemView {
 
         this.gridAction = this.addAction("grid", "Show grid", () => {
             settings.showGrid = !settings.showGrid;
+            this.plugin.obsidianUtils.decks.invalidate();
             this.updateGridIcon();
             this.reloadIframe();
         });

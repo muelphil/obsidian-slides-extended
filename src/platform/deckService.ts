@@ -125,6 +125,7 @@ export class DeckService {
             defaultsFile: settings.defaultsFile,
             citationsDirectory: settings.citationsDirectory,
             deckDefaults: {
+                showGrid: settings.showGrid,
                 footnotes: {
                     numbering: settings.footnoteNumbering,
                     footer: settings.footnoteFooter,

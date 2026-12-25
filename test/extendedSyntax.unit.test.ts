@@ -411,20 +411,3 @@ test('Extended Markdown Syntax >  Chart support > Extended Settings', () => {
     const result = JSON.stringify(sut.process(markdown, options));
     return expect(result).toMatchSnapshot();
 });
-
-test('Slides++ Feature >  Show Debug Grid', () => {
-    const input = `## My Slide
-
-This slide shows the debug view feature
-
-$$\lim_{t \to \infty} (w(t) - y(t)) = 0$$
-
-`;
-
-    const { options, markdown } = prepare(input);
-    options.showGrid = true;
-    const sut = new MarkdownProcessor(utilsInstance);
-
-    const result = JSON.stringify(sut.process(markdown, options));
-    return expect(result).toMatchSnapshot();
-});

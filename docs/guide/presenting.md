@@ -6,8 +6,8 @@
 | --- | --- |
 | Open in browser | Present in your browser |
 | Open speaker view | Notes, timer and the next slide |
-| Show grid | Lines at every 10%, for [free placement](/guide/layout#free-placement) |
-| Toggle edit mode | Draw boxes on the slide |
+| Show grid | Lines at every 10%, for [free placement](/guide/layout#free-placement). Only in the preview |
+| Toggle edit mode | Outlines of everything on the slide. Drag to add a box. Only in the preview |
 | Refresh slides | Load everything again |
 
 The preview stays on its deck while you open other notes. **Rebind view to current note** changes the deck.

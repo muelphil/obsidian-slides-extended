@@ -119,6 +119,9 @@ interface SlideContent {
     renderer: MarkdownRenderer;
 }
 
+/** Lines at every 10%, in the box that grids on the slide are placed in. */
+const GRID_LINES = '\n\n<div class="slides-plus-gridlines"></div>\n';
+
 /** Templates written for the original `<% %>` syntax. */
 const LEGACY_TEMPLATE = /<%\??[^%]*%>/;
 
@@ -259,7 +262,12 @@ export class DeckRenderer {
             scope,
             renderer,
             references,
-            slots: { ...named.slots, [DEFAULT_SLOT]: content },
+            slots: {
+                ...named.slots,
+                [DEFAULT_SLOT]: context.properties.showGrid
+                    ? content + GRID_LINES
+                    : content,
+            },
             slotAttributes: named.slotAttributes,
         };
     }
