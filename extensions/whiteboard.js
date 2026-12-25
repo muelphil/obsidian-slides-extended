@@ -430,7 +430,10 @@ module.exports = {
                 button.type = "button";
                 button.title = label;
                 button.setAttribute("aria-label", label);
-                button.innerHTML = content;
+                button.append(
+                    ...new DOMParser().parseFromString(content, "text/html")
+                        .body.childNodes,
+                );
                 button.addEventListener("click", () => {
                     button.blur();
                     onClick();

@@ -1,10 +1,13 @@
 """Describe the design of a .pptx or .potx file, and copy its images.
 
 python read_pptx.py <file.pptx> --assets <theme folder>/assets
+python read_pptx.py <file.pptx> --media <folder>
 
 Prints colors, fonts, text styles and layouts as Markdown. Positions and sizes
-are in pixels of a slide that is 1600 wide, ready to use in CSS. Reads the file
-only as data and needs nothing but Python 3.9.
+are in pixels of a slide that is 1600 wide, ready to use in CSS. With --media,
+copies all pictures, videos and sounds instead, and prints the text of each
+slide with the files it uses. Reads the file only as data and needs nothing but
+Python 3.9.
 """
 
 import argparse
@@ -394,15 +397,57 @@ def describe(package, reader):
         print()
 
 
+def export_media(package, folder):
+    """Copy all media, and print what is on each slide."""
+    folder.mkdir(parents=True, exist_ok=True)
+    media = [name for name in package.names if name.startswith("ppt/media/") and not name.endswith("/")]
+    for name in media:
+        (folder / posixpath.basename(name)).write_bytes(package.read(name))
+    order = package.links("ppt/presentation.xml")
+    ids = package.xml("ppt/presentation.xml").iterfind("p:sldIdLst/p:sldId", NS)
+    slides = [order[id_.get(REL + "id")][1] for id_ in ids]
+    shown = set()
+    for number, name in enumerate(slides, 1):
+        root = package.xml(name)
+        hidden = ", hidden" if root.get("show") == "0" else ""
+        files = sorted({target for _, target in package.links(name).values() if target in media})
+        shown.update(files)
+        print(f"\n## Slide {number}{hidden}\n")
+        for paragraph in root.iterfind(".//a:p", NS):
+            text = "".join(run.text or "" for run in paragraph.iterfind(".//a:t", NS)).strip()
+            if text:
+                print(f"- {text}")
+        if files:
+            print(f"\nFiles: {', '.join(map(posixpath.basename, files))}")
+        for notes in package.linked(name, "notesSlide"):
+            body = package.xml(notes).iterfind(".//p:sp", NS)
+            texts = [
+                "".join(run.text or "" for run in shape.iterfind(".//a:t", NS))
+                for shape in body
+                if (kind := shape.find(".//p:ph", NS)) is not None and kind.get("type") == "body"
+            ]
+            if any(texts):
+                print(f"\nNotes: {' '.join(texts)}")
+        if package.linked(name, "chart"):
+            print(f"\nCharts, with their numbers in the package: {', '.join(package.linked(name, 'chart'))}")
+    rest = sorted(set(media) - shown)
+    if rest:
+        print(f"\nOnly in layouts: {', '.join(map(posixpath.basename, rest))}")
+
+
 def main():
     sys.stdout.reconfigure(encoding="utf-8")
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("file", type=Path)
     parser.add_argument("--assets", type=Path, help="Folder for the images. Without it, none are copied")
+    parser.add_argument("--media", type=Path, help="Folder for all media of the file. Prints the slides instead of the design")
     options = parser.parse_args()
     if options.file.suffix.lower() == ".ppt":
         parser.error("This is the old .ppt format. Save it as .pptx first")
     package = Package(options.file)
+    if options.media:
+        export_media(package, options.media)
+        return
     reader = Reader(package, options.assets)
     describe(package, reader)
     if "docProps/thumbnail.jpeg" in package.names and options.assets:

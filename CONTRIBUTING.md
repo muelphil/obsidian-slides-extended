@@ -8,7 +8,6 @@ You need Node 22 or newer and [pnpm](https://pnpm.io).
 git clone --recurse-submodules https://github.com/muelphil/obsidian-slides-plus.git
 cd obsidian-slides-plus
 pnpm install
-cd reveal-dist && pnpm install && node esbuild.config.mjs production && cd ..
 pnpm build
 ```
 
@@ -20,7 +19,7 @@ The browser part, `reveal-dist`, is built first, because the plugin packs it int
 | `pnpm test` | Unit tests. `pnpm jest test/core` runs some of them |
 | `pnpm fix` | Format and sort imports |
 | `pnpm eslint` | Obsidian's rules for plugins |
-| `pnpm build` | Check, build, test |
+| `pnpm build` | Check, build the browser part and the plugin, test |
 
 To try it in Obsidian, set `OUTDIR` to `.obsidian/plugins/slides-plus` in a test vault and run `pnpm dev`. The [Hot Reload](https://github.com/pjeby/hot-reload) plugin then loads each change.
 

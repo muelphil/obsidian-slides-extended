@@ -40,7 +40,7 @@ Guidance for AI agents working on this Obsidian plugin. Read [CONTRIBUTING.md](C
 - Processor order matters—never insert without understanding preceding/following processors.
 - The template phase stops after 10 iterations to avoid infinite loops.
 - `YamlStore.getInstance()` is a singleton; watch global state mutations.
-- Add files of reveal.js plugins to `reveal-dist/esbuild.config.mjs`. Build `reveal-dist` before the plugin, which packs it into `main.js`.
+- Add files of reveal.js plugins to `reveal-dist/esbuild.config.mjs`. `build.mjs` builds `reveal-dist` before the plugin, which packs it into `main.js`.
 
 ## Workflow Checklist
 

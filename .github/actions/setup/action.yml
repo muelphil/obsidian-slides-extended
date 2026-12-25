@@ -11,15 +11,8 @@ runs:
         cache: pnpm
         cache-dependency-path: "**/pnpm-lock.yaml"
 
-    - name: Browser part
-      shell: bash
-      working-directory: reveal-dist
-      run: |
-        pnpm install --frozen-lockfile
-        node esbuild.config.mjs production
-
-    - name: Plugin
+    - name: Install and build
       shell: bash
       run: |
         pnpm install --frozen-lockfile
-        node esbuild.config.mjs production
+        node build.mjs

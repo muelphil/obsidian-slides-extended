@@ -7,6 +7,7 @@ import { parse } from "yaml";
 import type { SlidesPlusSettings } from "../@types";
 import { formatWithMoment } from "../platform/dates";
 import { SlidesHost } from "../platform/slidesHost";
+import { print } from "./print";
 
 const IGNORED = new Set(["node_modules"]);
 
@@ -68,7 +69,7 @@ export class NodeHost extends SlidesHost {
     }
 
     openFolder(folder: string): void {
-        console.log(folder);
+        print(folder);
     }
 
     /** Hidden folders hold settings and caches, not notes. */

@@ -242,7 +242,7 @@ export class SlidesPlusSettingTab extends PluginSettingTab {
                 folder(
                     "themesDirectory",
                     "Themes folder",
-                    "Each subfolder with a theme.yaml is a theme with templates, components, overlays and styles.",
+                    "Each folder in it with a theme.yaml is a theme with templates, components, overlays and styles.",
                 ),
                 this.choice(
                     "theme",

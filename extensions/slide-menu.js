@@ -7,14 +7,16 @@ module.exports = {
         if (printing) return;
         const rows = listRows();
         const root = deck.getRevealElement();
-        const menu = document.createElement("div");
-        menu.className = "sm";
-        menu.hidden = true;
-        menu.innerHTML = `
-            <div class="sm-panel" role="dialog" aria-label="Slides">
-                <input type="search" placeholder="Search slides or type a number" aria-label="Search slides">
-                <div class="sm-list" role="listbox"></div>
-            </div>`;
+        const page = new DOMParser().parseFromString(
+            `<div class="sm" hidden>
+                <div class="sm-panel" role="dialog" aria-label="Slides">
+                    <input type="search" placeholder="Search slides or type a number" aria-label="Search slides">
+                    <div class="sm-list" role="listbox"></div>
+                </div>
+            </div>`,
+            "text/html",
+        );
+        const menu = page.body.firstElementChild;
         root.append(menu);
         const input = menu.querySelector("input");
         const list = menu.querySelector(".sm-list");

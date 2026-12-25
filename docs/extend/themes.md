@@ -33,11 +33,44 @@ author: John Doe
 - Other colors
 ```
 
+## Install a theme
+
+1. Create a folder for themes in your vault, for example `Themes`, and choose it in **Settings → Themes → Themes folder**.
+2. Copy the folder of the theme into it. It is the one that contains `theme.yaml`. If the theme is in a Git repository, clone it there:
+
+    ```powershell
+    git clone https://github.com/someone/their-theme.git Themes/their-theme
+    ```
+
+3. Write `theme:` with its name in a deck, or choose it as **Default slide theme** for all decks.
+
+A repository can contain several themes. To share your own, give others its folder.
+
+::: tip
+A theme can run scripts in your presentation, so only use those from people you trust.
+:::
+
+## From a PowerPoint file
+
+An AI agent can turn the template of your company into a theme. It reads colors, fonts, logo and layouts from a `.pptx` or `.potx` file and builds on Meridian, so that tables, code, diagrams and citations fit from the start.
+
+1. [Copy the skills](/extend/skills#install-them) to where your agent looks for them.
+2. Choose a folder for themes, as above.
+3. Put the PowerPoint file into your vault, start the agent there and ask:
+
+    > Make a Slides++ theme called `mine` from `Template.pptx`.
+
+4. The agent writes `Themes/mine`, makes a test deck, and compares its pictures with the template. The more it can see, the better: a PDF of a few good slides helps.
+5. Look at the result, and ask for changes: “The logo should be smaller.”
+
+- **Fonts** in a PowerPoint file cannot be used in a browser. The theme names them, and they show on computers that have them.
+- **Logos** often have rules. Check them before you publish the theme, and use a private repository to share it with colleagues.
+
 ## Make your own
 
 Most themes only change colors, fonts and a logo. Extend a built-in theme for that.
 
-1. Create a folder for themes in your vault, for example `Themes`, and choose it in **Settings → Themes → Themes folder**.
+1. Choose a folder for themes, [as above](#install-a-theme).
 2. Create `Themes/mine/theme.yaml`:
 
     ```yaml
@@ -235,7 +268,3 @@ The section names at the bottom move up with `vars: { sections: top }`, or go aw
 3. Run `cli.js check` on it. It reports missing templates and unknown arguments.
 
 Files of a theme in your vault that has the name of a built-in one take its place.
-
-## From a PowerPoint file
-
-The skill [**pptx-to-theme**](/extend/skills) lets an AI agent turn a `.pptx` or `.potx` file into a theme folder.

@@ -1,6 +1,7 @@
 import { mkdir, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { Browser, sleep } from "./browser";
+import { print } from "./print";
 
 const PER_SHEET = 12;
 
@@ -28,7 +29,7 @@ export async function takePictures(
             await writeFile(path.join(out, name), data);
             pictures.push({ number, data });
             for (const problem of await browser.evaluate<string[]>(PROBLEMS)) {
-                console.log(`  slide ${number}: ${problem}`);
+                print(`  slide ${number}: ${problem}`);
             }
         }
         for (let first = 0; first < pictures.length; first += PER_SHEET) {
@@ -39,7 +40,7 @@ export async function takePictures(
                 await overview(browser, sheet),
             );
         }
-        console.log(`${pictures.length} of ${total} slides in ${out}`);
+        print(`${pictures.length} of ${total} slides in ${out}`);
     } finally {
         await browser.close();
     }

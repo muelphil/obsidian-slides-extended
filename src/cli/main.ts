@@ -9,10 +9,11 @@ import { RevealServer } from "../reveal/revealServer";
 import { NodeHost } from "./nodeHost";
 import { type CliOptions, HELP, readOptions, UsageError } from "./options";
 import { takePictures } from "./pictures";
+import { print } from "./print";
 
 async function main(argv: string[]): Promise<number> {
     if (argv.length === 0 || argv.includes("--help") || argv.includes("-h")) {
-        console.log(HELP);
+        print(HELP);
         return 0;
     }
     // Processing steps log for the developer console.
@@ -43,10 +44,10 @@ function check({ decks, json }: CliOptions, host: NodeHost): number {
         const { slides, diagnostics } = compile(host, deck);
         return { deck, slides: slides.length, diagnostics };
     });
-    if (json) console.log(JSON.stringify(results, null, 2));
+    if (json) print(JSON.stringify(results, null, 2));
     else {
         for (const { deck, slides, diagnostics } of results) {
-            console.log(`${deck}: ${slides} slides`);
+            print(`${deck}: ${slides} slides`);
             report(diagnostics);
         }
     }
@@ -85,7 +86,7 @@ async function serve(
     }
     const [deck] = decks;
     const address = deck ? server.getTargetUrl({ path: deck }) : url;
-    console.log(`Serving ${address}\nPress Ctrl+C to stop.`);
+    print(`Serving ${address}\nPress Ctrl+C to stop.`);
     const show = () => deck && report(compile(host, deck).diagnostics);
     show();
     if (open) openBrowser(String(address));

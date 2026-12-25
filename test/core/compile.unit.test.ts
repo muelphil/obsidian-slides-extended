@@ -601,3 +601,17 @@ it("draws grid lines in the box around the content", () => {
         /<main>\s+text\s+<div class="slides-plus-gridlines"><\/div>\s+<\/main>/,
     );
 });
+
+it("finds themes that are deeper in the themes folder", () => {
+    const deck = compile("text", {
+        files: {
+            "Themes/repository/mine/theme.yaml":
+                "name: mine\ndefaultTemplate: box",
+            "Themes/repository/mine/templates/box.md":
+                "<main>\n\n{{ slots.content }}\n\n</main>",
+        },
+        properties: { theme: "mine" },
+    });
+    expect(bodies(deck)[0]).toContain("<main>");
+    expect(deck.diagnostics).toEqual([]);
+});

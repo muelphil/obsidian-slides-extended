@@ -5,7 +5,7 @@ import {
     type Report,
     toText,
 } from "../types";
-import { folderOf, type Library, normalize } from "./library";
+import { type Library, normalize } from "./library";
 
 export type ThemeFolder = "templates" | "components" | "overlays";
 
@@ -55,10 +55,11 @@ export class ThemeLibrary {
         const { host } = library;
         this.folders = new Map([
             ...themeFolders(host.builtinThemes()),
-            // A theme in the vault takes the place of a built-in one.
+            // A theme in the vault takes the place of a built-in one. It can be
+            // deeper, because a repository often has several.
             ...(root
-                ? themeFolders(host.files()).filter(
-                      ([, folder]) => folderOf(folder) === root,
+                ? themeFolders(host.files()).filter(([, folder]) =>
+                      folder.startsWith(`${root}/`),
                   )
                 : []),
         ]);
