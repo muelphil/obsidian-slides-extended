@@ -31,6 +31,7 @@ export class MemoryHost implements ResourceHost {
     files = () => Object.keys(this.contents);
     builtins = () => BUILTINS;
     builtinThemes = () => THEMES;
+    hasStylesheet = (name: string) => name.endsWith(".css");
     readFile = (path: string) =>
         this.contents[path] ??
         (path.startsWith("builtin-themes/")

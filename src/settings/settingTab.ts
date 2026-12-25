@@ -13,7 +13,7 @@ import type { DeckExtension, ExtensionSetting } from "../core/extensions";
 
 import { toText } from "../core/types";
 import {
-    getThemeFiles,
+    getHighlightThemes,
     ThemeInputSuggest,
 } from "../obsidian/suggesters/ThemeSuggester";
 import {
@@ -247,17 +247,14 @@ export class SlidesPlusSettingTab extends PluginSettingTab {
                 this.choice(
                     "theme",
                     "Default slide theme",
-                    "For decks without a “theme” property. A theme folder or a CSS file.",
-                    () => [
-                        ...deck.themes.names(),
-                        ...getThemeFiles(obsidianUtils, "theme"),
-                    ],
+                    "For decks without a “theme” property, or with “theme: default”.",
+                    () => deck.themes.names(),
                 ),
                 this.choice(
                     "highlightTheme",
                     "Default highlight theme",
                     "Colors of code blocks.",
-                    () => getThemeFiles(obsidianUtils, "highlight"),
+                    () => getHighlightThemes(obsidianUtils),
                 ),
                 {
                     name: "Assets directory",

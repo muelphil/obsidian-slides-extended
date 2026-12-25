@@ -176,15 +176,12 @@ describe("ObsidianUtils search paths + resolveAsset end-to-end", () => {
         expect(resolved).toBe(posixJoin(distTheme, "red.css"));
     });
 
-    test("default theme setting ('black', no extension) resolves via dist/theme fallback", () => {
-        // Uses a plain ObsidianUtils setup with no assetsDirectory match for
-        // "black", so this exercises the real DEFAULT_SETTINGS.theme value
-        // ("black") against the bundled dist/theme fallback specifically -
-        // the vault-precedence test above covers the same filename when a
-        // vault match also exists.
+    test("a name without extension resolves via dist/theme fallback", () => {
+        // No assetsDirectory match for "black". The vault-precedence test
+        // above covers the same filename when a vault match also exists.
         const utils = buildUtils(vaultRoot, "assets-without-black-theme");
         const resolved = resolveAsset(
-            withCssExtension(DEFAULT_SETTINGS.theme),
+            withCssExtension("black"),
             utils.getThemeSearchPath(),
             NodeFsAssetLookup,
         );

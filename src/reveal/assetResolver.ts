@@ -129,7 +129,7 @@ export function resolveDeckRelativeAsset(
     return lookup.exists(candidatePath) ? candidatePath : null;
 }
 
-function isValidUrl(input: string): boolean {
+export function isValidUrl(input: string): boolean {
     try {
         new URL(input);
         return true;

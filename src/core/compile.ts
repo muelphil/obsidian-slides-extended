@@ -32,7 +32,7 @@ import { classifySlideArgs, type SlideSettings } from "./render/attributes";
 import { ComponentLibrary } from "./resources/components";
 import { expandIncludes } from "./resources/includes";
 import { Library, stripBrackets } from "./resources/library";
-import { type Theme, ThemeLibrary } from "./resources/theme";
+import { DEFAULT_THEME, type Theme, ThemeLibrary } from "./resources/theme";
 import { parse } from "./syntax/parser";
 import {
     type CompilerSettings,
@@ -180,13 +180,35 @@ class DeckCompiler {
         }
     };
 
+    /** The first name that is a theme or a stylesheet. */
+    private chooseTheme(...names: unknown[]): {
+        name?: string;
+        theme: Theme | null;
+    } {
+        let isMissing = false;
+        for (const name of names.map((value) => toText(value).trim())) {
+            const theme = this.themes.get(name);
+            if (theme) return { name, theme };
+            // `default` and an empty value leave the choice to the settings.
+            if (/^(default)?$/i.test(name)) continue;
+            if (this.input.host.hasStylesheet(name, this.input.path)) {
+                return { name, theme: null };
+            }
+            isMissing = true;
+            this.report(`Theme "${name}" was not found`);
+        }
+        return isMissing
+            ? { name: DEFAULT_THEME, theme: this.themes.get(DEFAULT_THEME) }
+            : { theme: null };
+    }
+
     run(): CompiledDeck {
         const { input } = this;
         const defaults = this.loadDefaults();
-        const theme = this.themes.get(
-            input.properties.theme ??
-                defaults.theme ??
-                input.settings.defaultTheme,
+        const { name: themeName, theme } = this.chooseTheme(
+            input.properties.theme,
+            defaults.theme,
+            input.settings.defaultTheme,
         );
         const manifest = theme?.manifest ?? {};
         const { theme: _theme, ...defaultOptions } = defaults;
@@ -196,7 +218,8 @@ class DeckCompiler {
             manifest.options,
             input.properties,
         );
-        if (!theme && defaults.theme) properties.theme ??= defaults.theme;
+        if (themeName) properties.theme = themeName;
+        else delete properties.theme;
 
         const separators = input.separators(properties);
         const included = expandIncludes(

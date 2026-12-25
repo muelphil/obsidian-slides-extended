@@ -7,6 +7,9 @@ import {
 } from "../types";
 import { type Library, normalize } from "./library";
 
+/** Built-in theme of new installations. */
+export const DEFAULT_THEME = "meridian";
+
 export type ThemeFolder = "templates" | "components" | "overlays";
 
 /** A folder with `theme.yaml` plus templates, components, overlays and CSS. */

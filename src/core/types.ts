@@ -11,6 +11,8 @@ export interface ResourceHost {
     builtins(): SourceFile[];
     /** Paths of themes that come with the engine. `readFile` can read them. */
     builtinThemes(): string[];
+    /** Whether a deck can use this name as a stylesheet, instead of a theme. */
+    hasStylesheet(name: string, deck: string): boolean;
 }
 
 export interface SourceFile {

@@ -6,7 +6,7 @@ They go to the top of a deck, or into the defaults file for all decks. A theme s
 
 | Property | Meaning |
 | --- | --- |
-| `theme` | Name of a [theme](/extend/themes), or a CSS file |
+| `theme` | Name of a [theme](/extend/themes), or a CSS file. `default` is the theme from the settings |
 | `title`, `subtitle`, `author`, `date` | Shown by title templates |
 | `vars` | [Your values](/guide/values) |
 | `width`, `height`, `margin`, `center` | Size of a slide in pixels, space around it, centered vertically |

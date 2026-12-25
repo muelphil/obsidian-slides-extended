@@ -615,3 +615,51 @@ it("finds themes that are deeper in the themes folder", () => {
     expect(bodies(deck)[0]).toContain("<main>");
     expect(deck.diagnostics).toEqual([]);
 });
+
+describe("the theme of a deck", () => {
+    const files = {
+        "Themes/mine/theme.yaml": "name: mine",
+        "Themes/other/theme.yaml": "name: other",
+    };
+    const use = (theme: unknown, defaultTheme = "mine") =>
+        compile("text", {
+            files,
+            properties: { theme },
+            settings: { defaultTheme },
+        });
+
+    it.each([
+        ["other", "other"],
+        ["default", "mine"],
+        ["", "mine"],
+        [null, "mine"],
+        [undefined, "mine"],
+    ])("%p is %s", (name, theme) => {
+        const deck = use(name);
+        expect(deck.theme?.name).toBe(theme);
+        expect(deck.diagnostics).toEqual([]);
+    });
+
+    it("can be a stylesheet", () => {
+        const deck = use("css/plain.css");
+        expect(deck.theme).toBeNull();
+        expect(deck.properties.theme).toBe("css/plain.css");
+    });
+
+    it("falls back to the default, and says so", () => {
+        const deck = use("typo");
+        expect(deck.theme?.name).toBe("mine");
+        expect(deck.diagnostics).toMatchObject([
+            { message: 'Theme "typo" was not found' },
+        ]);
+        expect(use("typo", "gone").theme?.name).toBe("meridian");
+    });
+
+    it("can be called default", () => {
+        const deck = compile("text", {
+            files: { "Themes/default/theme.yaml": "" },
+            properties: { theme: "default" },
+        });
+        expect(deck.theme?.id).toBe("default");
+    });
+});

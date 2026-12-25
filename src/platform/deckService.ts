@@ -2,6 +2,7 @@ import { type CompiledDeck, compileDeck } from "../core/compile";
 import type { SlideInfo } from "../core/deck/renderer";
 import type { DeckExtension, ExtensionChoices } from "../core/extensions";
 import { splitFrontmatter } from "../core/resources/frontmatter";
+import { DEFAULT_THEME } from "../core/resources/theme";
 import type { CompilerSettings } from "../core/types";
 import type { YamlParser } from "../yaml/yamlParser";
 import {
@@ -58,6 +59,12 @@ export class DeckService {
             ...this.host.registered,
         ];
         return [...new Map(all.map((item) => [item.id, item])).values()];
+    }
+
+    /** Names of installed themes, for `theme: …`. */
+    themeNames(): string[] {
+        // An empty deck knows everything that decks can use.
+        return this.compile("Settings.md", "").themes.names();
     }
 
     /** Whether a change to a file can change a compiled note. */
@@ -119,7 +126,7 @@ export class DeckService {
     private settings(): CompilerSettings {
         const settings = this.host.getSettings();
         return {
-            defaultTheme: settings.theme,
+            defaultTheme: settings.theme || DEFAULT_THEME,
             themesDirectory: settings.themesDirectory,
             componentsDirectory: settings.componentsDirectory,
             defaultsFile: settings.defaultsFile,

@@ -5,6 +5,13 @@ import type { DeckExtension } from "../core/extensions";
 import { extractSection } from "../core/resources/sections";
 import type { ResourceHost, SourceFile } from "../core/types";
 import { MarkdownProcessor } from "../obsidian/markdownProcessor";
+import {
+    isValidUrl,
+    NodeFsAssetLookup,
+    resolveAsset,
+    resolveDeckRelativeAsset,
+    withCssExtension,
+} from "../reveal/assetResolver";
 import { YamlParser } from "../yaml/yamlParser";
 import { moveDeckData } from "./deckData";
 import { DeckService } from "./deckService";
@@ -141,6 +148,18 @@ export abstract class SlidesHost implements MediaCollector, ResourceHost {
     }
 
     private themeFiles: string[] | null = null;
+
+    hasStylesheet(name: string, deck: string): boolean {
+        const file = withCssExtension(name);
+        const found = file.startsWith("./")
+            ? resolveDeckRelativeAsset(
+                  file,
+                  path.dirname(this.locate(deck)),
+                  NodeFsAssetLookup,
+              )
+            : resolveAsset(file, this.themeSearchPath, NodeFsAssetLookup);
+        return found !== null || isValidUrl(file);
+    }
 
     /** Files in the plugin's own folder, as vault paths. */
     private pluginFiles(folder: string, extension: string): SourceFile[] {

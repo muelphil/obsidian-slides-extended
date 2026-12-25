@@ -54,6 +54,8 @@ export class SlidesPlusPlugin extends Plugin {
         );
 
         this.unpack();
+        // Before the views, because they ask it for addresses.
+        this.configureServer();
 
         this.registerView(
             REVEAL_PREVIEW_VIEW,
@@ -187,7 +189,6 @@ export class SlidesPlusPlugin extends Plugin {
 
     layoutReady = async () => {
         try {
-            this.configureServer();
             await this.initServer();
         } catch (err) {
             console.error("Slides++ failed to start the preview server,", err);

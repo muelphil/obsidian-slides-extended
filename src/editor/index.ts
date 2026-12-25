@@ -4,6 +4,7 @@ import { livePreview } from "./livePreview";
 import { fileOpener } from "./openFile";
 import { readingView } from "./readingView";
 import { SlideSuggest } from "./suggest";
+import { suggestThemes } from "./themeProperty";
 
 /** Support for slide syntax in Obsidian's editor and Reading View. */
 export function registerAuthoring(plugin: SlidesPlusPlugin): void {
@@ -17,6 +18,7 @@ export function registerAuthoring(plugin: SlidesPlusPlugin): void {
     plugin.registerMarkdownPostProcessor(
         readingView({ app: plugin.app, open, showResults, openFile }),
     );
+    suggestThemes(plugin);
     plugin.registerEditorSuggest(
         new SlideSuggest(plugin.app, {
             open,

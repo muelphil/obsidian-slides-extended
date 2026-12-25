@@ -13,7 +13,7 @@
 | | Defaults file | Note or YAML file with [properties](/reference/properties) for all decks |
 | | Slide separators | Regular expressions |
 | **Themes** | Themes folder | [Your themes](/extend/themes) |
-| | Default slide theme, highlight theme | For decks that name none |
+| | Default slide theme, highlight theme | For decks that name none, or `theme: default`. Meridian in new installations |
 | | Assets directory | `css/`, `js/` and `html/` for decks without a theme folder |
 | | Slides | Transition, centering, math engine |
 | **Diagrams** | Renderer | Pele or Mermaid |
