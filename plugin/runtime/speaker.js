@@ -2,6 +2,7 @@ import { addressWith, createLink } from "./link.js";
 import { connectServer } from "./live.js";
 import { notify } from "./notice.js";
 import { receiverOptions } from "./receiver.js";
+import { createStore } from "./store.js";
 import { createIcon } from "./toolbar.js";
 
 const ICONS = {
@@ -23,7 +24,7 @@ export const isSpeakerView = () =>
     new URLSearchParams(window.location.search).has("speaker");
 
 /** Replaces the page with the current and next slide, notes and a timer. */
-export function showSpeakerView({ width, height, slidesPlus }) {
+export function showSpeakerView({ width, height, slidesPlus }, behaviors) {
     document.title = `Speaker view: ${document.title}`;
     document.body.className = "se-speaker-page";
     const view = document.createElement("main");
@@ -43,7 +44,10 @@ export function showSpeakerView({ width, height, slidesPlus }) {
             <time></time>
         </header>
         <div class="se-speaker-current"></div>
-        <div class="se-speaker-next"><p>End of the deck</p></div>
+        <aside>
+            <div class="se-speaker-next"><p>End of the deck</p></div>
+            <div class="se-speaker-actions"></div>
+        </aside>
         <section>
             <h2>
                 Notes
@@ -77,12 +81,62 @@ export function showSpeakerView({ width, height, slidesPlus }) {
     const link = createLink("speaker", (message) => {
         if (message.state) show(current, { state: message.state });
         if (message.hello && state) link.send({ speaker: true, follow: state });
-        if (message.to) show(current, message);
+        if (message.to) pass(message);
     });
     window.addEventListener("pagehide", () => link.send({ speaker: false }));
-    const server = connectServer(slidesPlus, "speaker", (message) =>
-        show(current, message),
-    );
+    const pass = (message) => {
+        if (message.to) behaviors.deliver(message.to, message.data);
+        show(current, message);
+    };
+    const addButton = ({ icon, label, key, description }, onClick) => {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.append(createIcon(icon));
+        if (description) {
+            const text = document.createElement("span");
+            for (const [name, content] of Object.entries({ label, description })) {
+                const line = document.createElement("span");
+                line.className = `se-speaker-${name}`;
+                line.textContent = content;
+                text.append(line);
+            }
+            button.append(text);
+        } else {
+            button.title = key ? `${label} (${key})` : label;
+            button.setAttribute("aria-label", label);
+        }
+        button.addEventListener("click", onClick);
+        find(description ? ".se-speaker-actions" : ".se-speaker-tools").append(
+            button,
+        );
+        return button;
+    };
+
+    /** Keys of extensions in this window: what to do, and how to list them. */
+    const keys = new Map();
+    /** As much of Reveal as an extension in this window can use. */
+    const deck = {
+        getRevealElement: () => document.body,
+        getState: () => state ?? {},
+        slide: (h, v = 0) => show(current, { go: { h, v } }),
+        isPrintView: () => false,
+        addKeyBinding: (bind, callback) =>
+            keys.set(bind.keyCode, { bind, callback }),
+        removeKeyBinding: (keyCode) => keys.delete(keyCode),
+        // The current slide is in its own page.
+        getCurrentSlide: () => null,
+        on() {},
+        off() {},
+    };
+    behaviors.start(deck, {
+        store: createStore(slidesPlus ?? {}),
+        slides: slidesPlus?.slides ?? [],
+        live: slidesPlus?.live,
+        speaker: "window",
+        addButton: (_id, { onClick, ...button }) => addButton(button, onClick),
+        send: (to, data) => link.send({ to, data }),
+    });
+    const server = connectServer(slidesPlus, "speaker", pass);
 
     const fromFrame = {
         slide({ followed, ...slide }) {
@@ -97,19 +151,17 @@ export function showSpeakerView({ width, height, slidesPlus }) {
             if (isFirst) link.send({ speaker: true, hello: true });
             else if (!followed) link.send({ follow: state });
         },
-        button({ id, icon, label, key }) {
-            const button = document.createElement("button");
-            button.type = "button";
-            button.title = key ? `${label} (${key})` : label;
-            button.setAttribute("aria-label", label);
-            button.append(createIcon(icon));
-            button.addEventListener("click", () => {
+        button({ id, ...button }) {
+            addButton(button, () => {
                 // It may have a field to type in.
                 current.focus();
                 show(current, { button: id });
             });
-            find(".se-speaker-tools").append(button);
         },
+        ready() {
+            for (const { bind } of keys.values()) show(current, { bind });
+        },
+        pressed: (keyCode) => keys.get(keyCode)?.callback(),
     };
     window.addEventListener("message", ({ data, source }) => {
         const message = data?.slidesPlusFrame;
@@ -142,7 +194,7 @@ export function showSpeakerView({ width, height, slidesPlus }) {
         smaller: () => resize(1 / 1.15),
         larger: () => resize(1.15),
     };
-    for (const button of view.querySelectorAll("button")) {
+    for (const button of view.querySelectorAll("[data-do]")) {
         const name = button.dataset.do;
         button.type = "button";
         button.title = button.getAttribute("aria-label") ?? "";
@@ -157,7 +209,8 @@ export function showSpeakerView({ width, height, slidesPlus }) {
         if (ctrlKey || metaKey || altKey || !KEYS.test(key)) return;
         if (OWN_KEYS.has(key.toLowerCase())) return;
         event.preventDefault();
-        // The slide menu has a field to type in.
+        const own = keys.get(keyCode);
+        if (own) return own.callback();
         current.focus();
         show(current, { key: keyCode });
     });

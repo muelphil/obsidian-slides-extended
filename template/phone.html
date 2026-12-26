@@ -19,22 +19,19 @@
         }
         [hidden] { display: none !important; }
         main {
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            gap: 14px;
+            display: grid;
+            grid-template:
+                "top top" auto
+                "slide slide" auto
+                "previous next" minmax(90px, 1fr)
+                "motion motion" auto / 2fr 3fr;
+            gap: 12px;
             height: 100dvh;
-            padding: max(12px, env(safe-area-inset-top)) 16px max(14px, env(safe-area-inset-bottom));
+            padding: max(10px, env(safe-area-inset-top)) 0 max(14px, env(safe-area-inset-bottom));
         }
-        header { display: flex; justify-content: space-between; width: 100%; color: #9aa0a6; font-variant-numeric: tabular-nums; }
-        #slide {
-            position: relative;
-            flex: none;
-            width: min(100%, 44dvh);
-            overflow: hidden;
-            border-radius: 10px;
-            background: #000;
-        }
+        header { grid-area: top; display: flex; justify-content: space-between; padding: 0 16px; color: #9aa0a6; font-variant-numeric: tabular-nums; }
+        /* From edge to edge. */
+        #slide { grid-area: slide; position: relative; width: 100%; overflow: hidden; background: #000; }
         #slide iframe { display: block; width: 100%; height: 100%; border: 0; }
         #pad { position: absolute; inset: 0; touch-action: none; }
         #dot {
@@ -47,7 +44,6 @@
             box-shadow: 0 0 10px 3px #ff2d2d;
             pointer-events: none;
         }
-        #hint { margin: -6px 0 0; color: #9aa0a6; font-size: 14px; }
         button {
             display: grid;
             place-items: center;
@@ -67,12 +63,10 @@
             stroke-linecap: round;
             stroke-linejoin: round;
         }
-        /* As large as fits, and never wider than high. */
-        #next { flex: 1 1 0; min-height: 90px; max-height: calc(100vw - 32px); width: min(100%, 58dvh); background: #1a56db; }
+        #previous { grid-area: previous; margin-left: 12px; }
+        #next { grid-area: next; margin-right: 12px; background: #1a56db; }
         #next:active { background: #3b74ee; }
-        #previous { flex: none; width: min(100%, 58dvh); height: 84px; }
-        #previous svg { width: 40px; }
-        #motion { flex: none; width: min(100%, 58dvh); padding: 14px; border-radius: 16px; touch-action: none; }
+        #motion { grid-area: motion; margin: 0 12px; padding: 14px; border-radius: 16px; touch-action: none; }
         dialog { max-width: 340px; padding: 22px; border: 0; border-radius: 18px; background: #2a2d31; color: inherit; }
         dialog::backdrop { background: rgb(0 0 0 / 0.6); }
         dialog p { margin: 0 0 14px; }
@@ -80,28 +74,32 @@
         dialog button { margin-top: 10px; background: #454a52; }
         #message { margin: auto; padding: 30px; text-align: center; font-size: 20px; }
         @media (orientation: landscape) {
-            main { display: grid; grid-template: auto 1fr auto / 1fr 1fr; align-items: stretch; justify-items: stretch; }
-            header { grid-column: 1 / -1; }
-            #slide { width: 100%; align-self: center; }
-            #hint { display: none; }
-            #next { grid-area: 2 / 2; width: auto; max-height: none; }
-            #previous { grid-area: 3 / 2; width: auto; height: 60px; }
-            #motion { grid-area: 3 / 1; width: auto; }
+            /* The slide is as high as the screen, and the thumbs are beside it. */
+            main {
+                grid-template:
+                    "top slide motion" auto
+                    "previous slide next" minmax(0, 1fr) / minmax(76px, 1fr) auto minmax(76px, 1fr);
+                gap: 8px;
+                padding: 8px max(8px, env(safe-area-inset-right)) max(8px, env(safe-area-inset-bottom)) max(8px, env(safe-area-inset-left));
+            }
+            header { flex-direction: column; padding: 4px; font-size: 15px; }
+            #slide { align-self: center; width: min(100vw - 184px, (100dvh - 16px) * var(--ratio, 16 / 9)); border-radius: 8px; }
+            #previous, #next { margin: 0; border-radius: 16px; }
+            #motion { margin: 0; padding: 8px; font-size: 13px; }
         }
     </style>
 </head>
 <body>
     <p id="message">Connecting…</p>
     <main hidden>
-        <header><span id="number"></span><span id="status"></span></header>
+        <header><span id="number"></span><span id="status"></span><span id="hint"></span></header>
         <div id="slide" hidden>
             <iframe title="Current slide" tabindex="-1"></iframe>
             <div id="pad"></div>
             <div id="dot" hidden></div>
         </div>
-        <p id="hint" hidden>Touch the slide to point at it</p>
-        <button id="next" aria-label="Next"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7" /></svg></button>
         <button id="previous" aria-label="Back"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7" /></svg></button>
+        <button id="next" aria-label="Next"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7" /></svg></button>
         <button id="motion" hidden>Point by moving the phone</button>
     </main>
     <dialog>
@@ -162,6 +160,7 @@
             // The slide says how wide it is.
             const { width, height } = frame.contentWindow.Reveal.getConfig();
             slide.style.aspectRatio = `${width} / ${height}`;
+            slide.style.setProperty("--ratio", width / height);
             update();
         });
 
@@ -172,7 +171,7 @@
             state = rest.state;
             find("#number").textContent = `${number} / ${total}`;
             slide.hidden = !preview;
-            find("#hint").hidden = !preview || !laser;
+            find("#hint").textContent = preview && laser ? "Touch the slide to point" : "";
             pad.hidden = !laser;
             if (preview) {
                 const address = `${path.split("/").map((part) => encodeURIComponent(decodeURIComponent(part))).join("/")}?receiver=phone&controls=false&progress=false&history=false&transition=none&backgroundTransition=none&autoAnimate=false&autoSlide=0&viewDistance=1&mobileViewDistance=1`;

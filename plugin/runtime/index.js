@@ -41,8 +41,10 @@ window.SlidesPlus = {
 
     /** Show the deck, or the speaker view when the address asks for it. */
     start(options) {
-        if (isSpeakerView()) showSpeakerView(options);
-        else window.Reveal.initialize(options);
+        // Small frames would only show a part of the slide otherwise.
+        const settings = { minScale: 0.01, ...options };
+        if (isSpeakerView()) showSpeakerView(settings, behaviors);
+        else window.Reveal.initialize(settings);
     },
 
     async init(deck) {
@@ -55,6 +57,7 @@ window.SlidesPlus = {
         styleCharts(root);
         createOverlay(deck, config);
         root.classList.toggle("se-preview", isPreview());
+        root.classList.toggle("se-still", config.transitions === false);
         const isEditing = settings.editMode && isPreview();
         if (interactive && config.toolbar && !isEditing) {
             toolbar = createToolbar(root);
@@ -113,7 +116,7 @@ function showInSpeakerView(deck, steps, shared) {
     if (isSpeakerFrame()) {
         behaviors.start(deck, {
             ...shared,
-            isSpeaker: true,
+            speaker: true,
             addButton(id, { onClick, ...button }) {
                 actions.set(id, onClick);
                 tell({ button: { id, ...button } });

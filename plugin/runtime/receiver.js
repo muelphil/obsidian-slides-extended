@@ -61,10 +61,13 @@ export function receive(deck, { steps, deliver, press }) {
     window.addEventListener("message", ({ data, source }) => {
         const message = data?.slidesPlusShow;
         if (source !== window.parent || !message) return;
-        const { state, isNext, key, step, button, to } = message;
+        const { state, isNext, key, step, button, to, go, bind } = message;
         if (key) deck.triggerKey(key);
         if (step) move(deck, step);
         if (button) press(button);
+        if (go) deck.slide(go.h, go.v);
+        // The window has this key. It still works after a click on the slide.
+        if (bind) deck.addKeyBinding(bind, () => tell({ pressed: bind.keyCode }));
         if (to) deliver(to, message.data);
         if (!state) return;
         const target = isNext ? stateAfter(deck, state) : state;

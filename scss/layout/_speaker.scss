@@ -6,11 +6,14 @@
 
 .se-speaker {
     display: grid;
-    grid-template: auto minmax(0, 60vh) minmax(0, 1fr) / auto minmax(0, 1fr);
-    justify-content: start;
+    // The current slide is as large as fits, and the next one gets the rest.
+    grid-template:
+        auto auto minmax(9em, 1fr) / min(62vw, 60vh * var(--ratio))
+        minmax(0, 1fr);
     gap: 16px 20px;
     box-sizing: border-box;
     height: 100vh;
+    overflow: auto;
     padding: 14px 20px 20px;
     color: #e8eaed;
     font: 16px / 1.5 system-ui, sans-serif;
@@ -18,8 +21,9 @@
     header {
         grid-column: 1 / -1;
         display: flex;
+        flex-wrap: wrap;
         align-items: center;
-        gap: 24px;
+        gap: 8px 24px;
         font-variant-numeric: tabular-nums;
     }
 
@@ -42,6 +46,13 @@
         &:has(span) {
             padding: 7px 14px;
         }
+    }
+
+    aside {
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+        min-width: 0;
     }
 
     svg {
@@ -131,15 +142,13 @@
 }
 
 .se-speaker-current {
-    height: 100%;
-    max-width: 66vw;
     aspect-ratio: var(--ratio);
 }
 
 .se-speaker-next {
     position: relative;
-    align-self: start;
-    max-height: 100%;
+    // There is room for the buttons below it.
+    width: min(100%, 38vh * var(--ratio));
     aspect-ratio: var(--ratio);
     color: #9aa0a6;
 
@@ -147,6 +156,67 @@
     p {
         margin: 25% 0;
         text-align: center;
+    }
+}
+
+/* What an extension offers, with an explanation. */
+.se-speaker-actions {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+
+    &:empty {
+        display: none;
+    }
+
+    button:has(span) {
+        gap: 14px;
+        padding: 12px 16px;
+        text-align: left;
+    }
+
+    svg {
+        flex: none;
+        width: 30px;
+        height: 30px;
+        color: #8ab4f8;
+    }
+}
+
+.se-speaker-label,
+.se-speaker-description {
+    display: block;
+}
+
+.se-speaker-label {
+    font-weight: 600;
+}
+
+.se-speaker-description {
+    color: #9aa0a6;
+    font-size: 14px;
+    line-height: 1.35;
+}
+
+/* Below each other, when the window is narrow. */
+@media (max-width: 760px) {
+    .se-speaker {
+        grid-template: auto auto auto minmax(9em, 1fr) / minmax(0, 1fr);
+        padding: 12px 14px;
+
+        aside {
+            flex-direction: row;
+        }
+    }
+
+    .se-speaker-next {
+        flex: none;
+        width: 48%;
+        align-self: start;
+    }
+
+    .se-speaker-actions {
+        flex: 1;
     }
 }
 
@@ -209,6 +279,11 @@
     transition: none !important;
     animation-delay: 0s !important;
     animation-duration: 0s !important;
+}
+
+/* Transitions are turned off. Steps and auto-animate are about the content. */
+.reveal.se-still :is(.slides section, .slide-background) {
+    transition: none !important;
 }
 
 .se-notice {

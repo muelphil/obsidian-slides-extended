@@ -17,11 +17,12 @@ export function createBehaviors() {
 
         /**
          * `tools` has the store of the page, and how to add buttons and send
-         * messages. In the speaker view, only some extensions take part.
+         * messages. An extension says where it takes part in the speaker view:
+         * on the current slide (`true`) or in the window around it.
          */
         start(deck, tools) {
             for (const behavior of registered) {
-                if (tools.isSpeaker && !behavior.speaker) continue;
+                if (tools.speaker && behavior.speaker !== tools.speaker) continue;
                 try {
                     addStyles(behavior);
                     const context = createContext(deck, behavior, tools);
@@ -49,14 +50,14 @@ export function createBehaviors() {
     }
 
     function createContext(deck, behavior, tools) {
-        const { store, slides, live, isSpeaker, addButton, send } = tools;
+        const { store, slides, live, speaker, addButton, send } = tools;
         const printing = deck.isPrintView();
         return {
             deck,
             options: behavior.options,
             slides,
             printing,
-            speaker: isSpeaker,
+            speaker: Boolean(speaker),
             live: live ?? null,
             notify,
             send: (data) => send(behavior.id, data),
