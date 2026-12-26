@@ -3,8 +3,8 @@ module.exports = {
     name: "Slide menu",
     description: "Press M to search all slides and go to one of them.",
 
-    /** The speaker view has it, too. */
-    speaker: true,
+    /** In the speaker view, it covers the whole window. */
+    speaker: "window",
 
     browser({ deck, slides, printing, onKey, addButton }) {
         if (printing) return;
@@ -62,6 +62,12 @@ module.exports = {
             return 0;
         }
 
+        function currentIndex() {
+            const { indexh, indexv = 0 } = deck.getState();
+            return slides.find(({ h, v }) => h === indexh && v === indexv)
+                ?.index;
+        }
+
         function search() {
             const query = input.value.trim().toLowerCase();
             const isNumber = /^\d+$/.test(query);
@@ -81,7 +87,7 @@ module.exports = {
                 }
                 return [];
             });
-            const now = Number(deck.getCurrentSlide()?.dataset.seIndex);
+            const now = currentIndex();
             const holds = (row, index) =>
                 row.slides.some((slide) => slide.index === index);
             selected =
@@ -166,7 +172,7 @@ module.exports = {
                 event.preventDefault();
                 const at = shown.indexOf(selected) + step;
                 selected = shown[Math.min(shown.length - 1, Math.max(0, at))];
-                render(Number(deck.getCurrentSlide()?.dataset.seIndex));
+                render(currentIndex());
             }
         });
         input.addEventListener("input", search);

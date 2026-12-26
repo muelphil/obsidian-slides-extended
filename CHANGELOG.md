@@ -13,6 +13,7 @@ The first version of Slides++, based on Slides Extended 2.5.4. [Coming from Slid
 - Your phone as a remote and laser pointer
 - Slides on GitHub Pages, from a repository with only the deck and its images
 - A new speaker view with notes in steps (`[click]`), and buttons for all tools in the corner of a presentation
+- Slide transitions can be turned off, for all decks or one
 - One date format for all decks
 - Removed: progress bar, time bar and slide numbers of reveal.js. Themes and the speaker view show them
 - Diagrams drawn by Pele, in the colors of the theme

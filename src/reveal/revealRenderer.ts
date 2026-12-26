@@ -235,6 +235,7 @@ export class RevealRenderer {
             diagrams: options.diagramRenderer,
             toolbar: options.toolbar !== false,
             noteSteps: options.noteSteps !== false,
+            transitions: options.transitions !== false,
             duration: seconds(options.timeForPresentation),
             // Exported decks have no server and should not show problems.
             ...(getMediaCollector().shouldCollect()

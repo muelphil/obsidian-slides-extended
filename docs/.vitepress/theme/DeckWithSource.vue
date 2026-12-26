@@ -1,7 +1,7 @@
 <script setup>
 // A deck, and beside it the Markdown of the slide that shows.
 import { withBase } from "vitepress";
-import { computed, nextTick, onMounted, ref } from "vue";
+import { computed, nextTick, onBeforeUnmount, onMounted, ref } from "vue";
 
 const props = defineProps({ src: String, file: String });
 const frame = ref();
@@ -11,24 +11,29 @@ const slide = ref("0/0");
 const position = computed(() => Object.keys(sources.value).indexOf(slide.value) + 1);
 const total = computed(() => Object.keys(sources.value).length);
 
-/** The deck is on the same website, so its position can be read. */
+/**
+ * The deck is on the same website, so its position can be read. Its slides
+ * work before its pictures and videos are there, so do not wait for those.
+ */
+let followed;
 function follow() {
     const reveal = frame.value?.contentWindow?.Reveal;
-    if (!reveal) return;
+    if (!reveal?.isReady?.() || reveal === followed) return;
+    followed = reveal;
     const show = async () => {
         const { h, v } = reveal.getIndices();
         slide.value = `${h ?? 0}/${v ?? 0}`;
         await nextTick();
         if (code.value) code.value.scrollTop = 0;
     };
-    reveal.on("ready", show);
     reveal.on("slidechanged", show);
-    if (reveal.isReady()) show();
+    show();
 }
 
+let timer;
+onBeforeUnmount(() => clearInterval(timer));
 onMounted(async () => {
-    // The frame may have loaded before the page came alive.
-    if (frame.value.contentDocument?.readyState === "complete") follow();
+    timer = setInterval(follow, 200);
     const response = await fetch(withBase(`${props.src}source.json`)).catch(() => null);
     if (response?.ok) sources.value = await response.json();
 });
@@ -42,7 +47,6 @@ onMounted(async () => {
                 :src="withBase(`${src}?controls=true&history=false`)"
                 title="Example deck"
                 allowfullscreen
-                @load="follow"
             ></iframe>
             <section class="source" aria-label="Markdown of this slide">
                 <header>

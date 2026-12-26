@@ -16,13 +16,21 @@ module.exports = {
     ],
 
     // Not in the audience window, where everybody could scan the code.
-    speaker: true,
+    speaker: "window",
 
     browser({ deck, speaker, live, addButton, onMessage, notify }) {
         if (!speaker || !live) return;
+        const INVITATION = {
+            label: "Use your phone as a remote",
+            description: "Change slides and point at them from anywhere in the room",
+        };
+        const CONNECTED = {
+            label: "Phone connected",
+            description: "Click to connect another one",
+        };
         const page = new DOMParser().parseFromString(
             `<div class="pr" hidden>
-                <div class="pr-panel" role="dialog" aria-label="Phone remote">
+                <div class="pr-panel" role="dialog" aria-label="Connect your phone">
                     <div class="pr-code"></div>
                     <div class="pr-text">
                         <h2>Scan with your phone</h2>
@@ -75,20 +83,30 @@ module.exports = {
             if (target === dialog) close();
         });
         onMessage(({ connected }) => {
+            describe(connected ? CONNECTED : INVITATION);
             if (connected && !dialog.hidden) {
                 close();
                 notify("Phone connected");
             }
         });
-        addButton({
+        const button = addButton({
             icon: '<rect x="7" y="2" width="10" height="20" rx="2"/><path d="M11 18h2"/>',
-            label: "Phone remote",
+            ...INVITATION,
             onClick: () => {
                 if (dialog.hidden) open().catch(() => notify("Cannot connect"));
                 else close();
             },
         });
-        return () => dialog.remove();
+        /** The button also says whether a phone is connected. */
+        function describe({ label, description }) {
+            const lines = button.querySelectorAll("span > span");
+            lines[0].textContent = label;
+            lines[1].textContent = description;
+        }
+        return () => {
+            dialog.remove();
+            button.remove();
+        };
     },
 
     styles: `

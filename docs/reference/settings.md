@@ -15,7 +15,7 @@
 | **Themes** | Themes folder | [Your themes](/extend/themes) |
 | | Default slide theme, highlight theme | For decks that name none, or `theme: default`. Meridian in new installations |
 | | Assets directory | `css/`, `js/` and `html/` for decks without a theme folder |
-| | Slides | Transition, centering, math engine |
+| | Slides | Transitions on or off, their style, centering, math engine |
 | **Diagrams** | Renderer | Pele or Mermaid |
 | **Extensions** | Whiteboard, Laser pointer, More extensions | Turn the [built-in extensions](/extend/extensions#built-in) on and off, and change their options |
 | | Your scripts | [Your extensions](/extend/extensions#write-one) |

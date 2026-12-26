@@ -59,10 +59,10 @@ export interface DeckExtension {
      */
     browser?: (context: BrowserContext) => (() => void) | undefined;
     /**
-     * Run `browser` for the slide in the speaker view, too. There,
-     * `context.speaker` is true.
+     * Run `browser` in the speaker view, too, where `context.speaker` is true:
+     * for the current slide, or in the window around it.
      */
-    speaker?: boolean;
+    speaker?: boolean | "window";
     /** CSS for what `browser` adds to the page. */
     styles?: string;
     /** Whether data that `browser` saves is kept in a file next to the deck. */
@@ -105,16 +105,20 @@ export interface BrowserContext {
     onSlide: (callback: (slide: HTMLElement) => void) => void;
     /** Bind a key. It is ignored while typing, and shown in the help. */
     onKey: (key: string, description: string, callback: () => void) => void;
-    /** Add a button to the toolbar. `icon` has the paths of a 24 px SVG. */
+    /**
+     * Add a button to the toolbar. `icon` has the paths of a 24 px SVG. With a
+     * `description`, it is a large one in the window of the speaker view.
+     */
     addButton: (button: {
         icon: string;
         label: string;
         key?: string;
+        description?: string;
         onClick: () => void;
     }) => HTMLElement | null;
     /** The page is being printed. Nothing can be clicked. */
     printing: boolean;
-    /** This is the slide in the speaker view. */
+    /** This is the speaker view. In its window, `deck` can only do little. */
     speaker: boolean;
     /** Show a short message. */
     notify: (text: string) => void;

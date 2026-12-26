@@ -45,6 +45,7 @@ export const DEFAULT_SETTINGS: SlidesPlusSettings = {
     extensionOptions: {},
     toolbar: true,
     noteSteps: true,
+    transitions: true,
     dateFormat: "YYYY-MM-DD",
     diagramRenderer: "pele",
     editorPreviews: true,

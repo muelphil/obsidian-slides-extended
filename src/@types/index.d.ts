@@ -48,6 +48,8 @@ export interface SlidesPlusSettings {
     toolbar: boolean;
     /** `[click]` in speaker notes takes a click while they are open. */
     noteSteps: boolean;
+    /** Off: slides change at once, whatever themes and slides ask for. */
+    transitions: boolean;
     diagramRenderer: "pele" | "mermaid";
     /** Show results of values and citations while writing. */
     editorPreviews: boolean;
@@ -105,6 +107,7 @@ export type Options = {
     width: number;
     toolbar?: boolean;
     noteSteps?: boolean;
+    transitions?: boolean;
     transition: string;
     mathEngine: "katex" | "mathjax";
     slideNumberFormat?: string;

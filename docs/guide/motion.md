@@ -39,6 +39,8 @@ The transition of this theme.
 
 The names are `none`, `fade`, `slide`, `convex`, `concave` and `zoom`. Set one for all slides with `transition: fade` in the deck. `backgroundTransition` does the same for backgrounds.
 
+`transitions: false` turns all of them off, also those of the theme and of single slides. **Settings → Themes → Slide transitions** does it for every deck. Steps and auto-animate still work.
+
 ## Auto-animate
 
 With `auto-animate=true` on two slides in a row, what they share moves to its new place:

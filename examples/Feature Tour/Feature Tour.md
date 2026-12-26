@@ -676,7 +676,7 @@ labelColors: true
 | `zoom` | Grow from the middle |
 <!--style class="compact full"-->
 
-A deck sets its own with `transition: fade` at the top. Go on to see the others.
+A deck sets its own with `transition: fade` at the top, and `transitions: false` turns all of them off. Go on to see the others.
 
 ---
 <!--slide template=statement transition=convex-->
@@ -987,7 +987,7 @@ Press <kbd>M</kbd>, type a part of a title or a number, and press <kbd>Enter</kb
 <!--slot right class=card-->
 #### Laser pointer
 
-Press <kbd>Q</kbd> and move the mouse. Point in the speaker view, and the audience sees it.
+Press <kbd>Q</kbd> and move the mouse. Point in the speaker view, and the audience sees it. It has three sizes, and waits while you draw.
 <!--slotend-->
 <!--columns-end-->
 
@@ -997,16 +997,18 @@ Press <kbd>Q</kbd> and move the mouse. Point in the speaker view, and the audien
 
 <!--columns widths="3fr 2fr" gap="2em"-->
 <!--slot left-->
-1. Press the phone button in the **speaker view**, or run **Connect phone as remote** in Obsidian
+1. Choose **Use your phone as a remote** in the speaker view, or run **Connect phone as remote** in Obsidian
 2. Scan the code. It works once, for one phone in the same network
 3. Go on and back with large buttons, and touch the slide to point at it
 
 **Point by moving the phone** turns it into a laser pointer.
 <!--slot right-->
-<div style="width: 250px; margin: 0 auto; padding: 16px; border-radius: 28px; background: #17191c">
-<div style="height: 110px; border-radius: 10px; background: #0f2b33"></div>
-<div style="height: 210px; margin: 12px 0; border-radius: 18px; background: #1a56db; color: white; font: 90px/200px sans-serif; text-align: center">›</div>
-<div style="height: 60px; border-radius: 18px; background: #2a2d31; color: white; font: 40px/52px sans-serif; text-align: center">‹</div>
+<div style="width: 250px; margin: 0 auto; padding: 16px 0; border-radius: 28px; background: #17191c">
+<div style="height: 141px; background: #0f2b33"></div>
+<div style="display: grid; grid-template-columns: 2fr 3fr; gap: 10px; height: 240px; padding: 12px 12px 0; color: white; font: 70px/215px sans-serif; text-align: center">
+<div style="border-radius: 18px; background: #2a2d31">‹</div>
+<div style="border-radius: 18px; background: #1a56db">›</div>
+</div>
 </div>
 <!--slotend-->
 <!--columns-end-->
@@ -1073,7 +1075,7 @@ The same properties in the defaults file apply to all decks. A theme overrides t
 | For | Properties |
 | --- | --- |
 | Look | `theme`, `title`, `subtitle`, `author`, `date`, `width`, `height`, `margin`, `center`, `css`, `highlightTheme`, `chartColors`, `mermaid` |
-| Motion | `transition`, `transitionSpeed`, `backgroundTransition` |
+| Motion | `transitions`, `transition`, `transitionSpeed`, `backgroundTransition` |
 | Content | `vars`, `citations`, `footnotes`, `extensions`, `dateFormat`, `mathEngine`, `enableLinks`, `slideYaml`, `scripts` |
 | Presenting | `timeForPresentation`, `toolbar`, `noteSteps`, `controls`, `autoSlide`, `loop` |
 | Printing | `pdfMaxPagesPerSlide`, `pdfSeparateFragments` |

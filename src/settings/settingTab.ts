@@ -276,6 +276,11 @@ export class SlidesPlusSettingTab extends PluginSettingTab {
                             "Drop layout",
                             "Wrap slides in a grid that fills them. Turn off for themes that arrange slides themselves.",
                         ),
+                        toggle(
+                            "transitions",
+                            "Slide transitions",
+                            "Off: slides change at once, also when the theme or a slide has a transition.",
+                        ),
                         dropdown("transition", "Transition style", [
                             "none",
                             "fade",

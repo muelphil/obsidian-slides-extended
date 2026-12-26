@@ -32,7 +32,7 @@ Most of them are buttons, too. They appear in the corner when you move the mouse
 
 It has the current and the next slide, your notes, a clock and a timer. The button in the preview opens the slides and the speaker view as two windows in your browser. Move the slides to the projector. The windows follow each other, no matter where you press a key.
 
-The menu, the laser pointer and the overview work here, too. The audience sees the laser and the slide you choose, but not the menu. The whiteboard only opens in the audience window.
+The menu, the laser pointer and the overview work here, too. The audience sees the laser and the slide you choose, but not the menu, which covers only this window. The whiteboard only opens in the audience window.
 
 `timeForPresentation: 45m` in the deck shows the time you have, and warns you before it is over.
 
@@ -51,7 +51,7 @@ This only happens while the speaker view is open. Without it, the notes take no 
 
 ## Phone as a remote
 
-Press the phone button in the speaker view, or run **Connect phone as remote** in Obsidian, and scan the code. The phone gets a large button for the next slide, a smaller one to go back, and the current slide. Touch that to point at something.
+Choose **Use your phone as a remote** below the next slide in the speaker view, or run **Connect phone as remote** in Obsidian, and scan the code. The phone shows the current slide, with buttons to go back and on below it. Touch the slide to point at something. Turn the phone sideways for a larger slide.
 
 **Point by moving the phone** turns the phone into a laser pointer: hold the button and move the phone. Browsers only share the motion sensors over a secure connection, so your phone shows a warning the first time, because your computer signs that connection itself. Continue anyway.
 
@@ -60,6 +60,10 @@ Press the phone button in the speaker view, or run **Connect phone as remote** i
 - Phone and computer have to be in the same network. If the page does not open, allow Obsidian in the firewall. Networks of universities and hotels often keep devices apart. Connect the computer to the hotspot of your phone then.
 
 **Settings → Extensions → Phone remote** hides the slide on the phone, or turns the remote off.
+
+## Laser pointer
+
+Press <kbd>Q</kbd> and move the mouse, in the presentation or in the speaker view. **Settings → Extensions → Laser pointer** has its size, color and key. It is off while you draw.
 
 ## Slide menu
 

@@ -104,7 +104,11 @@ export class RevealServer {
                     "Cache-Control": "no-cache",
                 });
                 response.write("retry: 1000\n\n");
-                this.listeners.set(response, request.query.role ?? "deck");
+                const role = request.query.role ?? "deck";
+                this.listeners.set(response, role);
+                if (role === "speaker" && this.remote.isConnected) {
+                    writeConnection(response, true);
+                }
                 response.on("close", () => {
                     this.listeners.delete(response);
                     this.watchPage();
@@ -286,7 +290,7 @@ export class RevealServer {
         this.onPhone?.(connected);
         for (const [page, role] of this.listeners) {
             if (role !== "speaker") continue;
-            writeEvent(page, "remote", { to: PHONE, data: { connected } });
+            writeConnection(page, connected);
         }
     }
 
@@ -405,6 +409,10 @@ const pathOf = (url: string) => new URL(url, "http://slides").pathname;
 
 function writeEvent(page: ServerResponse, name: string, data: unknown): void {
     page.write(`event: ${name}\ndata: ${JSON.stringify(data)}\n\n`);
+}
+
+function writeConnection(page: ServerResponse, connected: boolean): void {
+    writeEvent(page, "remote", { to: PHONE, data: { connected } });
 }
 
 const chooseSlides = `

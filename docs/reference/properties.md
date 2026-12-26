@@ -15,6 +15,7 @@ They go to the top of a deck, or into the defaults file for all decks. A theme s
 | `mermaid` | [Options for diagrams](/guide/diagrams) |
 | `chartColors` | Colors of the series in charts |
 | `transition`, `transitionSpeed`, `backgroundTransition` | [Motion](/guide/motion) |
+| `transitions` | `false`: slides [change at once](/guide/motion#transitions), whatever the theme and the slides ask for |
 
 ## Content
 

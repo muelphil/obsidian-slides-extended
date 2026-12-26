@@ -77,12 +77,14 @@ filters: (api) => ({ shout: (value) => `${value}!` }),
 | `options` | Values of the [options](#options) |
 | `printing` | The page is a PDF, so nothing can be clicked |
 | `notify(message)` | A short message |
-| `speaker` | This is the slide in the speaker view, see below |
+| `speaker` | This is the speaker view, see below |
 | `send(data)`, `onMessage((data) => {})` | Talk to the same extension in the other window |
 
 What you `save` is there until the window closes. To keep it in a file next to the deck, and in exports, add `stores: (options) => true`.
 
 With `speaker: true` next to `browser`, the extension also runs for the current slide in the speaker view, and its button is at the top there. The [laser pointer](https://github.com/muelphil/obsidian-slides-plus/blob/main/extensions/laser.js) uses this to show its dot in both windows.
+
+With `speaker: "window"`, it runs in the window around the slides instead, where a dialog has more space. `deck` can only do a part there: `slide(h, v)`, `getState()`, and `getRevealElement()`, which is the whole window. A button with a `description` is large and below the next slide. The [slide menu](https://github.com/muelphil/obsidian-slides-plus/blob/main/extensions/slide-menu.js) and the [phone remote](https://github.com/muelphil/obsidian-slides-plus/blob/main/extensions/phone-remote.js) work this way.
 
 ## Options
 

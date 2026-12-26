@@ -468,6 +468,7 @@ describe("built-in extensions", () => {
         ]);
         const plain = compile("a", { choices: { enabled: { laser: true } } });
         expect(plain.behaviors[0].options).toEqual({
+            size: "medium",
             color: "#ff2d2d",
             key: "Q",
         });
@@ -479,6 +480,17 @@ describe("built-in extensions", () => {
         });
         expect(off.behaviors.map(({ id }) => id)).not.toContain("laser");
         expect(bodies(off)[0]).toBe("[@zang2024]");
+    });
+
+    it("says where it runs in the speaker view", () => {
+        const enabled = { laser: true, "slide-menu": true, whiteboard: true };
+        const { behaviors } = compile("a", { choices: { enabled } });
+        const places = behaviors.map(({ id, speaker }) => [id, speaker]);
+        expect(Object.fromEntries(places)).toEqual({
+            laser: true,
+            "slide-menu": "window",
+            whiteboard: true,
+        });
     });
 
     it("has no citation keys without their extension", () => {

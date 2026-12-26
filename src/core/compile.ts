@@ -72,7 +72,7 @@ export interface Behavior {
     /** Data that it saves may be kept with the deck. */
     stores: boolean;
     /** It also runs in the speaker view. */
-    speaker: boolean;
+    speaker: boolean | "window";
 }
 
 interface ActiveExtension {
@@ -343,7 +343,7 @@ class DeckCompiler {
                     source: String(extension.browser),
                     styles: extension.styles ?? "",
                     stores: extension.stores?.(options) ?? false,
-                    speaker: extension.speaker === true,
+                    speaker: extension.speaker ?? false,
                 })),
         };
     }

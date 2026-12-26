@@ -324,6 +324,8 @@ module.exports = {
         function setMode(next) {
             mode = mode === next ? null : next;
             layer.dataset.mode = mode ?? "";
+            // Others, such as the laser pointer, wait until this is over.
+            root.classList.toggle("se-drawing", mode !== null);
             open.slide?.setAttribute("aria-pressed", String(mode === "slide"));
             open.board?.setAttribute("aria-pressed", String(mode === "board"));
             arrange();
@@ -675,6 +677,7 @@ module.exports = {
         return () => {
             document.removeEventListener("keydown", onKeyDown, true);
             deck.off("resize", arrange);
+            root.classList.remove("se-drawing");
             layer.remove();
         };
     },
