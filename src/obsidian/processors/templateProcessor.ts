@@ -1,4 +1,5 @@
 import type { Options, Processor } from "../../@types";
+import { notesPattern } from "../../core/deck/split";
 import { CommentParser } from "../../obsidian/comment";
 import type { SlidesHost } from "../../platform/slidesHost";
 import { FootnoteProcessor } from "./footNoteProcessor";
@@ -157,12 +158,8 @@ export class TemplateProcessor implements Processor {
     }
 
     extractNotes(input: string, options: Options): [string, string] {
-        let noteSeparator = "note:";
-        if (options.notesSeparator && options.notesSeparator.length > 0) {
-            noteSeparator = options.notesSeparator;
-        }
-
-        const spliceIdx = input.indexOf(noteSeparator);
+        const pattern = notesPattern(options.notesSeparator || undefined);
+        const spliceIdx = input.search(new RegExp(pattern, "im"));
         if (spliceIdx > 0) {
             return [input.substring(0, spliceIdx), input.substring(spliceIdx)];
         }

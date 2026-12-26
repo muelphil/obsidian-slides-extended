@@ -34,6 +34,4 @@ features:
     link: /guide/presenting
 ---
 
-<div class="home-deck">
-<iframe class="deck-frame" src="/obsidian-slides-plus/tour/?controls=true" title="Example deck" loading="lazy" allowfullscreen></iframe>
-</div>
+<DeckWithSource class="home-deck" src="/tour/" file="Feature Tour.md" />

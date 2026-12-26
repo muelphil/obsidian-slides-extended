@@ -73,12 +73,16 @@ export function joinSlides(slides: { lead: string; text: string }[]): string {
 }
 
 /** Speaker notes start at a line that begins with the notes separator. */
+export function notesPattern(notesSeparator = "note:"): string {
+    return `^[ \\t]*(?:${notesSeparator})`;
+}
+
 export function splitNotes(
     source: string,
-    notesSeparator = "note:",
+    notesSeparator?: string,
 ): { body: string; marker: string; notes: string } {
     const masked = blank(source, fenceRanges(source));
-    const match = new RegExp(`^[ \\t]*${notesSeparator}`, "im").exec(masked);
+    const match = new RegExp(notesPattern(notesSeparator), "im").exec(masked);
     if (!match) return { body: source, marker: "", notes: "" };
     const end = match.index + match[0].length;
     return {

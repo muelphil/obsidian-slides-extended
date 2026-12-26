@@ -695,6 +695,15 @@
   font-variant-numeric: tabular-nums;
 }
 
+/* More than eight sections do not fit below each other. */
+.reveal .mr-toc-slide .se-toc:has(.se-toc-2:nth-of-type(9)) {
+  columns: 2;
+}
+
+.reveal .se-toc:not(:has(.se-toc-3)) .se-toc-2 {
+  break-after: auto;
+}
+
 .reveal .mr-toc-slide .se-toc:has(.se-toc-3) {
   columns: 2;
   font-size: 0.8em;

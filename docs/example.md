@@ -1,8 +1,12 @@
+---
+aside: false
+pageClass: wide-page
+---
 # Example deck
 
-One deck with everything that Slides++ can do. Click into it and use the arrow keys, or [open it in full](/tour/){target="_blank"}.
+One deck with everything that Slides++ can do, and next to it the Markdown of the slide you see. Click into the slides and use the arrow keys, or [open them in full](/tour/){target="_blank"}.
 
-<iframe class="deck-frame" src="/obsidian-slides-plus/tour/" title="Feature tour" allowfullscreen></iframe>
+<DeckWithSource src="/tour/" file="Feature Tour.md" />
 
 | Key | Effect |
 | --- | --- |
@@ -10,6 +14,8 @@ One deck with everything that Slides++ can do. Click into it and use the arrow k
 | <kbd>O</kbd> | Overview |
 | <kbd>F</kbd> | Full screen |
 | <kbd>S</kbd> | Speaker view |
+| <kbd>M</kbd> | Menu with a search |
+| <kbd>W</kbd> <kbd>D</kbd> | Whiteboard, draw on the slide |
 | <kbd>Q</kbd> | Laser pointer |
 
 The source is [one Markdown note](https://github.com/muelphil/obsidian-slides-plus/blob/main/examples/Feature%20Tour/Feature%20Tour.md). To try it, copy the

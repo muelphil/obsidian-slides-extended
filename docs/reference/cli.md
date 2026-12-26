@@ -28,6 +28,6 @@ node .obsidian/plugins/slides-plus/cli.js build "Talk.md" --out export
 | `--browser <file>` | For `pictures`: the browser's program, if it is not found |
 | `--shared` | For `build`: all decks in one folder as `<deck>.html`, with one copy of the libraries |
 | `--site` | For `build`: like `--shared`, with a start page |
-| `--json` | For `check`: the result as JSON |
+| `--json` | For `check`: the result as JSON, with the line of each slide |
 
 The decks on these pages are built with `build --shared`.

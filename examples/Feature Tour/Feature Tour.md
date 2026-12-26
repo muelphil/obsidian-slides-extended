@@ -6,6 +6,8 @@ author: John Doe
 date: 2026-12-24
 timeForPresentation: 45m
 enableLinks: true
+slideYaml: true
+dateFormat: D MMMM YYYY
 vars:
   event: Feature tour
   sites: [North, South, West]
@@ -192,6 +194,28 @@ $$
 `![[ridge.jpg|400]]` sets the width, `|400x225` both sides. SVG files work too.
 
 ---
+### Figures
+
+<!--columns widths="2fr 3fr" gap="2em"-->
+<!--slot left-->
+<!--figure caption="An image, a chart or a diagram gets a caption"-->
+```mermaid
+flowchart TB
+    Sow --> Grow --> Harvest
+```
+<!--figure-end-->
+<!--slot right-->
+```markdown
+<!--figure caption="Yield per site"-->
+![[plot.svg]]
+<!--figure-end-->
+```
+
+For a single image, `![[plot.svg]] — Caption` is shorter.
+<!--slotend-->
+<!--columns-end-->
+
+---
 <!--slide template=wide-->
 
 ![[plot.svg]]
@@ -219,6 +243,23 @@ Files from the vault play on the slide. Links to files on the web work as well.
 ![[Field notes#Summary]]
 
 `![[Field notes#Summary]]` embeds a section, `![[Field notes]]` the whole note.
+
+---
+### Classes and CSS
+
+This line has its own color and size.
+<!--style color="#b4531a" font-size="1.3em"-->
+
+`<!--style color="#b4531a" font-size="1.3em"-->` changes the element above it, and a `<style>` element the slide. Classes of the theme:
+
+| For | Classes |
+| --- | --- |
+| Text | `muted`, `accent`, `lead` |
+| Tables | `compact`, `striped`, `full` |
+| Images | `framed` |
+| Boxes and slots | `card`, `accent-box`, `center` |
+| Anything, with a click | `fragment` |
+<!--style class="compact full"-->
 
 ---
 <!--slide template=section agenda=true-->
@@ -327,6 +368,37 @@ Border and `rotate`
 <!--grid-end-->
 
 ---
+### Places with a name
+
+<!--grid drag="26 20" drop="topright" bg="#0b6e75" align="center" style="color: white"-->
+`drop="topright"`
+<!--grid-end-->
+
+<!--grid drag="30 20" drop="center" bg="#e8963a" align="center"-->
+`drop="center"`
+<!--grid-end-->
+
+<!--grid drag="30 20" drop="-7 -20" bg="#0f2b33" align="center" style="color: white"-->
+`drop="-7 -20"`
+<!--grid-end-->
+
+<!--grid drag="400px 160px" drop="7 62" bg="#cfe6e6" align="center"-->
+`drag="400px 160px"`
+<!--grid-end-->
+
+Negative numbers count from the right and the bottom.
+
+---
+
+### Draw it instead
+
+1. Turn on **Toggle edit mode** in the preview
+2. Draw a rectangle on the slide
+3. The `<!--grid-->` command appears in your note
+
+**Show grid** adds lines at every 10%. Both are only in the preview.
+
+---
 <!--slide template=statement-->
 
 One sentence can **fill a slide**.
@@ -366,6 +438,43 @@ Too few sites.
 <!--ifend-->
 
 ---
+### More ways to choose
+
+<!--for paper in vars.papers-->
+- {{ paper }}
+<!--else-->
+- *No papers yet*, from the `else` of a loop
+<!--forend-->
+
+<!--if vars.sites | length > 5-->
+Many sites
+<!--elseif "North" in vars.sites-->
+`elseif`: the North is one of our {{ vars.sites.length }} sites.
+<!--else-->
+Few sites
+<!--ifend-->
+
+Conditions know `and`, `or`, `not`, `in`, `==`, `!=`, `<` and `>`. In a loop, `loop` has `index`, `first`, `last` and `length`.
+
+---
+
+### Filters
+
+| Written | Result |
+| --- | --- |
+| `vars.sites \| join(" + ")` | {{ vars.sites | join(" + ") }} |
+| `vars.sites \| reverse \| first` | {{ vars.sites | reverse | first }} |
+| `title \| lower` | {{ title | lower }} |
+| `"A long title" \| truncate(6)` | {{ "A long title" | truncate(6) }} |
+| `2 / 3 \| percent` | {{ (2 / 3) | percent }} |
+| `missing \| default("none")` | {{ missing | default("none") }} |
+| `date` | {{ date }}, as `dateFormat` in the deck says |
+| `date \| obs.format("MMM YY")` | {{ date | obs.format("MMM YY") }} |
+<!--style class="compact full"-->
+
+Also `upper`, `replace`, `split`, `sort`, `map`, `where`, `round` and more.
+
+---
 
 ### The same with Liquid tags
 
@@ -395,6 +504,36 @@ This line uses the accent color of this slide.
 - `<!--slide font-size=32-->` changes the size of the text
 - `<!--set mood="calm"-->` applies from its slide on
 - `vars` in the deck, the theme or the defaults file apply to all slides
+
+---
+### Settings of a slide
+
+| `<!--slide …-->` with | Effect |
+| --- | --- |
+| `template=statement` | A template: `title`, `toc`, `section`, `wide`, `statement` |
+| `theme=meridian-dark` | Another theme |
+| `overlay=none` | Without header and footer |
+| `class="…"`, `font-size=32` | CSS classes, size of the text |
+| `bg="…"`, `transition=zoom` | Background and motion |
+| `skip=true` | Leave the slide out |
+| `clear=h2` | The slide belongs to no section |
+| `anything=else` | A value, as `{{ vars.anything }}` |
+<!--style class="compact full"-->
+
+---
+```yaml
+bg: "#fbe3c4"
+```
+
+### The same as a YAML block
+
+With `slideYaml: true` in the deck, a slide can start with a block instead of a command. This one says:
+
+````markdown
+```yaml
+bg: "#fbe3c4"
+```
+````
 
 ---
 
@@ -448,6 +587,31 @@ sequenceDiagram
 The front matter of a diagram changes only this one, `<!--mermaid-->` all on a slide.
 
 ---
+<!--mermaid fontSize="26px"-->
+
+### All diagrams of a slide
+
+`<!--mermaid fontSize="26px"-->` makes the text of these larger. `mermaid` in the deck or theme changes all.
+
+<!--columns-->
+<!--slot left-->
+```mermaid
+pie
+    "North" : 24
+    "South" : 18
+    "West" : 9
+```
+<!--slot right-->
+```mermaid
+stateDiagram-v2
+    [*] --> Sown
+    Sown --> Ripe
+    Ripe --> [*]
+```
+<!--slotend-->
+<!--columns-end-->
+
+---
 
 ### Charts
 
@@ -461,6 +625,35 @@ series:
     data: [1.5, 1.8, 2.7, 3.3, 4.2]
 beginAtZero: true
 ```
+
+---
+### Other charts
+
+<!--columns gap="2em"-->
+<!--slot left-->
+```chart
+type: line
+labels: [April, May, June, July]
+series:
+  - title: Height
+    data: [4, 19, 46, 71]
+tension: 0.3
+fill: true
+beginAtZero: true
+```
+<!--slot right-->
+```chart
+type: doughnut
+labels: [Barley, Oats, Rye]
+series:
+  - title: Plots
+    data: [24, 18, 9]
+labelColors: true
+```
+<!--slotend-->
+<!--columns-end-->
+
+`labelColors: true` gives each label a color, and `chartColors` in the deck or theme sets them.
 
 ---
 <!--slide template=section agenda=true-->
@@ -520,6 +713,24 @@ Some change instead of appearing.
 <!--style class="fragment highlight-current-green"-->
 
 ---
+### The order of the steps
+
+1) A numbered list with `)`
+2) shows its items one by one
+
+Second of these two
+<!--style class="fragment" data-fragment-index=3-->
+
+First of these two
+<!--style class="fragment" data-fragment-index=2-->
+
+`<!--style class="fragment" data-fragment-index=2-->` sets the order.
+
+<!--grid drag="34 20" drop="58 26" bg="#0b6e75" frag=4 align="center" style="color: white"-->
+A grid with `frag=4`
+<!--grid-end-->
+
+---
 <!--slide auto-animate=true-->
 
 ### Auto-animate
@@ -556,6 +767,20 @@ A
 <!--grid-end-->
 
 ---
+### Names of animations
+
+| `animate="…"` | Effect |
+| --- | --- |
+| `fadeIn`, `fadeOut` | Appear, disappear |
+| `slideUpIn`, `slideDownIn`, `slideLeftIn`, `slideRightIn` | Come in from a side |
+| `slideUpOut`, `slideDownOut`, `slideLeftOut`, `slideRightOut` | Leave to a side |
+| `scaleUp`, `scaleDown` | Grow, shrink to the size |
+| `scaleUpOut`, `scaleDownOut` | The same, leaving |
+<!--style class="compact full"-->
+
+Add `slower` or `faster` for the speed.
+
+---
 <!--slide template=statement bg="[[ridge.jpg]]" overlay=none-->
 
 A picture as background
@@ -568,6 +793,21 @@ A gradient as background
 <!--slot source-->
 `background-gradient="linear-gradient(120deg, #fbe3c4, #cfe6e6)"`
 <!--slotend-->
+
+---
+<!--slide bg="[[ridge.jpg]]" background-opacity=0.25-->
+
+### Backgrounds
+
+| Argument | Effect |
+| --- | --- |
+| `bg` | A color, `[[image]]` or address |
+| `background-opacity=0.25` | Fade it, as here |
+| `background-size`, `background-position`, `background-repeat` | As in CSS |
+| `background-gradient` | A CSS gradient |
+| `background-video="[[waves.mp4]]"` | A video, with `background-video-loop=true` |
+| `background-iframe="https://…"` | A website |
+<!--style class="compact full"-->
 
 ---
 <!--slide theme=meridian-dark background-video="[[waves.mp4]]" background-video-loop=true template=statement-->
@@ -633,9 +873,148 @@ Ordinary footnotes work like in Obsidian[^plots], or inline^[This one was writte
 <!--references authors=short-->
 
 ---
+### Style of the sources
+
+<!--columns gap="2em"-->
+<!--slot left-->
+```yaml
+citations:
+  # or number, footnote, both
+  style: text
+  authors: all  # or short
+footnotes:
+  numbering: slide  # or deck
+  footer: true
+```
+<!--slot right-->
+- This goes into the deck, a theme or the defaults file
+- **Settings → Authoring** sets it for all other decks
+- `<!--references columns=2-->` lists the papers in two columns
+- `[@` suggests your papers while you write
+<!--slotend-->
+<!--columns-end-->
+
+---
 <!--slide template=section agenda=true-->
 
 ## Presenting
+
+---
+
+### Keys while presenting
+
+| Key | Effect |
+| --- | --- |
+| <kbd>S</kbd> | Speaker view |
+| <kbd>M</kbd> | Menu with a search |
+| <kbd>W</kbd>, <kbd>D</kbd> | Whiteboard, draw on the slide |
+| <kbd>Q</kbd> | Laser pointer |
+| <kbd>O</kbd> | Overview of all slides |
+| <kbd>F</kbd> | Full screen |
+| <kbd>B</kbd> | Black screen |
+| <kbd>?</kbd> | All other keys |
+<!--style class="compact full"-->
+
+Move the mouse for buttons in the corner. `toolbar: false` hides them.
+
+---
+
+### Speaker view
+
+Press <kbd>S</kbd>. A second window opens for you, with
+
+- this slide and the next one
+- your notes, with buttons for their size
+- a clock, and a timer that knows `timeForPresentation: 45m`
+
+Both windows follow each other. The menu, the overview and the laser pointer work in the speaker view, too.
+
+note:
+These are the notes of this slide. Everything after `note:` is only for you.
+
+---
+
+### Notes in steps
+
+`[click]` divides the notes. Open the speaker view with <kbd>S</kbd> and go on: this slide takes three clicks.
+
+```markdown
+note:
+First thing [click] second thing [click] third thing
+```
+
+The part for now is white, the others are gray. Without a speaker view, one click is enough. `noteSteps: false` turns it off.
+
+note:
+First thing [click] second thing [click] third thing
+
+---
+
+### Notes and steps together
+
+Things that appear on the slide move on with their part of the notes.
+
++ Twelve plots in the North
++ Nine in the West
+
+note:
+Say how we chose the sites.
+
+[click] The North has the best soil.
+
+[click] The West was dry this year.
+
+---
+
+### Whiteboard
+
+- <kbd>W</kbd> opens a blank page, <kbd>D</kbd> draws on this slide
+- **Black and white pens**, four colors, a marker and an eraser. The pen starts in the one you can see
+- <kbd>Shift</kbd> draws a straight line, <kbd>Ctrl</kbd> + <kbd>Z</kbd> takes it back
+- Pages can be added, and all buttons stay in one line on small screens
+
+Drawings are kept in a file next to the deck. Exports and PDFs contain them.
+
+---
+
+### Slide menu and laser pointer
+
+<!--columns gap="1.5em"-->
+<!--slot left class=card-->
+#### Menu
+
+Press <kbd>M</kbd>, type a part of a title or a number, and press <kbd>Enter</kbd>.
+<!--slot right class=card-->
+#### Laser pointer
+
+Press <kbd>Q</kbd> and move the mouse. Point in the speaker view, and the audience sees it.
+<!--slotend-->
+<!--columns-end-->
+
+---
+
+### Your phone as a remote
+
+<!--columns widths="3fr 2fr" gap="2em"-->
+<!--slot left-->
+1. Press the phone button in the **speaker view**, or run **Connect phone as remote** in Obsidian
+2. Scan the code. It works once, for one phone in the same network
+3. Go on and back with large buttons, and touch the slide to point at it
+
+**Point by moving the phone** turns it into a laser pointer.
+<!--slot right-->
+<div style="width: 250px; margin: 0 auto; padding: 16px; border-radius: 28px; background: #17191c">
+<div style="height: 110px; border-radius: 10px; background: #0f2b33"></div>
+<div style="height: 210px; margin: 12px 0; border-radius: 18px; background: #1a56db; color: white; font: 90px/200px sans-serif; text-align: center">›</div>
+<div style="height: 60px; border-radius: 18px; background: #2a2d31; color: white; font: 40px/52px sans-serif; text-align: center">‹</div>
+</div>
+<!--slotend-->
+<!--columns-end-->
+
+---
+<!--slide template=section agenda=true-->
+
+## Make it yours
 
 ---
 <!--slide theme=meridian-dark-->
@@ -651,19 +1030,16 @@ flowchart LR
 
 ---
 
-### Keys while presenting
+### Themes
 
-| Key | Effect |
-| --- | --- |
-| <kbd>S</kbd> | Speaker view with notes and a timer |
-| <kbd>O</kbd> | Overview of all slides |
-| <kbd>F</kbd> | Full screen |
-| <kbd>M</kbd> | Menu with a search |
-| <kbd>W</kbd> | Whiteboard |
-| <kbd>D</kbd> | Draw on the slide |
-| <kbd>Q</kbd> | Laser pointer |
-| <kbd>?</kbd> | All other keys |
-<!--style class="compact full"-->
+- **Built in**: `meridian` and `meridian-dark`
+- **Your own**: a folder with `theme.yaml`, and next to it templates, components, an overlay and CSS. `extends: meridian` keeps the rest
+- **Your company's**: an AI agent makes one from a PowerPoint file, with a skill of this plugin
+- **From GitHub**: clone the repository into your themes folder, and write its name or address
+
+```yaml
+theme: https://github.com/someone/slide-themes/tree/main/ink
+```
 
 ---
 
@@ -692,17 +1068,60 @@ The same properties in the defaults file apply to all decks. A theme overrides t
 <!--columns-end-->
 
 ---
+### Properties of a deck
+
+| For | Properties |
+| --- | --- |
+| Look | `theme`, `title`, `subtitle`, `author`, `date`, `width`, `height`, `margin`, `center`, `css`, `highlightTheme`, `chartColors`, `mermaid` |
+| Motion | `transition`, `transitionSpeed`, `backgroundTransition` |
+| Content | `vars`, `citations`, `footnotes`, `extensions`, `dateFormat`, `mathEngine`, `enableLinks`, `slideYaml`, `scripts` |
+| Presenting | `timeForPresentation`, `toolbar`, `noteSteps`, `controls`, `autoSlide`, `loop` |
+| Printing | `pdfMaxPagesPerSlide`, `pdfSeparateFragments` |
+<!--style class="compact full"-->
+
+All others are passed on to [reveal.js](https://revealjs.com/config/).
+
+---
 <!--slide sections=none-->
 
 ### Extensions
 
 This slide has no section names, with `<!--slide sections=none-->`.
 
-- **Built in**: citation keys, captions, whiteboard, slide menu, laser pointer
+- **Built in**: citation keys, captions, whiteboard, slide menu, laser pointer, phone remote
 - **Your own**: a script in the extensions folder can change Markdown, add components and filters, or react to keys
 - **Other plugins** can add theirs
 
-Each can be turned off in the settings, or for one deck.
+Each can be turned off and changed in the settings, or for one deck.
+
+---
+
+### An extension of your own
+
+```js
+module.exports = {
+    name: "Applause",
+    filters: () => ({ shout: (value) => `${value}!` }),
+    speaker: true, // also in the speaker view
+    browser({ onKey, notify, send, onMessage }) {
+        onMessage(notify);
+        onKey("A", "Applause", () => send("Well done"));
+    },
+};
+```
+
+This is a whole one: `{{ title | shout }}`, and <kbd>A</kbd> shows a message in the other window.
+
+---
+
+### Help while you write
+
+- Suggestions after `<!--`, `{{`, `theme:`, `template=` and `[@`
+- The result of a value next to it, and commands in color
+- <kbd>Ctrl</kbd> + click opens a template, component or paper
+- Problems of a slide show in the preview, with their line
+
+**For AI agents**, two skills come with the plugin: one writes decks, and one turns a PowerPoint file into a theme.
 
 ---
 <!--slide skip=true-->
@@ -712,24 +1131,71 @@ Each can be turned off in the settings, or for one deck.
 This slide is left out, with `<!--slide skip=true-->`.
 
 ---
+<!--slide template=section agenda=true-->
 
-### Share a deck
+## Share
 
-<!--columns gap="2em"-->
-<!--slot left class=card-->
-#### In Obsidian
+---
 
-- **Print** for a PDF
-- **Export** for a folder that works offline
-- **Open in browser** to present
-<!--slot right class=card-->
-#### Without Obsidian
+### From Obsidian
 
-`cli.js serve` shows a deck, `check` lists its problems, and `build` exports it.
-<!--slotend-->
-<!--columns-end-->
+| In the preview or as a command | Result |
+| --- | --- |
+| Button **Open in browser** | Present in your browser |
+| Button **Open speaker view** | The slides, and a window for you |
+| Command **Print active presentation** | Pages for a PDF |
+| Command **Export … as HTML** | A folder for offline or a website |
+| Command **Connect phone as remote** | A code for your phone |
+<!--style class="compact full"-->
+
+A slide in any other note:
+
+````markdown
+```slide
+{ slide: [[Talk]], page: 7 }
+```
+````
+<!--style font-size="0.6em"-->
+
+---
+
+### Without Obsidian
+
+| `node cli.js …` | Effect |
+| --- | --- |
+| `serve Talk.md` | Show a deck, and reload it when files change |
+| `check Talk.md` | List problems |
+| `pictures Talk.md` | Save every slide as an image |
+| `build Talk.md` | A folder that works offline |
+| `build --site A.md B.md` | A website with a start page |
+| `install Talk.md` | Get the themes that a deck names on GitHub |
+<!--style class="compact full"-->
+
+`cli.js` is in the folder of the plugin.
+
+---
+
+### From a GitHub repository
+
+The repository only has `Slides.md`, its images and this file. GitHub builds the website with every push. The theme can be in another repository, and nothing has to be installed.
+
+```yaml
+# .github/workflows/slides.yml
+on:
+  push: { branches: [main] }
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+jobs:
+  slides:
+    uses: muelphil/obsidian-slides-plus/.github/workflows/publish.yml@main
+    with:
+      decks: Slides.md
+```
+<!--style font-size="0.52em"-->
 
 ---
 <!--slide template=statement clear=h2-->
 
-Press **M**, **W** or **S** and try it.
+Press **S**, **M** or **W** and try it.

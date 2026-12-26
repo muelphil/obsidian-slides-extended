@@ -24,7 +24,7 @@
 }
 
 .live-slides iframe,
-.deck-frame {
+.deck-with-source iframe {
     display: block;
     width: 100%;
     aspect-ratio: 16 / 9;
@@ -38,14 +38,12 @@
     border-radius: 0;
 }
 
-.deck-frame {
-    margin: 24px 0;
-    border: 1px solid var(--vp-c-divider);
-    border-radius: 10px;
+.home-deck {
+    max-width: 1152px;
+    margin: 56px auto 0;
 }
 
-.home-deck {
-    /* The slides are 16:9 and should fit on the screen. */
-    max-width: min(1152px, calc(90vh * 16 / 9));
-    margin: 56px auto 0;
+.wide-page .VPDoc .container,
+.wide-page .VPDoc .content-container {
+    max-width: 1152px !important;
 }

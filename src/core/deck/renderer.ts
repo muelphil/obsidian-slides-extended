@@ -579,9 +579,11 @@ function showCode(markdown: string): string {
     return replaceMasked(
         markdown,
         blank(markdown, fenceRanges(markdown)),
-        /(?<!`)(`+)(?!`)([^`\n]*(?:<!--|\[|==|%%|:)[^`\n]*)\1(?!`)/dg,
-        ([, , code = ""]) =>
-            `<code>${code
+        // All code, or the end of one could look like the start of the next.
+        /(?<!`)(`+)(?!`)((?:(?!\1)[^\n])+)\1(?!`)/dg,
+        ([, , code = ""]) => {
+            if (!/<!--|\[|==|%%|:/.test(code)) return null;
+            return `<code>${code
                 .trim()
                 .replace(/&/g, "&amp;")
                 .replace(/</g, "&lt;")
@@ -589,7 +591,8 @@ function showCode(markdown: string): string {
                 .replace(
                     /[{[=%:]/g,
                     (sign) => `&#${sign.charCodeAt(0)};`,
-                )}</code>`,
+                )}</code>`;
+        },
     );
 }
 

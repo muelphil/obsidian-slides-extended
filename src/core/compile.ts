@@ -257,9 +257,10 @@ class DeckCompiler {
         // Extensions can add lines, but the editor needs those of the note.
         const original = splitSlides(included.text, separators);
         const { definitions } = takeDefinitions(source);
+        const hasYaml = properties.slideYaml === true;
         const visible = splitSlides(source, separators)
             .map((raw, index) => ({
-                ...this.draft(raw, theme, separators, definitions),
+                ...this.draft(raw, theme, separators, definitions, hasYaml),
                 line:
                     included.lines[
                         lineAt((original[index] ?? original[0]).offset)
@@ -408,14 +409,45 @@ class DeckCompiler {
         }, markdown);
     }
 
+    /** Settings in a YAML block at the start of a slide, as a command. */
+    private readYamlBlock(source: string): string {
+        const match =
+            /^(\s*(?:<!--\s*\.?slide\b[\s\S]*?-->\s*)?)(`{3,}|~{3,})ya?ml[ \t]*\r?\n([\s\S]*?)\r?\n\2[ \t]*(?=\r?\n|$)/.exec(
+                source,
+            );
+        if (!match) return source;
+        const [block, before, , text] = match;
+        let values: unknown;
+        try {
+            values = this.input.host.parseYaml(text);
+        } catch (error) {
+            this.report(`Cannot read the YAML block: ${String(error)}`);
+        }
+        if (!isDict(values)) return source;
+        const args = Object.entries(values).flatMap(
+            ([name, value]): string[] => {
+                const written = toText(value);
+                if (!/^[a-z][\w-]*$/i.test(name) || /["<>\r\n]/.test(written)) {
+                    this.report(`Cannot use "${name}" in the YAML block`);
+                    return [];
+                }
+                return [`${name}="${written}"`];
+            },
+        );
+        return `${before}<!--slide ${args.join(" ")}-->${source.slice(block.length)}`;
+    }
+
     /** Read what is needed before any slide can be rendered. */
     private draft(
         raw: RawSlide,
         deckTheme: Theme | null,
         separators: Separators,
         definitions: Footnotes,
+        hasYaml: boolean,
     ): Draft {
-        const own = takeDefinitions(raw.source);
+        const own = takeDefinitions(
+            hasYaml ? this.readYamlBlock(raw.source) : raw.source,
+        );
         const { marker, notes, ...source } = splitNotes(
             own.text,
             separators.notesSeparator,

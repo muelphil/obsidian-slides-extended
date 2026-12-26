@@ -3,6 +3,7 @@ import { dirname, join } from "node:path";
 import Mustache from "mustache";
 import type { Options, QueryString } from "../@types";
 import type { CompiledDeck } from "../core/compile";
+import { notesPattern } from "../core/deck/split";
 import { toText } from "../core/types";
 import type { MarkdownProcessor } from "../obsidian/markdownProcessor";
 import { readDeckData } from "../platform/deckData";
@@ -119,7 +120,11 @@ export class RevealRenderer {
             deckDirectory,
         );
 
-        const slidifyOptions = this.yaml.getSlidifyOptions(options);
+        const slidifyOptions = {
+            ...this.yaml.getSlidifyOptions(options),
+            // Otherwise, Reveal finds "note:" in the middle of a sentence.
+            notesSeparator: notesPattern(options.notesSeparator || undefined),
+        };
 
         const processedMarkdown = this.processor.process(
             deck.markdown,

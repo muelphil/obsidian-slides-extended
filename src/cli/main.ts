@@ -45,8 +45,14 @@ async function main(argv: string[]): Promise<number> {
 
 function check({ decks, json }: CliOptions, host: NodeHost): number {
     const results = decks.map((deck) => {
-        const { slides, diagnostics } = host.compile(deck);
-        return { deck, slides: slides.length, diagnostics };
+        const { slides, firstLine, diagnostics } = host.compile(deck);
+        const outline = slides.map(({ h, v, line }) => ({
+            h,
+            v,
+            // Counted from 1, as in editors.
+            line: firstLine + line + 1,
+        }));
+        return { deck, slides: slides.length, diagnostics, outline };
     });
     if (json) print(JSON.stringify(results, null, 2));
     else {

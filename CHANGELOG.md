@@ -21,7 +21,7 @@ The first version of Slides++, based on Slides Extended 2.5.4. [Coming from Slid
 - Command line: `serve`, `check`, `build`, `install` and `pictures`
 - Skills for AI agents: create slides, and make a theme from a PowerPoint file
 - Everything the plugin needs is in `main.js`. It no longer downloads files
-- Fixed: exports of decks with a background image named by a link, and large images in a split
+- Fixed: exports of decks with a background image named by a link, and large images in a split. Text with "note:" in the middle of a sentence is no longer cut off, and pie charts have a color for each part
 
 The versions below are those of Slides Extended.
 

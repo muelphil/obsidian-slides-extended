@@ -54,4 +54,4 @@ beginAtZero: true
 ```
 ````
 
-The notation is that of the [Obsidian Charts](https://charts.phibr0.de/Chart%20Types/) plugin, which does not have to be installed. Charts from tables and from Dataview are not supported. `chartColors: ["#0b6e75", "#e8963a"]` in a theme or deck sets the colors of the series.
+The notation is that of the [Obsidian Charts](https://charts.phibr0.de/Chart%20Types/) plugin, which does not have to be installed. Charts from tables and from Dataview are not supported. `chartColors: ["#0b6e75", "#e8963a"]` in a theme or deck sets the colors. Pies have one for each label, and other charts one for each series, or for each label with `labelColors: true`. `fill: true` fills the area below a line.

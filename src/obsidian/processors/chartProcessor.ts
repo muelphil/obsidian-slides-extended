@@ -20,7 +20,8 @@ type ChartObject = {
 type DataEntry = {
     data: number[];
     label: string;
-    backgroundColor?: string;
+    backgroundColor?: string | string[];
+    fill?: boolean;
     borderColor?: string;
 };
 
@@ -39,6 +40,8 @@ export class ChartProcessor implements Processor {
     private legendRegex = /(legend):\s(.*)/;
     private legendPositionRegex = /(legendPosition):\s(.*)/;
     private stackedRegex = /(stacked):\s(.*)/;
+    private labelColorsRegex = /labelColors:\s*true/;
+    private fillRegex = /(fill):\s(.*)/;
     private heightRegex = /(height):\s(.*)/;
     private useThemeColorsRegex = /(useThemeColors):\s(.*)/;
 
@@ -100,6 +103,13 @@ export class ChartProcessor implements Processor {
 
                 this.datasetRegex.lastIndex = 0;
 
+                // Each label has its own color, or a pie would be one circle.
+                const isByLabel =
+                    /^(pie|doughnut|polarArea)$/.test(type) ||
+                    this.labelColorsRegex.test(chartMarkup);
+                const colorOf = (index: number) =>
+                    colorMap[index % colorMap.length];
+                const fill = this.fillRegex.exec(chartMarkup)?.[2].trim();
                 let i = 0;
 
                 while (true) {
@@ -115,11 +125,19 @@ export class ChartProcessor implements Processor {
                     chart.data.datasets.push({
                         data: JSON.parse(data) as number[],
                         label: title,
-                        backgroundColor: colorMap[i % colorMap.length],
+                        backgroundColor: isByLabel
+                            ? chart.data.labels.map((_, label) =>
+                                  colorOf(label),
+                              )
+                            : fill === "true"
+                              ? // The other lines should shine through.
+                                `${colorOf(i)}40`
+                              : colorOf(i),
                         // Without it, all lines are gray.
-                        ...(type === "line" && {
-                            borderColor: colorMap[i % colorMap.length],
+                        ...((type === "line" || type === "radar") && {
+                            borderColor: colorOf(i),
                         }),
+                        ...(fill === "true" && { fill: true }),
                     });
                     i++;
                 }

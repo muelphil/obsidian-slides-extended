@@ -32,4 +32,5 @@ Commands are written `<!--name argument=value-->`, or `{% name argument=value %}
 | Reload slide preview | Load everything again |
 | Print active presentation | Pages for a PDF |
 | Export active presentation as HTML | A folder that works offline |
+| Connect phone as remote | A code that turns your phone into a [remote](/guide/presenting#phone-as-a-remote) |
 | Start slide preview server, Stop slide preview server | For **Start automatically** turned off |
